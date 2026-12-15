@@ -44,10 +44,4 @@ export const SOCIALS: Social[] = [
   { name: 'Instagram', url: 'https://instagram.com/cispn', icon: 'instagram', glow: '#e4405f' },
   { name: 'Spotify', url: 'https://open.spotify.com/user/cispn', icon: 'spotify', glow: '#1db954' },
   { name: 'YouTube', url: 'https://youtube.com/@cispn', icon: 'youtube', glow: '#ff0000' },
-  {
-    name: 'Roblox',
-    url: 'https://www.roblox.com/users/profile?username=NekoNoYumee',
-    icon: 'roblox',
-    glow: '#ffffff',
-  },
 ];
