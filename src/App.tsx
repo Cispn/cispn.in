@@ -269,9 +269,17 @@ export default function App() {
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const touchRef = useRef(false);
+  const hoverRef = useRef(false);
+  const introTimerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
+
+  useEffect(() => {
+    return () => {
+      if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
+    };
+  }, []);
 
   const status = lanyard?.status ?? 'offline';
   const handle = `@${lanyard?.username ?? PROFILE.handle}`;
@@ -281,6 +289,11 @@ export default function App() {
 
   const enter = () => {
     setEntered(true);
+    setExpanded(true);
+    if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
+    introTimerRef.current = window.setTimeout(() => {
+      if (!hoverRef.current) setExpanded(false);
+    }, 2400);
     const audio = audioRef.current;
     if (audio) {
       audio.volume = 0.5;
@@ -364,10 +377,16 @@ export default function App() {
             aria-pressed={playing}
             aria-expanded={expanded}
             onPointerEnter={(e) => {
-              if (e.pointerType !== 'touch') setExpanded(true);
+              if (e.pointerType !== 'touch') {
+                hoverRef.current = true;
+                setExpanded(true);
+              }
             }}
             onPointerLeave={(e) => {
-              if (e.pointerType !== 'touch') setExpanded(false);
+              if (e.pointerType !== 'touch') {
+                hoverRef.current = false;
+                setExpanded(false);
+              }
             }}
             onPointerDown={(e) => {
               if (e.pointerType === 'touch') {
@@ -459,10 +478,6 @@ export default function App() {
             </div>
           </section>
         </div>
-
-        <footer className="footer">
-          © {new Date().getFullYear()} {PROFILE.name}
-        </footer>
       </main>
 
       <audio
