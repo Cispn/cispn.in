@@ -1,82 +1,46 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/Cispn/cispn.in/blob/main/public/vid/preview.png" />
-</div>
+# cispn.in
 
-# cispn.in — Personal Bio Page
-
-> A minimal, aesthetic personal bio page with live Discord presence, real-time Spotify lyrics, and dynamic video backgrounds.
-
-
-
-## Features
-
-### Discord Integration
-- Live avatar, username, and online status pulled via [Lanyard](https://github.com/Phineas/lanyard)
-- Real-time activity tracking — shows current game (e.g. Roblox) with artwork
-- Status indicator (online / idle / dnd / offline) with color coding
-
-### Spotify
-- Detects currently playing track with album art
-- Synced, scrolling lyrics via [lrclib.net](https://lrclib.net) — highlights the active line in real time
-- Playback progress bar synced to Discord activity timestamps
-
-### Video Backgrounds
-- Cycles through multiple background videos
-- Skip forward / backward with arrow keys or buttons
-- Volume slider (hidden until hovered) + mute toggle
-
-### UI & Polish
-- Typewriter effect on the **CisPn** identity bar
-- Animated "About" section that cycles through rotating one-liners
-- View counter
-- Local time display (IST)
-- Smooth entry overlay — click to enter
-
+Personal profile page — fullscreen video backdrop, live Discord avatar/status, and social links.
 
 ## Stack
 
-| Tool | Purpose |
-|---|---|
-| React + TypeScript | UI framework |
-| Vite | Build tool |
-| Tailwind CSS | Styling |
-| Framer Motion | Animations |
-| Lanyard API | Discord presence |
-| lrclib API | Synced lyrics |
+- React + TypeScript
+- Vite
+- Plain CSS (no UI framework)
+- [Lanyard](https://github.com/Phineas/lanyard) for live Discord presence
 
-
-## Project Structure
+## Structure
 
 ```
-/
-├── src/
-│   ├── App.tsx        # Main component — all UI and logic
-│   ├── main.tsx       # React entry point
-│   └── index.css      # Global styles
-├── public/
-│   └── vid/           # Background video files
-├── index.html
-├── vite.config.ts
-└── package.json
+src/
+  App.tsx    — page, entry overlay, Discord presence hook
+  config.ts  — name, tagline, socials, background
+  index.css  — all styling
+public/
+  bg.mp4     — background video
 ```
 
+## Editing
 
-## Running Locally
+Everything you'd change day to day lives in `src/config.ts`: display name, tagline, Discord ID, avatar fallback, background file, and the social links array.
+
+Swap `public/bg.mp4` for a new backdrop (H.264 MP4, muted loop works best).
+
+## Run
 
 ```bash
 npm install
 npm run dev
 ```
 
+## Build
+
+```bash
+npm run build
+```
+
+Output goes to `dist/`.
 
 ## Author
 
-**CisPn**
-
-| Platform | Link |
-|---|---|
-| GitHub | [github.com/cispn](https://github.com/cispn) |
-| Instagram | [instagram.com/cispn](https://instagram.com/cispn) |
-| YouTube | [youtube.com/@cispn](https://youtube.com/@cispn) |
-| Spotify | [open.spotify.com/user/cispn](https://open.spotify.com/user/cispn) |
-| Roblox | [roblox.com/users/NekoNoYumee](https://www.roblox.com/users/profile?username=NekoNoYumee) |
+**CisPn** — [github.com/cispn](https://github.com/cispn)
