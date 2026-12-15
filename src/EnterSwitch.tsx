@@ -7,11 +7,12 @@ import { useEffect, useRef, useState } from 'react';
 import './enter-switch.css';
 
 interface EnterSwitchProps {
+  onToggle?: () => void;
   onEnter: () => void;
 }
 
 /** Sketchy day/night toggle switch used on the entry overlay. */
-export default function EnterSwitch({ onEnter }: EnterSwitchProps) {
+export default function EnterSwitch({ onToggle, onEnter }: EnterSwitchProps) {
   const [checked, setChecked] = useState(false);
   const timerRef = useRef<number | null>(null);
 
@@ -24,7 +25,8 @@ export default function EnterSwitch({ onEnter }: EnterSwitchProps) {
   const handleChange = () => {
     if (checked) return;
     setChecked(true);
-    timerRef.current = window.setTimeout(onEnter, 450);
+    onToggle?.();
+    timerRef.current = window.setTimeout(onEnter, 900);
   };
 
   return (

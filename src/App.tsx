@@ -262,6 +262,7 @@ function ArrowCursor() {
 
 export default function App() {
   const [entered, setEntered] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -475,10 +476,10 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div className="overlay">
+      <div className={`overlay${switching ? ' is-switching' : ''}`}>
         <div className="overlay-inner">
           <span className="overlay-mark">[ CISPN ]</span>
-          <EnterSwitch onEnter={enter} />
+          <EnterSwitch onToggle={() => setSwitching(true)} onEnter={enter} />
         </div>
       </div>
 
