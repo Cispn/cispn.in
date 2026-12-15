@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Eye, Gamepad2 } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
@@ -183,6 +183,8 @@ function SocialIcon({ kind }: { kind: SocialKind }) {
 export default function App() {
   const [entered, setEntered] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
 
@@ -192,7 +194,21 @@ export default function App() {
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
 
-  const enter = () => setEntered(true);
+  const enter = () => {
+    setEntered(true);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.volume = 0.5;
+      audio.play().catch(() => {});
+    }
+  };
+
+  const toggleTrack = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) audio.play().catch(() => {});
+    else audio.pause();
+  };
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
@@ -252,10 +268,44 @@ export default function App() {
           </nav>
         </article>
 
+        <div className="pill-wrap">
+          <button
+            type="button"
+            className={`pill${playing ? ' is-playing' : ''}`}
+            onClick={toggleTrack}
+            aria-label={`${playing ? 'Pause' : 'Play'} ${PROFILE.track.title} by ${PROFILE.track.artist}`}
+            aria-pressed={playing}
+          >
+            <span className="pill-art">
+              <img src={PROFILE.track.cover} alt="" draggable={false} />
+            </span>
+            <span className="pill-meta">
+              <span className="pill-title">{PROFILE.track.title}</span>
+              <span className="pill-artist">{PROFILE.track.artist}</span>
+            </span>
+            <span className="bars" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </button>
+        </div>
+
         <footer className="footer">
           © {new Date().getFullYear()} {PROFILE.name}
         </footer>
       </main>
+
+      <audio
+        ref={audioRef}
+        src={PROFILE.track.src}
+        loop
+        preload="auto"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
 
       <div
         className="overlay"
