@@ -801,3 +801,53 @@ body {
     transition: none;
   }
 }
+
+/* ---------- cursor ---------- */
+
+.has-cursor,
+.has-cursor * {
+  cursor: none !important;
+}
+
+.cursor-arrow {
+  --angle: -1.5708rad;
+  position: fixed;
+  left: var(--x, -100px);
+  top: var(--y, -100px);
+  z-index: 80;
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 20px solid rgba(255, 255, 255, 0.94);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.55));
+  transform: translate(-50%, -50%) rotate(calc(var(--angle) + 90deg));
+  transition:
+    left 0.1s,
+    top 0.1s,
+    transform 0.1s,
+    opacity 0.25s;
+  pointer-events: none;
+  opacity: 0;
+  will-change: left, top;
+}
+
+.cursor-arrow.is-on {
+  opacity: 1;
+}
+
+.cursor-arrow.is-down {
+  border-bottom-width: 17px;
+}
+
+@media (pointer: coarse) {
+  .cursor-arrow {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-arrow {
+    transition: opacity 0.25s;
+  }
+}
