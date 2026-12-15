@@ -183,7 +183,6 @@ export default function App() {
   }, []);
 
   const status = lanyard?.status ?? 'offline';
-  const handle = `@${lanyard?.username ?? PROFILE.handle}`;
   const avatar = lanyard?.avatar
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
@@ -239,17 +238,19 @@ export default function App() {
             </div>
 
             <div className="identity">
-              <h1 className="name">{PROFILE.displayName}</h1>
-              <p className="handle">{handle}</p>
-            </div>
-
-            <div className="views" aria-label="Profile views">
-              <Eye size={14} strokeWidth={1.75} aria-hidden="true" />
-              <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>
+              <div className="name-row">
+                <h1 className="name">{PROFILE.displayName}</h1>
+                <div className="views" aria-label="Profile views">
+                  <Eye size={13} strokeWidth={1.75} aria-hidden="true" />
+                  <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>
+                </div>
+              </div>
+              <p className="bio">
+                {PROFILE.bio}
+                <span className="bio-cursor" aria-hidden="true">|</span>
+              </p>
             </div>
           </header>
-
-          <p className="bio">{PROFILE.bio}</p>
         </article>
 
         <SocialsRedes socials={SOCIALS} />
