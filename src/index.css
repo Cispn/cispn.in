@@ -810,15 +810,16 @@ body {
 }
 
 .cursor-arrow {
-  --angle: -2.3562rad;
+  --angle: -2.0071rad;
   position: fixed;
   left: var(--x, -100px);
   top: var(--y, -100px);
   z-index: 80;
-  width: 20px;
-  height: 22px;
-  transform: translate(-50%, -50%) rotate(calc(var(--angle) + 135deg));
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.5));
+  width: 32px;
+  height: 32px;
+  transform-origin: 0 0;
+  transform: rotate(calc(var(--angle) + 115deg));
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
   transition:
     left 0.1s,
     top 0.1s,
@@ -830,11 +831,13 @@ body {
   will-change: left, top;
 }
 
-.cursor-arrow svg {
+.cursor-arrow img {
   display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  width: 32px;
+  height: 32px;
+  image-rendering: -webkit-optimize-contrast;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .cursor-arrow.is-on {

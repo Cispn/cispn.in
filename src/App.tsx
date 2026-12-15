@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { Eye, Gamepad2 } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
+import LoadingScreen from './LoadingScreen';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -202,7 +203,7 @@ function ArrowCursor() {
 
     let lx = 0;
     let ly = 0;
-    let angle = -Math.PI / 2;
+    let angle = -2.0071;
     let has = false;
 
     const onMove = (e: PointerEvent) => {
@@ -251,16 +252,7 @@ function ArrowCursor() {
 
   return (
     <i className="cursor-arrow" ref={ref} aria-hidden="true">
-      <svg viewBox="0 0 24 26" aria-hidden="true">
-        <path
-          d="M5.4 2.9 5.4 21.2 10.3 16.5 13.7 23.7 17.5 21.9 14.1 14.9 21 14.9Z"
-          fill="#fff"
-          stroke="#0c0c0e"
-          strokeWidth="2.4"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-      </svg>
+      <img src="/cursor.png" alt="" draggable={false} />
     </i>
   );
 }
@@ -501,6 +493,7 @@ export default function App() {
         </div>
       </div>
 
+      <LoadingScreen />
       <ArrowCursor />
     </div>
   );
