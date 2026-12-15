@@ -6,7 +6,7 @@
   width: 100%;
   height: 100%;
   z-index: 50;
-  background: var(--bg, #050505);
+  background: #ffffff;
   opacity: 1;
   visibility: visible;
   transition:
