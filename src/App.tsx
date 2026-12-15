@@ -230,6 +230,24 @@ export default function App() {
           <header className="card-head">
             <div className="avatar-wrap">
               <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
+              <svg
+                className="santa-hat"
+                viewBox="0 0 64 64"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 40C14 21 28 11 45 14C50 15 53 19 53 24C46 21 38 23 36 30L44 40H12Z"
+                  fill="#dc2626"
+                />
+                <path
+                  d="M14 38C16 24 27 16 40 16C34 19 26 26 22 38H14Z"
+                  fill="#ef4444"
+                  opacity="0.65"
+                />
+                <circle cx="53" cy="24" r="6" fill="#ffffff" />
+                <rect x="8" y="37" width="40" height="10" rx="5" fill="#ffffff" />
+              </svg>
               <span
                 className="status-dot"
                 style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}

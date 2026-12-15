@@ -130,6 +130,18 @@ body {
   line-height: 0;
 }
 
+.santa-hat {
+  position: absolute;
+  top: -22px;
+  left: -15px;
+  width: 58px;
+  height: 58px;
+  transform: rotate(-16deg);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  z-index: 2;
+}
+
 .avatar {
   width: 118px;
   height: 118px;
@@ -767,6 +779,13 @@ body {
     width: 92px;
     height: 92px;
     border-radius: 16px;
+  }
+
+  .santa-hat {
+    top: -17px;
+    left: -12px;
+    width: 46px;
+    height: 46px;
   }
 
   .name {
