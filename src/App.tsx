@@ -3,7 +3,7 @@ import { Eye } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import LoadingScreen from './LoadingScreen';
 import EnterSwitch from './EnterSwitch';
-import SocialsIso from './SocialsIso';
+import SocialsRedes from './SocialsRedes';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -252,7 +252,7 @@ export default function App() {
           <p className="bio">{PROFILE.bio}</p>
         </article>
 
-        <SocialsIso socials={SOCIALS} />
+        <SocialsRedes socials={SOCIALS} />
 
         <div className="pill-wrap">
           <section
