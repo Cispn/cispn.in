@@ -280,10 +280,13 @@ body {
 /* ---------- player ---------- */
 
 .pill-wrap {
-  position: relative;
-  width: 100%;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(46px + env(safe-area-inset-bottom, 0px));
+  z-index: 30;
   height: 48px;
-  margin-top: 14px;
+  margin: 0;
 }
 
 .island {
@@ -291,7 +294,7 @@ body {
   --cover-color-two: #202024;
   --cover-color-three: #171719;
   position: absolute;
-  top: 0;
+  bottom: 0;
   left: 50%;
   width: 196px;
   height: 48px;
