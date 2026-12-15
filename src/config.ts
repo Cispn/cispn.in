@@ -1,4 +1,12 @@
-export type SocialKind = 'github' | 'instagram' | 'spotify' | 'youtube' | 'roblox';
+const DISCORD_ID = '1304871527249874957';
+
+export type SocialKind =
+  | 'discord'
+  | 'github'
+  | 'instagram'
+  | 'spotify'
+  | 'youtube'
+  | 'roblox';
 
 export interface Social {
   name: string;
@@ -9,14 +17,22 @@ export interface Social {
 
 export const PROFILE = {
   name: 'CisPn',
-  displayName: 'CISPN',
-  tagline: 'hello sir i am from microsoft support',
-  discordId: '1304871527249874957',
+  displayName: 'CisPn',
+  handle: 'cispn',
+  bio: 'hello sir i am from microsoft support',
+  discordId: DISCORD_ID,
   avatarFallback: 'https://github.com/cispn.png',
   background: '/bg.mp4',
+  views: { namespace: 'cispn', key: 'cispn.in' },
 };
 
 export const SOCIALS: Social[] = [
+  {
+    name: 'Discord',
+    url: `https://discord.com/users/${DISCORD_ID}`,
+    icon: 'discord',
+    glow: '#5865f2',
+  },
   { name: 'GitHub', url: 'https://github.com/cispn', icon: 'github', glow: '#ffffff' },
   { name: 'Instagram', url: 'https://instagram.com/cispn', icon: 'instagram', glow: '#e4405f' },
   { name: 'Spotify', url: 'https://open.spotify.com/user/cispn', icon: 'spotify', glow: '#1db954' },

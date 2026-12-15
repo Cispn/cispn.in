@@ -1,6 +1,6 @@
 # cispn.in
 
-Personal profile page — fullscreen video backdrop, live Discord avatar/status, and social links.
+Personal profile page — glass card over a fullscreen video backdrop, live Discord avatar/status, real view counter, and social links.
 
 ## Stack
 
