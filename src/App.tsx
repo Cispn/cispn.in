@@ -4,6 +4,7 @@ import { Eye, Gamepad2 } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
 import LoadingScreen from './LoadingScreen';
+import EnterSwitch from './EnterSwitch';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -474,22 +475,10 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div
-        className="overlay"
-        onClick={enter}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            enter();
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        aria-label="Enter site"
-      >
+      <div className="overlay">
         <div className="overlay-inner">
           <span className="overlay-mark">[ CISPN ]</span>
-          <span className="overlay-hint">click to enter</span>
+          <EnterSwitch onEnter={enter} />
         </div>
       </div>
 
