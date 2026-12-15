@@ -178,12 +178,23 @@ function SocialIcon({ kind }: { kind: SocialKind }) {
   }
 }
 
+/* ---------- helpers ---------- */
+
+function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 /* ---------- page ---------- */
 
 export default function App() {
   const [entered, setEntered] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
@@ -209,6 +220,15 @@ export default function App() {
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
   };
+
+  const seek = (value: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.currentTime = value;
+    setCurrent(value);
+  };
+
+  const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
@@ -269,28 +289,81 @@ export default function App() {
         </article>
 
         <div className="pill-wrap">
-          <button
-            type="button"
-            className={`pill${playing ? ' is-playing' : ''}`}
-            onClick={toggleTrack}
-            aria-label={`${playing ? 'Pause' : 'Play'} ${PROFILE.track.title} by ${PROFILE.track.artist}`}
+          <div
+            className={`player${playing ? ' is-playing' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label={`${playing ? 'Pause' : 'Play'} ${PROFILE.track.title} by ${PROFILE.track.artists}`}
             aria-pressed={playing}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('.player-progress')) return;
+              toggleTrack();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                toggleTrack();
+              }
+            }}
           >
-            <span className="pill-art">
-              <img src={PROFILE.track.cover} alt="" draggable={false} />
-            </span>
-            <span className="pill-meta">
-              <span className="pill-title">{PROFILE.track.title}</span>
-              <span className="pill-artist">{PROFILE.track.artist}</span>
-            </span>
-            <span className="bars" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </span>
-          </button>
+            <div className="player-row">
+              <span className="player-art">
+                <img src={PROFILE.track.cover} alt="" draggable={false} />
+              </span>
+              <span className="player-meta">
+                <span className="player-title">
+                  {PROFILE.track.title}
+                  {PROFILE.track.explicit && <span className="explicit">E</span>}
+                </span>
+                <span className="player-artists">{PROFILE.track.artists}</span>
+              </span>
+              <span className="bars" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              <svg
+                className="player-wave"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10v4" />
+                <path d="M7 7v10" />
+                <path d="M11 4v16" />
+                <path d="M15 8v8" />
+                <path d="M19 11v2" />
+              </svg>
+            </div>
+
+            <div className="player-progress">
+              <span className="player-time">{formatTime(current)}</span>
+              <input
+                className="player-range"
+                type="range"
+                min={0}
+                max={duration || 0}
+                step={0.1}
+                value={Math.min(current, duration || 0)}
+                onChange={(e) => seek(Number(e.target.value))}
+                onClick={(e) => e.stopPropagation()}
+                aria-label="Seek"
+                style={{ '--p': `${progress}%` } as CSSProperties}
+              />
+              <span className="player-time">-{formatTime(Math.max(0, duration - current))}</span>
+            </div>
+          </div>
         </div>
 
         <footer className="footer">
@@ -305,6 +378,8 @@ export default function App() {
         preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
       <div

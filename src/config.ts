@@ -25,8 +25,9 @@ export const PROFILE = {
   background: '/bg.mp4',
   views: { namespace: 'cispn', key: 'cispn.in' },
   track: {
-    title: 'white tee (feat. Lil Tracy)',
-    artist: 'Lil Peep',
+    title: 'white tee',
+    artists: 'Lil Peep, Lil Tracy',
+    explicit: true,
     src: '/song.mp3',
     cover: '/cover.jpg',
   },
