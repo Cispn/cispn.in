@@ -193,8 +193,10 @@ export default function App() {
   const [entered, setEntered] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const touchRef = useRef(false);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
@@ -219,13 +221,6 @@ export default function App() {
     if (!audio) return;
     if (audio.paused) audio.play().catch(() => {});
     else audio.pause();
-  };
-
-  const seek = (value: number) => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.currentTime = value;
-    setCurrent(value);
   };
 
   const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
@@ -289,81 +284,108 @@ export default function App() {
         </article>
 
         <div className="pill-wrap">
-          <div
-            className={`player${playing ? ' is-playing' : ''}`}
+          <section
+            className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
             role="button"
             tabIndex={0}
             aria-label={`${playing ? 'Pause' : 'Play'} ${PROFILE.track.title} by ${PROFILE.track.artists}`}
             aria-pressed={playing}
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('.player-progress')) return;
+            aria-expanded={expanded}
+            onPointerEnter={(e) => {
+              if (e.pointerType !== 'touch') setExpanded(true);
+            }}
+            onPointerLeave={(e) => {
+              if (e.pointerType !== 'touch') setExpanded(false);
+            }}
+            onPointerDown={(e) => {
+              if (e.pointerType === 'touch') {
+                touchRef.current = true;
+                setExpanded((v) => !v);
+              }
+            }}
+            onFocus={() => setExpanded(true)}
+            onBlur={() => setExpanded(false)}
+            onClick={() => {
+              if (touchRef.current) {
+                touchRef.current = false;
+                return;
+              }
               toggleTrack();
             }}
             onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                setExpanded(false);
+                e.currentTarget.blur();
+              }
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 toggleTrack();
               }
             }}
           >
-            <div className="player-row">
-              <span className="player-art">
-                <img src={PROFILE.track.cover} alt="" draggable={false} />
-              </span>
-              <span className="player-meta">
-                <span className="player-title">
-                  {PROFILE.track.title}
-                  {PROFILE.track.explicit && <span className="explicit">E</span>}
+            <div className="island-collapsed" aria-hidden="true">
+              <div className="island-summary">
+                <img
+                  className="island-cover"
+                  src={PROFILE.track.cover}
+                  alt=""
+                  draggable={false}
+                />
+                <span className="island-wave">
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
+                  <i />
                 </span>
-                <span className="player-artists">{PROFILE.track.artists}</span>
-              </span>
-              <span className="bars" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </span>
-              <svg
-                className="player-wave"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M3 10v4" />
-                <path d="M7 7v10" />
-                <path d="M11 4v16" />
-                <path d="M15 8v8" />
-                <path d="M19 11v2" />
-              </svg>
+              </div>
             </div>
 
-            <div className="player-progress">
-              <span className="player-time">{formatTime(current)}</span>
-              <input
-                className="player-range"
-                type="range"
-                min={0}
-                max={duration || 0}
-                step={0.1}
-                value={Math.min(current, duration || 0)}
-                onChange={(e) => seek(Number(e.target.value))}
-                onClick={(e) => e.stopPropagation()}
-                aria-label="Seek"
-                style={{ '--p': `${progress}%` } as CSSProperties}
-              />
-              <span className="player-time">-{formatTime(Math.max(0, duration - current))}</span>
+            <div className="island-expanded">
+              <div className="island-music">
+                <div className="island-main">
+                  <img
+                    className="island-expanded-cover"
+                    src={PROFILE.track.cover}
+                    alt={PROFILE.track.title}
+                    draggable={false}
+                  />
+                  <div className="island-info">
+                    <div className="island-heading">
+                      <h2 className="island-title">{PROFILE.track.title}</h2>
+                      {PROFILE.track.explicit && <span className="island-explicit">E</span>}
+                    </div>
+                    <p className="island-artist">{PROFILE.track.artists}</p>
+                  </div>
+                  <span className="island-wave island-wave-large" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                </div>
+
+                <div
+                  className="island-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(progress)}
+                >
+                  <span className="island-time">{formatTime(current)}</span>
+                  <div className="island-track">
+                    <span className="island-fill" style={{ width: `${progress}%` }} />
+                  </div>
+                  <span className="island-time island-time-right">
+                    {`\u2212${formatTime(Math.max(0, duration - current))}`}
+                  </span>
+                </div>
+              </div>
             </div>
-          </div>
+          </section>
         </div>
 
         <footer className="footer">
