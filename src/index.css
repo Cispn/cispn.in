@@ -833,8 +833,8 @@ body {
 
 .cursor-arrow img {
   display: block;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   image-rendering: -webkit-optimize-contrast;
   user-select: none;
   -webkit-user-drag: none;
