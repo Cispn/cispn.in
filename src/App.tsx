@@ -249,7 +249,20 @@ function ArrowCursor() {
     };
   }, []);
 
-  return <i className="cursor-arrow" ref={ref} aria-hidden="true" />;
+  return (
+    <i className="cursor-arrow" ref={ref} aria-hidden="true">
+      <svg viewBox="0 0 24 26" aria-hidden="true">
+        <path
+          d="M5.4 2.9 5.4 21.2 10.3 16.5 13.7 23.7 17.5 21.9 14.1 14.9 21 14.9Z"
+          fill="#fff"
+          stroke="#0c0c0e"
+          strokeWidth="2.4"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      </svg>
+    </i>
+  );
 }
 
 /* ---------- page ---------- */
