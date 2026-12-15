@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Eye, Gamepad2 } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
 import LoadingScreen from './LoadingScreen';
 import EnterSwitch from './EnterSwitch';
+import SocialsDrawer from './SocialsDrawer';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -349,23 +349,6 @@ export default function App() {
           </header>
 
           <p className="bio">{PROFILE.bio}</p>
-
-          <nav className="card-foot" aria-label="Socials">
-            {SOCIALS.map((social) => (
-              <a
-                key={social.name}
-                className="social"
-                href={social.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={social.name}
-                data-name={social.name}
-                style={{ '--glow': social.glow } as CSSProperties}
-              >
-                <SocialIcon kind={social.icon} />
-              </a>
-            ))}
-          </nav>
         </article>
 
         <div className="pill-wrap">
@@ -497,6 +480,10 @@ export default function App() {
         </div>
       </div>
 
+      <SocialsDrawer
+        socials={SOCIALS}
+        renderIcon={(kind) => <SocialIcon kind={kind} />}
+      />
       <LoadingScreen />
       <ArrowCursor />
     </div>
