@@ -478,7 +478,6 @@ export default function App() {
 
       <div className={`overlay${switching ? ' is-switching' : ''}`}>
         <div className="overlay-inner">
-          <span className="overlay-mark">[ CISPN ]</span>
           <EnterSwitch onToggle={() => setSwitching(true)} onEnter={enter} />
         </div>
       </div>
