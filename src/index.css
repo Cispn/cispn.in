@@ -77,7 +77,7 @@ body {
 .card {
   pointer-events: auto;
   position: relative;
-  width: 184px;
+  width: 196px;
   height: 48px;
   border-radius: 24px;
   overflow: hidden;
@@ -101,9 +101,9 @@ body {
 }
 
 .card.is-expanded {
-  width: min(500px, calc(100vw - 36px));
-  height: 222px;
-  border-radius: 24px;
+  width: min(480px, calc(100vw - 40px));
+  height: 196px;
+  border-radius: 48px;
   box-shadow:
     0 20px 58px rgb(0 0 0 / 52%),
     inset 0 1px 0 rgb(255 255 255 / 5%);
@@ -115,7 +115,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 14px 0 8px;
+  padding: 0 11px;
   transition:
     opacity 160ms ease,
     transform 220ms ease;
@@ -176,7 +176,7 @@ body {
 }
 
 .card-banner {
-  height: 76px;
+  height: 62px;
   width: 100%;
   background:
     radial-gradient(circle at 80% 25%, rgba(251, 146, 60, 0.35), transparent 55%),
@@ -187,21 +187,21 @@ body {
 }
 
 .card-body {
-  padding: 0 20px 16px;
+  padding: 0 28px 18px;
   text-align: left;
 }
 
 .avatar-wrap {
   position: relative;
   display: inline-block;
-  margin-top: -34px;
+  margin-top: -30px;
   line-height: 0;
 }
 
 .avatar {
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
   object-fit: cover;
   border: none;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
@@ -794,31 +794,32 @@ body {
 
 /* ---------- small screens ---------- */
 
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .card.is-expanded {
-    height: 196px;
+    height: 178px;
+    border-radius: 40px;
   }
 
   .card-banner {
-    height: 64px;
+    height: 54px;
   }
 
   .card-body {
-    padding: 0 16px 14px;
+    padding: 0 22px 16px;
   }
 
   .avatar-wrap {
-    margin-top: -28px;
+    margin-top: -26px;
   }
 
   .avatar {
-    width: 62px;
-    height: 62px;
-    border-radius: 14px;
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
   }
 
   .name {
-    font-size: 28px;
+    font-size: 26px;
   }
 
   .bio {
