@@ -76,37 +76,43 @@ body {
 
 .card {
   pointer-events: auto;
-  width: auto;
-  max-width: min(520px, calc(100vw - 40px));
-  padding: 0;
-  background: none;
-  border: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  box-shadow: none;
+  width: min(400px, calc(100vw - 36px));
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(18, 18, 22, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
 }
 
-/* ---------- head ---------- */
+.card-banner {
+  height: 124px;
+  width: 100%;
+  background:
+    radial-gradient(circle at 80% 25%, rgba(251, 146, 60, 0.35), transparent 55%),
+    radial-gradient(circle at 20% 70%, rgba(56, 189, 248, 0.25), transparent 55%),
+    linear-gradient(135deg, #1e293b 0%, #312e81 48%, #0f172a 100%);
+}
 
-.card-head {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 22px;
+.card-body {
+  padding: 0 24px 24px;
+  text-align: left;
 }
 
 .avatar-wrap {
   position: relative;
-  flex-shrink: 0;
+  display: inline-block;
+  margin-top: -46px;
   line-height: 0;
 }
 
 .santa-hat {
   position: absolute;
-  top: -22px;
-  left: -15px;
-  width: 58px;
-  height: 58px;
+  top: -18px;
+  left: -13px;
+  width: 46px;
+  height: 46px;
   transform: rotate(-16deg);
   pointer-events: none;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
@@ -114,93 +120,93 @@ body {
 }
 
 .avatar {
-  width: 118px;
-  height: 118px;
-  border-radius: 20px;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
   object-fit: cover;
-  border: none;
-  box-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.65);
+  border: 4px solid rgba(18, 18, 22, 0.92);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   user-select: none;
 }
 
 .status-dot {
   position: absolute;
-  right: -3px;
-  bottom: -3px;
+  right: 3px;
+  bottom: 3px;
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 3px solid var(--bg);
+  border: 3px solid rgba(18, 18, 22, 0.95);
   transition: background 0.3s ease;
 }
 
-.identity {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
+.name {
+  margin-top: 12px;
+  font-family: var(--font-ui);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  text-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
 }
 
-.name-row {
+.card-badges {
+  margin-top: 10px;
   display: flex;
   align-items: center;
-  gap: 10px;
   flex-wrap: wrap;
+  gap: 10px;
 }
 
-.name {
-  font-family: var(--font-ui);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: #ffffff;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.badge--purple {
+  color: #c084fc;
+  filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.75));
+}
+
+.badge--blue {
+  color: #60a5fa;
+  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.75));
+}
+
+.badge--amber {
+  color: #fbbf24;
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75));
+}
+
+.badge--red {
+  color: #f87171;
+  filter: drop-shadow(0 0 6px rgba(248, 113, 113, 0.75));
 }
 
 .views {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.8);
+  color: #f472b6;
+  filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.6));
   font-variant-numeric: tabular-nums;
 }
 
 /* ---------- body ---------- */
 
 .bio {
-  margin-top: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.45;
-  color: rgba(255, 255, 255, 0.88);
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #93c5fd;
   text-align: left;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.5);
-}
-
-.bio-cursor {
-  margin-left: 1px;
-  color: rgba(255, 255, 255, 0.75);
-  animation: bio-blink 1s step-end infinite;
-}
-
-@keyframes bio-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0;
-  }
+  text-shadow: 0 0 12px rgba(147, 197, 253, 0.35);
 }
 
 /* ---------- socials ---------- */
@@ -748,29 +754,36 @@ body {
 /* ---------- small screens ---------- */
 
 @media (max-width: 420px) {
-  .card-head {
-    gap: 16px;
+  .card-banner {
+    height: 104px;
+  }
+
+  .card-body {
+    padding: 0 18px 20px;
+  }
+
+  .avatar-wrap {
+    margin-top: -38px;
   }
 
   .avatar {
-    width: 92px;
-    height: 92px;
-    border-radius: 16px;
+    width: 76px;
+    height: 76px;
   }
 
   .santa-hat {
-    top: -17px;
-    left: -12px;
-    width: 46px;
-    height: 46px;
+    top: -16px;
+    left: -11px;
+    width: 40px;
+    height: 40px;
   }
 
   .name {
-    font-size: 24px;
+    font-size: 21px;
   }
 
   .bio {
-    font-size: 13px;
+    font-size: 12.5px;
   }
 }
 

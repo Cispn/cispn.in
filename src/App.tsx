@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye } from 'lucide-react';
+import { Crown, Eye, Flame, Snowflake, Sparkles } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import SocialsRedes from './SocialsRedes';
 
@@ -204,7 +204,8 @@ export default function App() {
 
       <main className="frame">
         <article className="card">
-          <header className="card-head">
+          <div className="card-banner" aria-hidden="true" />
+          <div className="card-body">
             <div className="avatar-wrap">
               <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
               <svg
@@ -232,20 +233,29 @@ export default function App() {
               />
             </div>
 
-            <div className="identity">
-              <div className="name-row">
-                <h1 className="name">{PROFILE.displayName}</h1>
-                <div className="views" aria-label="Profile views">
-                  <Eye size={13} strokeWidth={1.75} aria-hidden="true" />
-                  <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>
-                </div>
+            <h1 className="name">{PROFILE.displayName}</h1>
+
+            <div className="card-badges">
+              <span className="badge badge--purple" aria-hidden="true">
+                <Crown size={14} strokeWidth={2} />
+              </span>
+              <span className="badge badge--blue" aria-hidden="true">
+                <Snowflake size={14} strokeWidth={2} />
+              </span>
+              <span className="badge badge--amber" aria-hidden="true">
+                <Sparkles size={14} strokeWidth={2} />
+              </span>
+              <span className="badge badge--red" aria-hidden="true">
+                <Flame size={14} strokeWidth={2} />
+              </span>
+              <div className="views" aria-label="Profile views">
+                <Eye size={13} strokeWidth={2} aria-hidden="true" />
+                <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>
               </div>
-              <p className="bio">
-                {PROFILE.bio}
-                <span className="bio-cursor" aria-hidden="true">|</span>
-              </p>
             </div>
-          </header>
+
+            <p className="bio">{PROFILE.bio}</p>
+          </div>
         </article>
 
         <SocialsRedes socials={SOCIALS} />
