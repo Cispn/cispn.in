@@ -219,8 +219,15 @@ body {
   transition: background 0.3s ease;
 }
 
-.name {
+.name-row {
   margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.name {
   font-family: var(--font-display);
   font-size: 32px;
   font-weight: 400;
@@ -230,10 +237,9 @@ body {
 }
 
 .card-socials {
-  margin-top: 10px;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 14px;
 }
 
 .card-social {
