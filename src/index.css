@@ -79,11 +79,9 @@ body {
   width: min(500px, calc(100vw - 36px));
   border-radius: 18px;
   overflow: hidden;
-  background: rgba(18, 18, 22, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(22px) saturate(1.4);
-  -webkit-backdrop-filter: blur(22px) saturate(1.4);
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
+  background: #050505;
+  border: none;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 40%);
 }
 
 .card-banner {
@@ -114,7 +112,7 @@ body {
   height: 72px;
   border-radius: 16px;
   object-fit: cover;
-  border: 3px solid rgba(18, 18, 22, 0.92);
+  border: none;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
   user-select: none;
 }
@@ -126,7 +124,7 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2.5px solid rgba(18, 18, 22, 0.95);
+  border: none;
   transition: background 0.3s ease;
 }
 
