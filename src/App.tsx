@@ -198,6 +198,40 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    let minElapsed = false;
+    let pageLoaded = document.readyState === 'complete';
+    let done = false;
+
+    const finish = () => {
+      if (done) return;
+      done = true;
+      enter();
+    };
+
+    const tryFinish = () => {
+      if (minElapsed && pageLoaded) finish();
+    };
+
+    const onLoad = () => {
+      pageLoaded = true;
+      tryFinish();
+    };
+
+    if (!pageLoaded) window.addEventListener('load', onLoad, { once: true });
+    const minTimer = window.setTimeout(() => {
+      minElapsed = true;
+      tryFinish();
+    }, 1000);
+    const maxTimer = window.setTimeout(finish, 1800);
+
+    return () => {
+      window.removeEventListener('load', onLoad);
+      window.clearTimeout(minTimer);
+      window.clearTimeout(maxTimer);
+    };
+  }, []);
+
   const toggleTrack = () => {
     const audio = audioRef.current;
     if (!audio) return;
@@ -393,21 +427,9 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div
-        className="overlay"
-        onClick={enter}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            enter();
-          }
-        }}
-        role="button"
-        tabIndex={0}
-        aria-label="Enter site"
-      >
+      <div className="overlay" aria-hidden={entered}>
         <div className="overlay-inner">
-          <span className="overlay-hint">click to enter</span>
+          <span className="overlay-spinner" role="status" aria-label="Loading" />
         </div>
       </div>
 

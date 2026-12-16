@@ -700,13 +700,14 @@ body {
   display: grid;
   place-items: center;
   background: #050505;
-  cursor: pointer;
+  cursor: default;
   transition: opacity 0.7s ease, visibility 0.7s ease;
 }
 
 .page.is-entered .overlay {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 
 .overlay-inner {
@@ -724,14 +725,19 @@ body {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.overlay-hint {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.35em;
-  text-indent: 0.35em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.4);
-  animation: pulse 2.4s ease-in-out infinite;
+.overlay-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  border-top-color: rgba(255, 255, 255, 0.85);
+  animation: overlay-spin 0.75s linear infinite;
+}
+
+@keyframes overlay-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes pulse {
