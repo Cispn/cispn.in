@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Crown, Eye, Flame, Snowflake, Sparkles } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import SocialsRedes from './SocialsRedes';
 
@@ -52,6 +52,35 @@ function useLanyard(discordId: string) {
   return state;
 }
 
+function useDiscordBanner(discordId: string) {
+  const [banner, setBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const res = await fetch(`https://dcdn.dstn.to/profile/${discordId}`);
+        if (!res.ok) return;
+        const body = await res.json();
+        const hash: string | undefined = body?.user?.banner ?? body?.user_profile?.banner;
+        if (!cancelled && hash) {
+          const ext = hash.startsWith('a_') ? 'gif' : 'png';
+          setBanner(`https://cdn.discordapp.com/banners/${discordId}/${hash}.${ext}?size=600`);
+        }
+      } catch {
+        /* keep fallback gradient */
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [discordId]);
+
+  return banner;
+}
+
 /* ---------- view counter ---------- */
 
 function useViews(namespace: string, key: string) {
@@ -101,6 +130,7 @@ export default function App() {
   const introTimerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
+  const banner = useDiscordBanner(PROFILE.discordId);
   const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
 
   useEffect(() => {
@@ -204,28 +234,14 @@ export default function App() {
 
       <main className="frame">
         <article className="card">
-          <div className="card-banner" aria-hidden="true" />
+          <div
+            className="card-banner"
+            style={banner ? { backgroundImage: `url(${banner})` } : undefined}
+            aria-hidden="true"
+          />
           <div className="card-body">
             <div className="avatar-wrap">
               <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
-              <svg
-                className="santa-hat"
-                viewBox="0 0 64 64"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M12 40C14 21 28 11 45 14C50 15 53 19 53 24C46 21 38 23 36 30L44 40H12Z"
-                  fill="#dc2626"
-                />
-                <path
-                  d="M14 38C16 24 27 16 40 16C34 19 26 26 22 38H14Z"
-                  fill="#ef4444"
-                  opacity="0.65"
-                />
-                <circle cx="53" cy="24" r="6" fill="#ffffff" />
-                <rect x="8" y="37" width="40" height="10" rx="5" fill="#ffffff" />
-              </svg>
               <span
                 className="status-dot"
                 style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
@@ -233,21 +249,8 @@ export default function App() {
               />
             </div>
 
-            <h1 className="name">{PROFILE.displayName}</h1>
-
-            <div className="card-badges">
-              <span className="badge badge--purple" aria-hidden="true">
-                <Crown size={14} strokeWidth={2} />
-              </span>
-              <span className="badge badge--blue" aria-hidden="true">
-                <Snowflake size={14} strokeWidth={2} />
-              </span>
-              <span className="badge badge--amber" aria-hidden="true">
-                <Sparkles size={14} strokeWidth={2} />
-              </span>
-              <span className="badge badge--red" aria-hidden="true">
-                <Flame size={14} strokeWidth={2} />
-              </span>
+            <div className="name-row">
+              <h1 className="name">{PROFILE.displayName}</h1>
               <div className="views" aria-label="Profile views">
                 <Eye size={13} strokeWidth={2} aria-hidden="true" />
                 <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>

@@ -93,6 +93,8 @@ body {
     radial-gradient(circle at 80% 25%, rgba(251, 146, 60, 0.35), transparent 55%),
     radial-gradient(circle at 20% 70%, rgba(56, 189, 248, 0.25), transparent 55%),
     linear-gradient(135deg, #1e293b 0%, #312e81 48%, #0f172a 100%);
+  background-size: cover;
+  background-position: center;
 }
 
 .card-body {
@@ -105,18 +107,6 @@ body {
   display: inline-block;
   margin-top: -34px;
   line-height: 0;
-}
-
-.santa-hat {
-  position: absolute;
-  top: -17px;
-  left: -12px;
-  width: 42px;
-  height: 42px;
-  transform: rotate(-16deg);
-  pointer-events: none;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-  z-index: 2;
 }
 
 .avatar {
@@ -140,8 +130,15 @@ body {
   transition: background 0.3s ease;
 }
 
-.name {
+.name-row {
   margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.name {
   font-family: var(--font-ui);
   font-size: 20px;
   font-weight: 700;
@@ -151,40 +148,6 @@ body {
   text-shadow: 0 0 18px rgba(255, 255, 255, 0.5);
 }
 
-.card-badges {
-  margin-top: 6px;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.badge--purple {
-  color: #c084fc;
-  filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.75));
-}
-
-.badge--blue {
-  color: #60a5fa;
-  filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.75));
-}
-
-.badge--amber {
-  color: #fbbf24;
-  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75));
-}
-
-.badge--red {
-  color: #f87171;
-  filter: drop-shadow(0 0 6px rgba(248, 113, 113, 0.75));
-}
-
 .views {
   display: inline-flex;
   align-items: center;
@@ -192,8 +155,7 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.04em;
-  color: #f472b6;
-  filter: drop-shadow(0 0 6px rgba(244, 114, 182, 0.6));
+  color: rgba(255, 255, 255, 0.65);
   font-variant-numeric: tabular-nums;
 }
 
@@ -770,13 +732,6 @@ body {
     width: 62px;
     height: 62px;
     border-radius: 14px;
-  }
-
-  .santa-hat {
-    top: -15px;
-    left: -10px;
-    width: 36px;
-    height: 36px;
   }
 
   .name {
