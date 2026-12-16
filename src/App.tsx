@@ -32,7 +32,7 @@ function resolveAssetUrl(appId: string | undefined, asset: string | undefined): 
     return `https://media.discordapp.net/external/${asset.slice('mp:external/'.length)}`;
   }
   if (appId) {
-    return `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png?size=128`;
+    return `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png?size=512`;
   }
   return null;
 }
@@ -66,7 +66,7 @@ async function resolveActivity(data: {
         if (res.ok) {
           const app = await res.json();
           if (app?.icon) {
-            icon = `https://cdn.discordapp.com/app-icons/${game.application_id}/${app.icon}.png?size=128`;
+            icon = `https://cdn.discordapp.com/app-icons/${game.application_id}/${app.icon}.png?size=512`;
           }
         }
       } catch {

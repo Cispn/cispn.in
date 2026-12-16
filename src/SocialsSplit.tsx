@@ -24,7 +24,7 @@ export default function SocialsSplit({ socials, renderIcon }: SocialsSplitProps)
           aria-label={social.name}
           style={
             {
-              '--glow': social.glow.toLowerCase() === '#ffffff' ? '#18181b' : social.glow,
+              '--glow': social.glow,
             } as CSSProperties
           }
         >
