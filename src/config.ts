@@ -16,8 +16,8 @@ export interface Social {
 }
 
 export const PROFILE = {
-  name: 'CisPn',
-  displayName: 'CisPn',
+  name: 'Cispn',
+  displayName: 'Cispn',
   handle: 'cispn',
   bio: 'hello sir i am from microsoft support',
   discordId: DISCORD_ID,
