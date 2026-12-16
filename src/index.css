@@ -237,6 +237,11 @@ body {
   color: rgba(255, 255, 255, 0.55);
 }
 
+.card-activity-roblox {
+  background: #18181b;
+  color: #ffffff;
+}
+
 .card-activity-info {
   display: flex;
   flex-direction: column;

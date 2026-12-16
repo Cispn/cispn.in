@@ -5,9 +5,10 @@ import { PROFILE } from './config';
 /* ---------- live Discord avatar + status ---------- */
 
 interface ActivityInfo {
-  title: string;
+  title: string | null;
   subtitle: string | null;
   icon: string | null;
+  isRoblox?: boolean;
   startedAt: number | null;
 }
 
@@ -59,8 +60,10 @@ async function resolveActivity(data: {
 
   const game = data.activities?.find((a) => a.type !== 4 && a.name);
   if (game?.name) {
-    let icon = resolveAssetUrl(game.application_id, game.assets?.large_image);
-    if (!icon && game.application_id) {
+    const isRoblox =
+      game.application_id === '363445589247131668' || game.name.toLowerCase() === 'roblox';
+    let icon = isRoblox ? null : resolveAssetUrl(game.application_id, game.assets?.large_image);
+    if (!isRoblox && !icon && game.application_id) {
       try {
         const res = await fetch(`https://discord.com/api/v10/applications/${game.application_id}/rpc`);
         if (res.ok) {
@@ -80,6 +83,7 @@ async function resolveActivity(data: {
       title: game.name,
       subtitle: game.details || game.state || 'Playing',
       icon,
+      isRoblox,
       startedAt,
     };
   }
@@ -212,8 +216,8 @@ export default function App() {
   }, []);
 
   const status = lanyard?.status ?? 'offline';
-  const activity = lanyard?.activity ?? {
-    title: status === 'offline' ? 'Offline' : 'Discord',
+  const activity: ActivityInfo = lanyard?.activity ?? {
+    title: null,
     subtitle: status === 'offline' ? 'Not active' : status,
     icon: null,
     startedAt: null,
@@ -393,16 +397,22 @@ export default function App() {
                   <img
                     className="card-activity-icon"
                     src={activity.icon}
-                    alt={activity.title}
+                    alt={activity.title ?? 'Activity'}
                     draggable={false}
                   />
+                ) : activity.isRoblox ? (
+                  <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
+                    </svg>
+                  </span>
                 ) : (
                   <span className="card-activity-fallback" aria-hidden="true">
                     <Gamepad2 size={18} strokeWidth={1.75} />
                   </span>
                 )}
                 <div className="card-activity-info">
-                  <span className="card-activity-title">{activity.title}</span>
+                  {activity.title && <span className="card-activity-title">{activity.title}</span>}
                   {activitySub && <span className="card-activity-sub">{activitySub}</span>}
                 </div>
               </div>
