@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
-import EnterSwitch from './EnterSwitch';
 import SocialsRedes from './SocialsRedes';
 
 /* ---------- live Discord avatar + status ---------- */
@@ -162,7 +161,6 @@ function ArrowCursor() {
 
 export default function App() {
   const [entered, setEntered] = useState(false);
-  const [switching, setSwitching] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -395,9 +393,21 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div className={`overlay${switching ? ' is-switching' : ''}`}>
+      <div
+        className="overlay"
+        onClick={enter}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            enter();
+          }
+        }}
+        role="button"
+        tabIndex={0}
+        aria-label="Enter site"
+      >
         <div className="overlay-inner">
-          <EnterSwitch onToggle={() => setSwitching(true)} onEnter={enter} />
+          <span className="overlay-hint">click to enter</span>
         </div>
       </div>
 

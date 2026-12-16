@@ -699,9 +699,7 @@ body {
   z-index: 10;
   display: grid;
   place-items: center;
-  background: rgba(4, 4, 5, 0.5);
-  backdrop-filter: blur(26px) saturate(0.85);
-  -webkit-backdrop-filter: blur(26px) saturate(0.85);
+  background: #050505;
   cursor: pointer;
   transition: opacity 0.7s ease, visibility 0.7s ease;
 }
