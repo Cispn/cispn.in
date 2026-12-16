@@ -8,6 +8,7 @@ interface ActivityInfo {
   title: string;
   subtitle: string | null;
   icon: string | null;
+  startedAt: number | null;
 }
 
 interface LanyardState {
@@ -52,6 +53,7 @@ async function resolveActivity(data: {
       title: data.spotify.song,
       subtitle: data.spotify.artist ? `by ${data.spotify.artist}` : 'Listening on Spotify',
       icon: data.spotify.album_art_url ?? null,
+      startedAt: null,
     };
   }
 
@@ -72,10 +74,13 @@ async function resolveActivity(data: {
       }
     }
 
+    const startedAt = (game as { timestamps?: { start?: number } }).timestamps?.start ?? null;
+
     return {
       title: game.name,
       subtitle: game.details || game.state || 'Playing',
       icon,
+      startedAt,
     };
   }
 
@@ -85,6 +90,7 @@ async function resolveActivity(data: {
       title: custom.state,
       subtitle: null,
       icon: null,
+      startedAt: null,
     };
   }
 
@@ -167,6 +173,17 @@ function formatTime(seconds: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
+function formatElapsed(startedAt: number, now: number) {
+  const total = Math.max(0, Math.floor((now - startedAt) / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  if (h > 0) {
+    return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
 /* ---------- page ---------- */
 
 export default function App() {
@@ -176,6 +193,7 @@ export default function App() {
   const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
   const introTimerRef = useRef<number | null>(null);
@@ -198,7 +216,19 @@ export default function App() {
     title: status === 'offline' ? 'Offline' : 'Discord',
     subtitle: status === 'offline' ? 'Not active' : status,
     icon: null,
+    startedAt: null,
   };
+
+  useEffect(() => {
+    if (!activity.startedAt) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [activity.startedAt]);
+
+  const activitySub =
+    activity.subtitle && activity.startedAt
+      ? `${activity.subtitle} · ${formatElapsed(activity.startedAt, now)}`
+      : activity.subtitle;
   const avatar = lanyard?.avatar
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
@@ -356,26 +386,24 @@ export default function App() {
                     title={status}
                   />
                 </div>
+              </div>
 
-                <div className="card-activity">
-                  {activity.icon ? (
-                    <img
-                      className="card-activity-icon"
-                      src={activity.icon}
-                      alt={activity.title}
-                      draggable={false}
-                    />
-                  ) : (
-                    <span className="card-activity-fallback" aria-hidden="true">
-                      <Gamepad2 size={18} strokeWidth={1.75} />
-                    </span>
-                  )}
-                  <div className="card-activity-info">
-                    <span className="card-activity-title">{activity.title}</span>
-                    {activity.subtitle && (
-                      <span className="card-activity-sub">{activity.subtitle}</span>
-                    )}
-                  </div>
+              <div className="card-activity">
+                {activity.icon ? (
+                  <img
+                    className="card-activity-icon"
+                    src={activity.icon}
+                    alt={activity.title}
+                    draggable={false}
+                  />
+                ) : (
+                  <span className="card-activity-fallback" aria-hidden="true">
+                    <Gamepad2 size={18} strokeWidth={1.75} />
+                  </span>
+                )}
+                <div className="card-activity-info">
+                  <span className="card-activity-title">{activity.title}</span>
+                  {activitySub && <span className="card-activity-sub">{activitySub}</span>}
                 </div>
               </div>
             </div>
