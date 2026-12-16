@@ -122,11 +122,15 @@ export default function App() {
   const [entered, setEntered] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
   const introTimerRef = useRef<number | null>(null);
+  const profileTouchRef = useRef(false);
+  const profileHoverRef = useRef(false);
+  const profileIntroTimerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
@@ -135,6 +139,7 @@ export default function App() {
   useEffect(() => {
     return () => {
       if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
+      if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
     };
   }, []);
 
@@ -146,9 +151,14 @@ export default function App() {
   const enter = () => {
     setEntered(true);
     setExpanded(true);
+    setProfileExpanded(true);
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
       if (!hoverRef.current) setExpanded(false);
+    }, 2400);
+    if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
+    profileIntroTimerRef.current = window.setTimeout(() => {
+      if (!profileHoverRef.current) setProfileExpanded(false);
     }, 2400);
     const audio = audioRef.current;
     if (audio) {
@@ -232,26 +242,70 @@ export default function App() {
       </div>
 
       <main className="frame">
-        <article className="card">
-          <div
-            className="card-banner"
-            style={banner ? { backgroundImage: `url(${banner})` } : undefined}
-            aria-hidden="true"
-          />
-          <div className="card-body">
-            <div className="avatar-wrap">
-              <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
+        <article
+          className={`card${profileExpanded ? ' is-expanded' : ''}`}
+          tabIndex={0}
+          aria-label={`${PROFILE.displayName} profile`}
+          aria-expanded={profileExpanded}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') {
+              profileHoverRef.current = true;
+              setProfileExpanded(true);
+            }
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'touch') {
+              profileHoverRef.current = false;
+              setProfileExpanded(false);
+            }
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') {
+              profileTouchRef.current = true;
+              setProfileExpanded((v) => !v);
+            }
+          }}
+          onFocus={() => setProfileExpanded(true)}
+          onBlur={() => setProfileExpanded(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              setProfileExpanded(false);
+              e.currentTarget.blur();
+            }
+          }}
+        >
+          <div className="card-collapsed" aria-hidden={profileExpanded}>
+            <div className="card-pill-avatar-wrap">
+              <img className="card-pill-avatar" src={avatar} alt="" draggable={false} />
               <span
-                className="status-dot"
+                className="card-pill-dot"
                 style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
-                title={status}
               />
             </div>
+            <span className="card-pill-name">{PROFILE.displayName}</span>
+          </div>
 
-            <h1 className="name">{PROFILE.displayName}</h1>
-            <p className="bio">{PROFILE.bio}</p>
-            <div className="views" aria-label="Profile views">
-              {views === null ? '—' : views.toLocaleString('en-US')}
+          <div className="card-expanded">
+            <div
+              className="card-banner"
+              style={banner ? { backgroundImage: `url(${banner})` } : undefined}
+              aria-hidden="true"
+            />
+            <div className="card-body">
+              <div className="avatar-wrap">
+                <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
+                <span
+                  className="status-dot"
+                  style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
+                  title={status}
+                />
+              </div>
+
+              <h1 className="name">{PROFILE.displayName}</h1>
+              <p className="bio">{PROFILE.bio}</p>
+              <div className="views" aria-label="Profile views">
+                {views === null ? '—' : views.toLocaleString('en-US')}
+              </div>
             </div>
           </div>
         </article>
