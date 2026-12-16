@@ -536,6 +536,7 @@ export default function App() {
                       target="_blank"
                       rel="noreferrer"
                       aria-label={social.name}
+                      data-name={social.name}
                       style={{ '--glow': social.glow } as CSSProperties}
                     >
                       <SocialIcon kind={social.icon} />
