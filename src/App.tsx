@@ -251,7 +251,7 @@ export default function App() {
             <h1 className="name">{PROFILE.displayName}</h1>
             <p className="bio">{PROFILE.bio}</p>
             <div className="views" aria-label="Profile views">
-              {views === null ? '—' : `${views.toLocaleString('en-US')} views`}
+              {views === null ? '—' : views.toLocaleString('en-US')}
             </div>
           </div>
         </article>
