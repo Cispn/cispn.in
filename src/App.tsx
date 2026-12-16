@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { PROFILE, SOCIALS } from './config';
-import SocialsRedes from './SocialsRedes';
+import type { SocialKind } from './config';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -80,34 +81,67 @@ function useDiscordBanner(discordId: string) {
   return banner;
 }
 
-/* ---------- view counter ---------- */
-
-function useViews(namespace: string, key: string) {
-  const [views, setViews] = useState<number | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    (async () => {
-      try {
-        const res = await fetch(`https://abacus.jasoncameron.dev/hit/${namespace}/${key}`);
-        if (!res.ok) return;
-        const body = await res.json();
-        if (!cancelled && typeof body?.value === 'number') setViews(body.value);
-      } catch {
-        /* counter unavailable */
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [namespace, key]);
-
-  return views;
-}
-
 /* ---------- helpers ---------- */
+
+function SocialIcon({ kind }: { kind: SocialKind }) {
+  switch (kind) {
+    case 'discord':
+      return (
+        <svg width="17" height="17" viewBox="0 0 48 48" fill="currentColor" aria-hidden="true">
+          <path d="M40,12c0,0-4.585-3.588-10-4l-0.488,0.976C34.408,10.174,36.654,11.891,39,14c-4.045-2.065-8.039-4-15-4s-10.955,1.935-15,4c2.346-2.109,5.018-4.015,9.488-5.024L18,8c-5.681,0.537-10,4-10,4s-5.121,7.425-6,22c5.162,5.953,13,6,13,6l1.639-2.185C13.857,36.848,10.715,35.121,8,32c3.238,2.45,8.125,5,16,5s12.762-2.55,16-5c-2.715,3.121-5.857,4.848-8.639,5.815L33,40c0,0,7.838-0.047,13-6C45.121,19.425,40,12,40,12z M17.5,30c-1.933,0-3.5-1.791-3.5-4c0-2.209,1.567-4,3.5-4s3.5,1.791,3.5,4C21,28.209,19.433,30,17.5,30z M30.5,30c-1.933,0-3.5-1.791-3.5-4c0-2.209,1.567-4,3.5-4s3.5,1.791,3.5,4C34,28.209,32.433,30,30.5,30z" />
+        </svg>
+      );
+    case 'github':
+      return (
+        <svg width="17" height="17" viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">
+          <path d="M15,3C8.373,3,3,8.373,3,15c0,5.623,3.872,10.328,9.092,11.63C12.036,26.468,12,26.28,12,26.047v-2.051 c-0.487,0-1.303,0-1.508,0c-0.821,0-1.551-0.353-1.905-1.009c-0.393-0.729-0.461-1.844-1.435-2.526 c-0.289-0.227-0.069-0.486,0.264-0.451c0.615,0.174,1.125,0.596,1.605,1.222c0.478,0.627,0.703,0.769,1.596,0.769 c0.433,0,1.081-0.025,1.691-0.121c0.328-0.833,0.895-1.6,1.588-1.962c-3.996-0.411-5.903-2.399-5.903-5.098 c0-1.162,0.495-2.286,1.336-3.233C9.053,10.647,8.706,8.73,9.435,8c1.798,0,2.885,1.166,3.146,1.481C13.477,9.174,14.461,9,15.495,9 c1.036,0,2.024,0.174,2.922,0.483C18.675,9.17,19.763,8,21.565,8c0.732,0.731,0.381,2.656,0.102,3.594 c0.836,0.945,1.328,2.066,1.328,3.226c0,2.697-1.904,4.684-5.894,5.097C18.199,20.49,19,22.1,19,23.313v2.734 c0,0.104-0.023,0.179-0.035,0.268C23.641,24.676,27,20.236,27,15C27,8.373,21.627,3,15,3z" />
+        </svg>
+      );
+    case 'instagram':
+      return (
+        <svg width="16" height="16" viewBox="0 0 550 550" fill="currentColor" aria-hidden="true">
+          <path d="M224.1 141c-63.6 0-114.9 51.3-114.9 114.9s51.3 114.9 114.9 114.9S339 319.5 339 255.9 287.7 141 224.1 141zm0 189.6c-41.1 0-74.7-33.5-74.7-74.7s33.5-74.7 74.7-74.7 74.7 33.5 74.7 74.7-33.6 74.7-74.7 74.7zm146.4-194.3c0 14.9-12 26.8-26.8 26.8-14.9 0-26.8-12-26.8-26.8s12-26.8 26.8-26.8 26.8 12 26.8 26.8zm76.1 27.2c-1.7-35.9-9.9-67.7-36.2-93.9-26.2-26.2-58-34.4-93.9-36.2-37-2.1-147.9-2.1-184.9 0-35.8 1.7-67.6 9.9-93.9 36.1s-34.4 58-36.2 93.9c-2.1 37-2.1 147.9 0 184.9 1.7 35.9 9.9 67.7 36.2 93.9s58 34.4 93.9 36.2c37 2.1 147.9 2.1 184.9 0 35.9-1.7 67.7-9.9 93.9-36.2 26.2-26.2 34.4-58 36.2-93.9 2.1-37 2.1-147.8 0-184.8zM398.8 388c-7.8 19.6-22.9 34.7-42.6 42.6-29.5 11.7-99.5 9-132.1 9s-102.7 2.6-132.1-9c-19.6-7.8-34.7-22.9-42.6-42.6-11.7-29.5-9-99.5-9-132.1s-2.6-102.7 9-132.1c7.8-19.6 22.9-34.7 42.6-42.6 29.5-11.7 99.5-9 132.1-9s102.7-2.6 132.1 9c19.6 7.8 34.7 22.9 42.6 42.6 11.7 29.5 9 99.5 9 132.1s2.7 102.7-9 132.1z" />
+        </svg>
+      );
+    case 'spotify':
+      return (
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="M7.4 14.6c3-1.1 6.1-1.1 9.2 0" />
+          <path d="M6.7 11.4c3.5-1.3 7.1-1.3 10.6 0" />
+          <path d="M7.1 8.2c3-1.1 6.8-1.1 9.8 0" />
+        </svg>
+      );
+    case 'youtube':
+      return (
+        <svg
+          width="17"
+          height="17"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
+          <path d="m10 15 5-3-5-3z" />
+        </svg>
+      );
+    default:
+      return null;
+  }
+}
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
@@ -134,7 +168,6 @@ export default function App() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
-  const views = useViews(PROFILE.views.namespace, PROFILE.views.key);
 
   useEffect(() => {
     return () => {
@@ -303,14 +336,24 @@ export default function App() {
 
               <h1 className="name">{PROFILE.displayName}</h1>
               <p className="bio">{PROFILE.bio}</p>
-              <div className="views" aria-label="Profile views">
-                {views === null ? '—' : views.toLocaleString('en-US')}
-              </div>
+              <nav className="card-socials" aria-label="Socials">
+                {SOCIALS.map((social) => (
+                  <a
+                    key={social.name}
+                    className="card-social"
+                    href={social.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.name}
+                    style={{ '--glow': social.glow } as CSSProperties}
+                  >
+                    <SocialIcon kind={social.icon} />
+                  </a>
+                ))}
+              </nav>
             </div>
           </div>
         </article>
-
-        <SocialsRedes socials={SOCIALS} />
 
         <div className="pill-wrap">
           <section

@@ -229,14 +229,29 @@ body {
   color: #fafafa;
 }
 
-.views {
+.card-socials {
   margin-top: 10px;
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-  color: rgba(255, 255, 255, 0.42);
-  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.card-social {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.52);
+  text-decoration: none;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.2, 1),
+    color 0.2s ease;
+}
+
+.card-social:hover,
+.card-social:focus-visible {
+  transform: translateY(-2px);
+  color: var(--glow, #ffffff);
+  outline: none;
 }
 
 /* ---------- body ---------- */
