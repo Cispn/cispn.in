@@ -106,33 +106,91 @@ function useLanyard(discordId: string) {
 
   useEffect(() => {
     let cancelled = false;
+    let ws: WebSocket | null = null;
+    let heartbeatTimer: number | null = null;
+    let reconnectTimer: number | null = null;
 
-    const load = async () => {
+    const applyPayload = async (data: {
+      discord_user?: { avatar?: string | null; username?: string | null };
+      discord_status?: string;
+      listening_to_spotify?: boolean;
+      spotify?: { song?: string; artist?: string; album_art_url?: string } | null;
+      activities?: Array<{
+        type?: number;
+        name?: string;
+        application_id?: string;
+        details?: string;
+        state?: string;
+        timestamps?: { start?: number };
+        assets?: { large_image?: string; small_image?: string };
+      }>;
+    }) => {
+      if (!data?.discord_user) return;
+      const activity = await resolveActivity(data);
+      if (!cancelled) {
+        setState({
+          status: data.discord_status ?? 'offline',
+          avatar: data.discord_user.avatar ?? null,
+          username: data.discord_user.username ?? null,
+          activity,
+        });
+      }
+    };
+
+    const loadRest = async () => {
       try {
         const res = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
         if (!res.ok) return;
         const body = await res.json();
-        if (!cancelled && body?.data?.discord_user) {
-          const activity = await resolveActivity(body.data);
-          if (!cancelled) {
-            setState({
-              status: body.data.discord_status ?? 'offline',
-              avatar: body.data.discord_user.avatar ?? null,
-              username: body.data.discord_user.username ?? null,
-              activity,
-            });
-          }
-        }
+        if (body?.data) await applyPayload(body.data);
       } catch {
-        /* keep fallback avatar */
+        /* keep fallback */
       }
     };
 
-    load();
-    const timer = setInterval(load, 60_000);
+    const connect = () => {
+      if (cancelled) return;
+      ws = new WebSocket('wss://api.lanyard.rest/socket');
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(event.data);
+          if (msg.op === 1) {
+            const interval = msg.d?.heartbeat_interval ?? 30_000;
+            ws?.send(JSON.stringify({ op: 2, d: { subscribe_to_id: discordId } }));
+            if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer);
+            heartbeatTimer = window.setInterval(() => {
+              if (ws?.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ op: 3 }));
+              }
+            }, interval);
+          } else if (msg.op === 0 && msg.d) {
+            applyPayload(msg.d);
+          }
+        } catch {
+          /* ignore malformed socket message */
+        }
+      };
+
+      ws.onclose = () => {
+        if (heartbeatTimer !== null) {
+          window.clearInterval(heartbeatTimer);
+          heartbeatTimer = null;
+        }
+        if (!cancelled) {
+          reconnectTimer = window.setTimeout(connect, 5000);
+        }
+      };
+    };
+
+    loadRest();
+    connect();
+
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer);
+      if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      ws?.close();
     };
   }, [discordId]);
 
