@@ -1,15 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
+import { Gamepad2 } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
 import SocialsSplit from './SocialsSplit';
 
 /* ---------- live Discord avatar + status ---------- */
 
+interface ActivityInfo {
+  title: string;
+  subtitle: string | null;
+  icon: string | null;
+}
+
 interface LanyardState {
   status: string;
   avatar: string | null;
   username: string | null;
-  activity: string | null;
+  activity: ActivityInfo | null;
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -19,29 +26,70 @@ const STATUS_COLORS: Record<string, string> = {
   offline: '#80848e',
 };
 
-function pickActivity(data: {
-  discord_status?: string;
+function resolveAssetUrl(appId: string | undefined, asset: string | undefined): string | null {
+  if (!asset) return null;
+  if (asset.startsWith('mp:external/')) {
+    return `https://media.discordapp.net/external/${asset.slice('mp:external/'.length)}`;
+  }
+  if (appId) {
+    return `https://cdn.discordapp.com/app-assets/${appId}/${asset}.png?size=128`;
+  }
+  return null;
+}
+
+async function resolveActivity(data: {
   listening_to_spotify?: boolean;
-  spotify?: { song?: string; artist?: string } | null;
+  spotify?: { song?: string; artist?: string; album_art_url?: string } | null;
   activities?: Array<{
     type?: number;
     name?: string;
+    application_id?: string;
     details?: string;
     state?: string;
+    assets?: { large_image?: string; small_image?: string };
   }>;
-}): string | null {
+}): Promise<ActivityInfo | null> {
   if (data.listening_to_spotify && data.spotify?.song) {
-    return data.spotify.artist
-      ? `Listening to ${data.spotify.song} — ${data.spotify.artist}`
-      : `Listening to ${data.spotify.song}`;
+    return {
+      title: data.spotify.song,
+      subtitle: data.spotify.artist ? `by ${data.spotify.artist}` : 'Listening on Spotify',
+      icon: data.spotify.album_art_url ?? null,
+    };
   }
+
   const game = data.activities?.find((a) => a.type !== 4 && a.name);
-  if (game) {
-    const extra = game.details || game.state;
-    return extra ? `${game.name} — ${extra}` : `Playing ${game.name}`;
+  if (game?.name) {
+    let icon = resolveAssetUrl(game.application_id, game.assets?.large_image);
+    if (!icon && game.application_id) {
+      try {
+        const res = await fetch(`https://discord.com/api/v10/applications/${game.application_id}/rpc`);
+        if (res.ok) {
+          const app = await res.json();
+          if (app?.icon) {
+            icon = `https://cdn.discordapp.com/app-icons/${game.application_id}/${app.icon}.png?size=128`;
+          }
+        }
+      } catch {
+        /* ignore icon fetch failure */
+      }
+    }
+
+    return {
+      title: game.name,
+      subtitle: game.details || game.state || 'Playing',
+      icon,
+    };
   }
+
   const custom = data.activities?.find((a) => a.type === 4 && a.state);
-  if (custom?.state) return custom.state;
+  if (custom?.state) {
+    return {
+      title: custom.state,
+      subtitle: null,
+      icon: null,
+    };
+  }
+
   return null;
 }
 
@@ -57,12 +105,15 @@ function useLanyard(discordId: string) {
         if (!res.ok) return;
         const body = await res.json();
         if (!cancelled && body?.data?.discord_user) {
-          setState({
-            status: body.data.discord_status ?? 'offline',
-            avatar: body.data.discord_user.avatar ?? null,
-            username: body.data.discord_user.username ?? null,
-            activity: pickActivity(body.data),
-          });
+          const activity = await resolveActivity(body.data);
+          if (!cancelled) {
+            setState({
+              status: body.data.discord_status ?? 'offline',
+              avatar: body.data.discord_user.avatar ?? null,
+              username: body.data.discord_user.username ?? null,
+              activity,
+            });
+          }
         }
       } catch {
         /* keep fallback avatar */
@@ -205,7 +256,11 @@ export default function App() {
   }, []);
 
   const status = lanyard?.status ?? 'offline';
-  const activity = lanyard?.activity ?? (status === 'offline' ? 'Offline on Discord' : `Discord · ${status}`);
+  const activity = lanyard?.activity ?? {
+    title: status === 'offline' ? 'Offline' : 'Discord',
+    subtitle: status === 'offline' ? 'Not active' : status,
+    icon: null,
+  };
   const avatar = lanyard?.avatar
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
@@ -370,9 +425,26 @@ export default function App() {
                 />
               </div>
 
-              <p className="card-activity" title={activity}>
-                {activity}
-              </p>
+              <div className="card-activity">
+                {activity.icon ? (
+                  <img
+                    className="card-activity-icon"
+                    src={activity.icon}
+                    alt={activity.title}
+                    draggable={false}
+                  />
+                ) : (
+                  <span className="card-activity-fallback" aria-hidden="true">
+                    <Gamepad2 size={18} strokeWidth={1.75} />
+                  </span>
+                )}
+                <div className="card-activity-info">
+                  <span className="card-activity-title">{activity.title}</span>
+                  {activity.subtitle && (
+                    <span className="card-activity-sub">{activity.subtitle}</span>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
         </article>
