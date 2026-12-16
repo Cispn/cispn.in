@@ -6,6 +6,8 @@ export type SocialKind =
   | 'instagram'
   | 'spotify'
   | 'youtube'
+  | 'steam'
+  | 'reddit'
   | 'roblox';
 
 export interface Social {
@@ -44,4 +46,6 @@ export const SOCIALS: Social[] = [
   { name: 'Instagram', url: 'https://instagram.com/cispn', icon: 'instagram', glow: '#e4405f' },
   { name: 'Spotify', url: 'https://open.spotify.com/user/cispn', icon: 'spotify', glow: '#1db954' },
   { name: 'YouTube', url: 'https://youtube.com/@cispn', icon: 'youtube', glow: '#ff0000' },
+  { name: 'Steam', url: 'https://steamcommunity.com/id/cispn', icon: 'steam', glow: '#66c0f4' },
+  { name: 'Reddit', url: 'https://www.reddit.com/user/cispn', icon: 'reddit', glow: '#ff4500' },
 ];
