@@ -439,7 +439,32 @@ export default function App() {
               aria-hidden="true"
             />
             <div className="card-body">
-              <div className="card-top-row">
+              <div className="card-activity">
+                <div className="card-activity-left">
+                  {activity.icon ? (
+                    <img
+                      className="card-activity-icon"
+                      src={activity.icon}
+                      alt={activity.title ?? 'Activity'}
+                      draggable={false}
+                    />
+                  ) : activity.isRoblox ? (
+                    <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
+                      </svg>
+                    </span>
+                  ) : (
+                    <span className="card-activity-fallback" aria-hidden="true">
+                      <Gamepad2 size={18} strokeWidth={1.75} />
+                    </span>
+                  )}
+                  <div className="card-activity-info">
+                    {activity.title && <span className="card-activity-title">{activity.title}</span>}
+                    {activitySub && <span className="card-activity-sub">{activitySub}</span>}
+                  </div>
+                </div>
+
                 <div className="avatar-wrap">
                   <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
                   <span
@@ -447,31 +472,6 @@ export default function App() {
                     style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
                     title={status}
                   />
-                </div>
-              </div>
-
-              <div className="card-activity">
-                {activity.icon ? (
-                  <img
-                    className="card-activity-icon"
-                    src={activity.icon}
-                    alt={activity.title ?? 'Activity'}
-                    draggable={false}
-                  />
-                ) : activity.isRoblox ? (
-                  <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
-                    </svg>
-                  </span>
-                ) : (
-                  <span className="card-activity-fallback" aria-hidden="true">
-                    <Gamepad2 size={18} strokeWidth={1.75} />
-                  </span>
-                )}
-                <div className="card-activity-info">
-                  {activity.title && <span className="card-activity-title">{activity.title}</span>}
-                  {activitySub && <span className="card-activity-sub">{activitySub}</span>}
                 </div>
               </div>
             </div>
