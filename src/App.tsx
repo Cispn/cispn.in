@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Eye } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
 import SocialsRedes from './SocialsRedes';
 
@@ -249,15 +248,11 @@ export default function App() {
               />
             </div>
 
-            <div className="name-row">
-              <h1 className="name">{PROFILE.displayName}</h1>
-              <div className="views" aria-label="Profile views">
-                <Eye size={13} strokeWidth={2} aria-hidden="true" />
-                <span>{views === null ? '—' : views.toLocaleString('en-US')}</span>
-              </div>
-            </div>
-
+            <h1 className="name">{PROFILE.displayName}</h1>
             <p className="bio">{PROFILE.bio}</p>
+            <div className="views" aria-label="Profile views">
+              {views === null ? '—' : `${views.toLocaleString('en-US')} views`}
+            </div>
           </div>
         </article>
 
