@@ -352,7 +352,6 @@ export default function App() {
                   ))}
                 </nav>
               </div>
-              <p className="bio">{PROFILE.bio}</p>
             </div>
           </div>
         </article>
