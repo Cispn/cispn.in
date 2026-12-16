@@ -308,10 +308,12 @@ body {
 }
 
 .card-socials {
-  margin-top: 16px;
+  margin-top: 0;
+  margin-left: auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 11px;
+  flex-shrink: 0;
 }
 
 .card-social {
@@ -908,6 +910,10 @@ body {
     width: 44px;
     height: 44px;
     border-radius: 12px;
+  }
+
+  .card-socials {
+    gap: 8px;
   }
 }
 
