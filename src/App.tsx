@@ -334,24 +334,21 @@ export default function App() {
                 />
               </div>
 
-              <div className="name-row">
-                <h1 className="name">{PROFILE.displayName}</h1>
-                <nav className="card-socials" aria-label="Socials">
-                  {SOCIALS.map((social) => (
-                    <a
-                      key={social.name}
-                      className="card-social"
-                      href={social.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={social.name}
-                      style={{ '--glow': social.glow } as CSSProperties}
-                    >
-                      <SocialIcon kind={social.icon} />
-                    </a>
-                  ))}
-                </nav>
-              </div>
+              <nav className="card-socials" aria-label="Socials">
+                {SOCIALS.map((social) => (
+                  <a
+                    key={social.name}
+                    className="card-social"
+                    href={social.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.name}
+                    style={{ '--glow': social.glow } as CSSProperties}
+                  >
+                    <SocialIcon kind={social.icon} />
+                  </a>
+                ))}
+              </nav>
             </div>
           </div>
         </article>
