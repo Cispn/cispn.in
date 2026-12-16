@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye } from 'lucide-react';
 import { PROFILE, SOCIALS } from './config';
-import LoadingScreen from './LoadingScreen';
 import EnterSwitch from './EnterSwitch';
 import SocialsRedes from './SocialsRedes';
 
@@ -402,7 +401,6 @@ export default function App() {
         </div>
       </div>
 
-      <LoadingScreen />
       <ArrowCursor />
     </div>
   );
