@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
+import SocialsSplit from './SocialsSplit';
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -334,21 +334,10 @@ export default function App() {
                 />
               </div>
 
-              <nav className="card-socials" aria-label="Socials">
-                {SOCIALS.map((social) => (
-                  <a
-                    key={social.name}
-                    className="card-social"
-                    href={social.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={social.name}
-                    style={{ '--glow': social.glow } as CSSProperties}
-                  >
-                    <SocialIcon kind={social.icon} />
-                  </a>
-                ))}
-              </nav>
+              <SocialsSplit
+                socials={SOCIALS}
+                renderIcon={(kind) => <SocialIcon kind={kind} />}
+              />
             </div>
           </div>
         </article>

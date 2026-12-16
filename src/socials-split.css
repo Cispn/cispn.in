@@ -1,0 +1,141 @@
+/* From Uiverse.io by dovatgabriel */
+
+.socials-split {
+  margin-top: 14px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #e7e7e7;
+  border-radius: 12px;
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.24);
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+  overflow: hidden;
+  height: 46px;
+  width: 240px;
+  max-width: 100%;
+}
+
+.socials-split::before,
+.socials-split::after {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: 50%;
+  height: 100%;
+  transition: 0.25s linear;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.socials-split::before {
+  content: "";
+  left: 0;
+  justify-content: flex-end;
+  background-color: #4d60b6;
+}
+
+.socials-split::after {
+  content: "";
+  right: 0;
+  justify-content: flex-start;
+  background-color: #4453a6;
+}
+
+.socials-split:hover,
+.socials-split:focus-within {
+  box-shadow:
+    0 14px 28px rgba(0, 0, 0, 0.25),
+    0 10px 10px rgba(0, 0, 0, 0.22);
+}
+
+.socials-split:hover .socials-split__label,
+.socials-split:focus-within .socials-split__label {
+  opacity: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+
+.socials-split:hover::before,
+.socials-split:focus-within::before {
+  opacity: 0.5;
+  transform: translateY(-100%);
+}
+
+.socials-split:hover::after,
+.socials-split:focus-within::after {
+  opacity: 0.5;
+  transform: translateY(100%);
+}
+
+.socials-split__label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: whitesmoke;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  opacity: 1;
+  transition: opacity 0.25s;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.socials-split .social-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  height: 100%;
+  color: #27272a;
+  text-decoration: none;
+  transition: 0.25s;
+}
+
+.socials-split .social-link svg {
+  height: 20px;
+  width: 20px;
+  transform: scale(1);
+}
+
+.socials-split .social-link:hover,
+.socials-split .social-link:focus-visible {
+  background-color: rgba(249, 244, 255, 0.774);
+  color: var(--glow, #18181b);
+  animation: bounce_613 0.4s linear;
+  outline: none;
+}
+
+@keyframes bounce_613 {
+  40% {
+    transform: scale(1.4);
+  }
+  60% {
+    transform: scale(0.8);
+  }
+  80% {
+    transform: scale(1.2);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .socials-split,
+  .socials-split::before,
+  .socials-split::after,
+  .socials-split__label,
+  .socials-split .social-link {
+    transition: none;
+    animation: none;
+  }
+}
