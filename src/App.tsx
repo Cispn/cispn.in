@@ -231,6 +231,25 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const unlockAudio = () => {
+      const audio = audioRef.current;
+      if (audio && audio.paused) {
+        audio.volume = 0.5;
+        audio.play().catch(() => {});
+      }
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlockAudio);
+      window.removeEventListener('keydown', unlockAudio);
+    };
+  }, []);
+
   const toggleTrack = () => {
     const audio = audioRef.current;
     if (!audio) return;

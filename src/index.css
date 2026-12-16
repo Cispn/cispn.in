@@ -51,6 +51,7 @@ body {
   height: 100%;
   border: 0;
   display: block;
+  pointer-events: none;
 }
 
 /* ---------- layout ---------- */
@@ -69,13 +70,11 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  pointer-events: none;
 }
 
 /* ---------- profile ---------- */
 
 .card {
-  pointer-events: auto;
   width: auto;
   max-width: min(520px, calc(100vw - 40px));
   padding: 0;
