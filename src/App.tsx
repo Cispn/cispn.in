@@ -161,7 +161,6 @@ function ArrowCursor() {
 
 export default function App() {
   const [entered, setEntered] = useState(false);
-  const [videoReady, setVideoReady] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -243,17 +242,13 @@ export default function App() {
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
-      <div className="bg" aria-hidden="true">
-        <video
-          className={`bg-video${videoReady ? ' is-ready' : ''}`}
-          src={PROFILE.background}
-          autoPlay
-          muted
-          loop
-          playsInline
-          onCanPlay={() => setVideoReady(true)}
+      <div className="bg">
+        <iframe
+          className="bg-frame"
+          src="https://webgpu.toys/specimen/?clean"
+          title="Specimen background"
+          loading="eager"
         />
-        <div className="bg-veil" />
       </div>
 
       <main className="frame">
