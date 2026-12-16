@@ -88,75 +88,6 @@ function formatTime(seconds: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-/* ---------- cursor ---------- */
-
-function ArrowCursor() {
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-
-    const root = document.documentElement;
-    root.classList.add('has-cursor');
-
-    let lx = 0;
-    let ly = 0;
-    let angle = -2.0071;
-    let has = false;
-
-    const onMove = (e: PointerEvent) => {
-      const x = e.clientX;
-      const y = e.clientY;
-
-      if (has) {
-        const dx = x - lx;
-        const dy = y - ly;
-        if (Math.hypot(dx, dy) > 1) {
-          let next = Math.atan2(dy, dx);
-          while (next - angle > Math.PI) next -= Math.PI * 2;
-          while (next - angle < -Math.PI) next += Math.PI * 2;
-          angle = next;
-          el.style.setProperty('--angle', `${angle.toFixed(3)}rad`);
-        }
-      }
-
-      el.style.setProperty('--x', `${x.toFixed(1)}px`);
-      el.style.setProperty('--y', `${y.toFixed(1)}px`);
-      el.classList.add('is-on');
-      lx = x;
-      ly = y;
-      has = true;
-    };
-
-    const onLeave = () => el.classList.remove('is-on');
-    const onDown = () => el.classList.add('is-down');
-    const onUp = () => el.classList.remove('is-down');
-
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointerup', onUp);
-    document.addEventListener('pointerleave', onLeave);
-    window.addEventListener('blur', onLeave);
-
-    return () => {
-      root.classList.remove('has-cursor');
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      document.removeEventListener('pointerleave', onLeave);
-      window.removeEventListener('blur', onLeave);
-    };
-  }, []);
-
-  return (
-    <i className="cursor-arrow" ref={ref} aria-hidden="true">
-      <img src="/cursor.png" alt="" draggable={false} />
-    </i>
-  );
-}
-
 /* ---------- page ---------- */
 
 export default function App() {
@@ -232,7 +163,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unlockAudio = () => {
+    const unlockAudio = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest('.island')) return;
       const audio = audioRef.current;
       if (audio && audio.paused) {
         audio.volume = 0.5;
@@ -242,8 +174,8 @@ export default function App() {
       window.removeEventListener('keydown', unlockAudio);
     };
 
-    window.addEventListener('pointerdown', unlockAudio, { once: true });
-    window.addEventListener('keydown', unlockAudio, { once: true });
+    window.addEventListener('pointerdown', unlockAudio);
+    window.addEventListener('keydown', unlockAudio);
     return () => {
       window.removeEventListener('pointerdown', unlockAudio);
       window.removeEventListener('keydown', unlockAudio);
@@ -447,7 +379,6 @@ export default function App() {
         </div>
       </div>
 
-      <ArrowCursor />
     </div>
   );
 }

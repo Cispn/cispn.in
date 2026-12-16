@@ -51,7 +51,6 @@ body {
   height: 100%;
   border: 0;
   display: block;
-  pointer-events: none;
 }
 
 /* ---------- layout ---------- */
@@ -70,11 +69,13 @@ body {
   align-items: center;
   justify-content: center;
   padding: 24px;
+  pointer-events: none;
 }
 
 /* ---------- profile ---------- */
 
 .card {
+  pointer-events: auto;
   width: auto;
   max-width: min(520px, calc(100vw - 40px));
   padding: 0;
@@ -278,9 +279,11 @@ body {
   z-index: 30;
   height: 48px;
   margin: 0;
+  pointer-events: none;
 }
 
 .island {
+  pointer-events: auto;
   --cover-color-one: #29292d;
   --cover-color-two: #202024;
   --cover-color-three: #171719;
@@ -795,63 +798,5 @@ body {
   .social,
   .island {
     transition: none;
-  }
-}
-
-/* ---------- cursor ---------- */
-
-.has-cursor,
-.has-cursor * {
-  cursor: none !important;
-}
-
-.cursor-arrow {
-  --angle: -2.0071rad;
-  position: fixed;
-  left: var(--x, -100px);
-  top: var(--y, -100px);
-  z-index: 80;
-  width: 32px;
-  height: 32px;
-  transform-origin: 0 0;
-  transform: rotate(calc(var(--angle) + 115deg));
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
-  transition:
-    left 0.1s,
-    top 0.1s,
-    transform 0.1s,
-    scale 0.12s,
-    opacity 0.25s;
-  pointer-events: none;
-  opacity: 0;
-  will-change: left, top;
-}
-
-.cursor-arrow img {
-  display: block;
-  width: 28px;
-  height: 28px;
-  image-rendering: -webkit-optimize-contrast;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-
-.cursor-arrow.is-on {
-  opacity: 1;
-}
-
-.cursor-arrow.is-down {
-  scale: 0.9;
-}
-
-@media (pointer: coarse) {
-  .cursor-arrow {
-    display: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cursor-arrow {
-    transition: opacity 0.25s;
   }
 }
