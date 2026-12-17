@@ -177,7 +177,7 @@ body {
 
 .card-banner {
   position: relative;
-  height: 102px;
+  height: 76px;
   width: 100%;
   background:
     radial-gradient(circle at 80% 25%, rgba(251, 146, 60, 0.35), transparent 55%),
@@ -196,16 +196,19 @@ body {
 
 .card-body {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  margin-top: -12px;
   padding: 0 18px 16px;
   text-align: left;
 }
 
 .card-activity {
-  margin-top: 4px;
+  margin-top: 0;
   padding: 10px 12px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 20px 0 20px 20px;
+  background: #0d0d10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -308,16 +311,33 @@ body {
 }
 
 .card-socials {
-  margin-top: 0;
-  margin-left: auto;
+  position: relative;
+  align-self: flex-end;
+  margin-bottom: -1px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.035);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 5px 8px 4px 12px;
+  border-radius: 16px 16px 0 0;
+  background: #0d0d10;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: none;
   flex-shrink: 0;
+}
+
+.card-socials::before {
+  content: '';
+  position: absolute;
+  left: -14px;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  border-bottom-right-radius: 12px;
+  box-shadow: 5px 5px 0 4px #0d0d10;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
 }
 
 .card-social {
@@ -943,10 +963,11 @@ body {
   }
 
   .card-banner {
-    height: 86px;
+    height: 64px;
   }
 
   .card-body {
+    margin-top: -10px;
     padding: 0 14px 14px;
   }
 
@@ -958,7 +979,7 @@ body {
 
   .card-socials {
     gap: 2px;
-    padding: 3px;
+    padding: 4px 6px 3px 10px;
   }
 
   .card-social {

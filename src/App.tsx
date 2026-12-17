@@ -501,6 +501,23 @@ export default function App() {
               aria-hidden="true"
             />
             <div className="card-body">
+              <nav className="card-socials" aria-label="Socials">
+                {SOCIALS.map((social) => (
+                  <a
+                    key={social.name}
+                    className="card-social"
+                    href={social.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.name}
+                    data-name={social.name}
+                    style={{ '--glow': social.glow } as CSSProperties}
+                  >
+                    <SocialIcon kind={social.icon} />
+                  </a>
+                ))}
+              </nav>
+
               <div className="card-activity">
                 <div className="card-activity-left">
                   {activity.icon ? (
@@ -526,23 +543,6 @@ export default function App() {
                     {activitySub && <span className="card-activity-sub">{activitySub}</span>}
                   </div>
                 </div>
-
-                <nav className="card-socials" aria-label="Socials">
-                  {SOCIALS.map((social) => (
-                    <a
-                      key={social.name}
-                      className="card-social"
-                      href={social.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={social.name}
-                      data-name={social.name}
-                      style={{ '--glow': social.glow } as CSSProperties}
-                    >
-                      <SocialIcon kind={social.icon} />
-                    </a>
-                  ))}
-                </nav>
 
                 <div className="avatar-wrap">
                   <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
