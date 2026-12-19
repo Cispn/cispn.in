@@ -323,22 +323,10 @@ function UserIcon() {
   );
 }
 
-function ImageIcon() {
+function SceneIcon() {
   return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-      <circle cx="9" cy="9" r="2" />
-      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2c.4 5.2 4.8 9.6 10 10-5.2.4-9.6 4.8-10 10-.4-5.2-4.8-9.6-10-10 5.2-.4 9.6-4.8 10-10Z" />
     </svg>
   );
 }
@@ -1015,14 +1003,18 @@ export default function App() {
               type="button"
               className="card-bg-toggle"
               aria-label={`Change background to ${nextBg.name}`}
-              data-name={nextBg.name}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
                 cycleBackground();
               }}
             >
-              <ImageIcon />
+              <span className="card-bg-icon" aria-hidden="true">
+                <SceneIcon />
+              </span>
+              <span className="card-bg-label" aria-hidden="true">
+                {nextBg.name}
+              </span>
             </button>
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
