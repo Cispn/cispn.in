@@ -1130,9 +1130,19 @@ export default function App() {
           type="button"
           className={`overlay${stage === 'leaving' ? ' is-leaving' : ''}`}
           onClick={handleEnter}
-          aria-label="Click to enter"
+          aria-label="Enter site"
         >
-          <span className="overlay-text">click to enter</span>
+          <span className="overlay-portal" aria-hidden="true">
+            <span className="overlay-ripple" />
+            <span className="overlay-bars">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </span>
         </button>
       )}
 
