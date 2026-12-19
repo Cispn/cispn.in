@@ -304,6 +304,25 @@ function GamepadIcon() {
   );
 }
 
+function UserIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.85}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="8" r="4" />
+      <path d="M5 20a7 7 0 0 1 14 0" />
+    </svg>
+  );
+}
+
 function ImageIcon() {
   return (
     <svg
@@ -977,14 +996,13 @@ export default function App() {
           }}
         >
           <div className="card-collapsed" aria-hidden={profileExpanded}>
-            <div className="card-pill-avatar-wrap">
-              <img className="card-pill-avatar" src={avatar} alt="" draggable={false} decoding="async" />
+            <span className="card-min-icon">
+              <UserIcon />
               <span
                 className="card-pill-dot"
                 style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
               />
-            </div>
-            <span className="card-pill-name">{PROFILE.displayName}</span>
+            </span>
           </div>
 
           <div className="card-expanded">
@@ -1064,94 +1082,82 @@ export default function App() {
           </div>
         </article>
 
-        <div className="pill-wrap">
-          <section
-            className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-label={`Now playing ${currentTrack.title} by ${currentTrack.artists}. Click for next song`}
-            aria-expanded={expanded}
-            onPointerEnter={(e) => {
-              if (e.pointerType !== 'touch') {
-                clearIslandTimers();
-                hoverRef.current = true;
-                setExpanded(true);
-              }
-            }}
-            onPointerLeave={(e) => {
-              if (e.pointerType !== 'touch') {
-                hoverRef.current = false;
+        <section
+          className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
+          role="button"
+          tabIndex={0}
+          aria-label={`Now playing ${currentTrack.title} by ${currentTrack.artists}. Click for next song`}
+          aria-expanded={expanded}
+          onPointerEnter={(e) => {
+            if (e.pointerType !== 'touch') {
+              clearIslandTimers();
+              hoverRef.current = true;
+              setExpanded(true);
+            }
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType !== 'touch') {
+              hoverRef.current = false;
+              scheduleIslandCollapse();
+            }
+          }}
+          onPointerDown={(e) => {
+            if (e.pointerType === 'touch') {
+              clearIslandTimers();
+              touchRef.current = true;
+              setExpanded((v) => !v);
+            } else {
+              touchRef.current = false;
+            }
+          }}
+          onPointerCancel={() => {
+            touchRef.current = false;
+          }}
+          onFocus={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.matches(':focus-visible')) {
+              clearIslandTimers();
+              focusVisibleRef.current = true;
+              setExpanded(true);
+            }
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              focusVisibleRef.current = false;
+              if (!hoverRef.current) {
                 scheduleIslandCollapse();
               }
-            }}
-            onPointerDown={(e) => {
-              if (e.pointerType === 'touch') {
-                clearIslandTimers();
-                touchRef.current = true;
-                setExpanded((v) => !v);
-              } else {
-                touchRef.current = false;
-              }
-            }}
-            onPointerCancel={() => {
+            }
+          }}
+          onClick={() => {
+            if (touchRef.current) {
               touchRef.current = false;
-            }}
-            onFocus={(e) => {
-              const target = e.target as HTMLElement;
-              if (target.matches(':focus-visible')) {
-                clearIslandTimers();
-                focusVisibleRef.current = true;
-                setExpanded(true);
-              }
-            }}
-            onBlur={(e) => {
-              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                focusVisibleRef.current = false;
-                if (!hoverRef.current) {
-                  scheduleIslandCollapse();
-                }
-              }
-            }}
-            onClick={() => {
-              if (touchRef.current) {
-                touchRef.current = false;
-                return;
-              }
+              return;
+            }
+            nextTrack();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              focusVisibleRef.current = false;
+              hoverRef.current = false;
+              clearIslandTimers();
+              setExpanded(false);
+              e.currentTarget.blur();
+            }
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
               nextTrack();
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                focusVisibleRef.current = false;
-                hoverRef.current = false;
-                clearIslandTimers();
-                setExpanded(false);
-                e.currentTarget.blur();
-              }
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                nextTrack();
-              }
-            }}
-          >
-            <div className="island-collapsed" aria-hidden="true">
-              <div className="island-summary">
-                <img
-                  className="island-cover"
-                  src={currentTrack.cover}
-                  alt=""
-                  draggable={false}
-                  decoding="async"
-                />
-                <span className="island-wave">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-            </div>
+            }
+          }}
+        >
+          <div className="island-collapsed" aria-hidden="true">
+            <span className="eq-icon">
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+          </div>
 
             <div className="island-expanded">
               <div className="island-music">
@@ -1205,7 +1211,6 @@ export default function App() {
               </div>
             </div>
           </section>
-        </div>
       </main>
 
       <audio
