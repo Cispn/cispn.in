@@ -485,10 +485,17 @@ export default function App() {
   const profileShowTimerRef = useRef<number | null>(null);
   const profileLeaveTimerRef = useRef<number | null>(null);
   const bgLayerIdRef = useRef(1);
+  const bgLayersRef = useRef(bgLayers);
   const bgReadyTimerRef = useRef<number | null>(null);
   const bgClearTimerRef = useRef<number | null>(null);
   const bgFallbackTimerRef = useRef<number | null>(null);
+  const cardRef = useRef<HTMLElement>(null);
+  const islandRef = useRef<HTMLElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
+
+  useEffect(() => {
+    bgLayersRef.current = bgLayers;
+  }, [bgLayers]);
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
 
@@ -727,7 +734,7 @@ export default function App() {
       curtainTimerRef.current = null;
       stageRef.current = 'entered';
       setStage('entered');
-    }, 900);
+    }, 720);
   };
 
   useEffect(() => {
@@ -782,6 +789,50 @@ export default function App() {
       }
     };
 
+    // Use capture phase so buttons that call stopPropagation() (like the bg
+    // switcher) still unlock audio and attach the Web Audio FX chain.
+    const captureOpts: AddEventListenerOptions = { capture: true, passive: true };
+    const handlePointerExit = () => {
+      if (hoverRef.current && !islandRef.current?.matches(':hover')) {
+        hoverRef.current = false;
+        scheduleIslandCollapse();
+      }
+      if (profileHoverRef.current && !cardRef.current?.matches(':hover')) {
+        profileHoverRef.current = false;
+        scheduleProfileCollapse();
+      }
+    };
+
+    const handleWindowBlur = () => {
+      hoverRef.current = false;
+      profileHoverRef.current = false;
+      focusVisibleRef.current = false;
+      profileFocusVisibleRef.current = false;
+      scheduleIslandCollapse();
+      scheduleProfileCollapse();
+    };
+
+    window.addEventListener('pointerdown', keepPlaying, captureOpts);
+    window.addEventListener('click', keepPlaying, captureOpts);
+    window.addEventListener('keydown', keepPlaying, captureOpts);
+    window.addEventListener('blur', handleWindowBlur);
+    document.documentElement.addEventListener('pointerleave', handlePointerExit);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      window.removeEventListener('pointerdown', keepPlaying, captureOpts);
+      window.removeEventListener('click', keepPlaying, captureOpts);
+      window.removeEventListener('keydown', keepPlaying, captureOpts);
+      window.removeEventListener('blur', handleWindowBlur);
+      document.documentElement.removeEventListener('pointerleave', handlePointerExit);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, []);
+
+  // Only run the RMS loudness leveler while audio is actively playing.
+  useEffect(() => {
+    if (!playing) return;
     const levelTimer = window.setInterval(() => {
       const audio = audioRef.current;
       if (!audio || audio.paused || document.hidden) return;
@@ -797,29 +848,13 @@ export default function App() {
       if (rms < 0.01) return;
       const desired = Math.min(MAX_LEVEL_GAIN, Math.max(MIN_LEVEL_GAIN, TARGET_RMS / rms));
       const currentGain = fx.gain.gain.value;
-      // Turn down quickly on loud drops, glide back up slowly so it stays silky smooth.
       if (Math.abs(desired - currentGain) < 0.008) return;
       const timeConstant = desired < currentGain ? 0.08 : 0.55;
       fx.gain.gain.setTargetAtTime(desired, fx.ctx.currentTime, timeConstant);
     }, 80);
 
-    // Use capture phase so buttons that call stopPropagation() (like the bg
-    // switcher) still unlock audio and attach the Web Audio FX chain.
-    const captureOpts: AddEventListenerOptions = { capture: true, passive: true };
-    window.addEventListener('pointerdown', keepPlaying, captureOpts);
-    window.addEventListener('click', keepPlaying, captureOpts);
-    window.addEventListener('keydown', keepPlaying, captureOpts);
-    document.addEventListener('visibilitychange', handleVisibility);
-    window.addEventListener('pagehide', handlePageHide);
-    return () => {
-      window.clearInterval(levelTimer);
-      window.removeEventListener('pointerdown', keepPlaying, captureOpts);
-      window.removeEventListener('click', keepPlaying, captureOpts);
-      window.removeEventListener('keydown', keepPlaying, captureOpts);
-      document.removeEventListener('visibilitychange', handleVisibility);
-      window.removeEventListener('pagehide', handlePageHide);
-    };
-  }, []);
+    return () => window.clearInterval(levelTimer);
+  }, [playing]);
 
   const currentTrack = playlist[trackIndex];
   const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
@@ -855,6 +890,9 @@ export default function App() {
       window.clearTimeout(bgReadyTimerRef.current);
     }
     bgReadyTimerRef.current = window.setTimeout(() => {
+      if (bgLayersRef.current.length > 0 && bgLayersRef.current.some((l) => l.id === layerId && l.visible)) {
+        return;
+      }
       setBgLayers((prev) => {
         if (!prev.some((l) => l.id === layerId)) return prev;
         return prev.map((l) => (l.id === layerId ? { ...l, visible: true } : l));
@@ -947,6 +985,7 @@ export default function App() {
 
       <main className="frame">
         <article
+          ref={cardRef}
           className={`card${profileShown ? ' is-shown' : ''}${profileExpanded ? ' is-expanded' : ''}`}
           tabIndex={profileShown ? 0 : -1}
           aria-hidden={!profileShown}
@@ -1125,6 +1164,7 @@ export default function App() {
         </article>
 
         <section
+          ref={islandRef}
           className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
           role="button"
           tabIndex={0}
@@ -1302,7 +1342,12 @@ export default function App() {
           const sec = Math.floor(e.currentTarget.currentTime);
           setCurrent((prev) => (prev === sec ? prev : sec));
         }}
-        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onLoadedMetadata={(e) => {
+          const nextDur = e.currentTarget.duration;
+          if (Number.isFinite(nextDur)) {
+            setDuration((prev) => (prev === nextDur ? prev : nextDur));
+          }
+        }}
       />
 
       {stage !== 'entered' && (

@@ -24,7 +24,7 @@ body,
 body {
   background: var(--bg);
   color: var(--fg);
-  font-family: var(--font-ui);
+  font-family: var(--font-rounded);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -48,16 +48,17 @@ body {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  contain: layout paint style;
   opacity: 0;
-  transform: scale(1.015);
+  transform: scale(1.015) translateZ(0);
   transition:
-    opacity 750ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 820ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .bg-layer.is-visible {
   opacity: 1;
-  transform: scale(1);
+  transform: scale(1) translateZ(0);
 }
 
 .bg-layer-front {
@@ -105,11 +106,6 @@ body {
   position: relative;
   z-index: 2;
   height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  padding: 24px 24px max(24px, env(safe-area-inset-bottom));
   pointer-events: none;
 }
 
@@ -125,17 +121,19 @@ body {
   height: 40px;
   border-radius: 20px;
   overflow: hidden;
+  contain: layout paint style;
+  isolation: isolate;
   background: transparent;
   font-family: var(--font-rounded);
   border: none;
   box-shadow: none;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    width 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    height 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    border-radius 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    background-color 420ms ease,
-    box-shadow 520ms ease;
+    width 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -148,7 +146,7 @@ body {
   height: 196px;
   border-radius: 34px;
   background: #050505;
-  box-shadow: 0 20px 58px rgb(0 0 0 / 52%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 50%);
   cursor: default;
 }
 
@@ -159,13 +157,14 @@ body {
   align-items: center;
   justify-content: center;
   transition:
-    opacity 160ms ease,
-    transform 220ms ease;
+    opacity 150ms ease 60ms,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card.is-expanded .card-collapsed {
   opacity: 0;
   transform: scale(0.85);
+  transition-delay: 0ms;
   pointer-events: none;
 }
 
@@ -196,17 +195,21 @@ body {
 .card-expanded {
   position: absolute;
   inset: 0;
+  contain: layout paint style;
   opacity: 0;
-  transform: translateY(5px) scale(0.985);
+  transform: translateY(6px) scale(0.985);
   transition:
-    opacity 280ms ease 80ms,
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 120ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .card.is-expanded .card-expanded {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 240ms ease 60ms,
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: auto;
 }
 
@@ -248,12 +251,11 @@ body {
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    width 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-radius 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 300ms ease,
-    box-shadow 300ms ease,
-    transform 180ms cubic-bezier(0.2, 0.85, 0.25, 1);
+    width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .card-bg-icon {
@@ -263,8 +265,8 @@ body {
   width: 12px;
   height: 12px;
   transition:
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 300ms ease;
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms ease;
 }
 
 .card-bg-icon svg {
@@ -278,24 +280,24 @@ body {
 .card-bg-toggle::before {
   content: attr(data-name);
   position: absolute;
-  top: -18px;
-  left: 0;
-  right: 0;
-  text-align: center;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
   font-family: var(--font-rounded);
-  font-size: 2px;
+  font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #e4e4e7;
   opacity: 0;
+  transform: translateY(-14px) scale(0.7);
   white-space: nowrap;
   pointer-events: none;
   transition:
-    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    font-size 300ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 260ms ease;
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
 }
 
 .card-bg-toggle:hover,
@@ -317,9 +319,8 @@ body {
 
 .card-bg-toggle:hover::before,
 .card-bg-toggle:focus-visible::before {
-  font-size: 10.5px;
   opacity: 1;
-  transform: translateY(27.5px);
+  transform: translateY(0) scale(1);
 }
 
 .card-bg-toggle:active {
@@ -353,6 +354,7 @@ body {
   flex: 1;
   min-width: 0;
   max-width: 308px;
+  contain: layout style;
 }
 
 .mini-tv-antennas {
@@ -451,7 +453,7 @@ body {
   pointer-events: none;
 }
 
-.mini-tv-screen.is-idle::before {
+.card.is-expanded .mini-tv-screen.is-idle::before {
   content: '';
   position: absolute;
   inset: -4px;
@@ -691,6 +693,7 @@ body {
   height: 30px;
   border-radius: 9px;
   text-decoration: none;
+  touch-action: manipulation;
   outline: none;
 }
 
@@ -699,6 +702,7 @@ body {
   width: 100%;
   height: 100%;
   border-radius: inherit;
+  contain: layout paint style;
   overflow: hidden;
 }
 
@@ -795,6 +799,8 @@ body {
   width: 40px;
   height: 40px;
   overflow: hidden;
+  contain: layout paint style;
+  isolation: isolate;
   border: none;
   border-radius: 20px;
   background: transparent;
@@ -802,12 +808,12 @@ body {
   color: #f7f5f7;
   font-family: var(--font-rounded);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    width 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    height 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    border-radius 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
-    background-color 420ms ease,
-    box-shadow 520ms ease;
+    width 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 260ms ease;
   -webkit-tap-highlight-color: transparent;
   opacity: 0;
 }
@@ -821,7 +827,7 @@ body {
   height: 196px;
   border-radius: 48px;
   background: #050505;
-  box-shadow: 0 20px 58px rgb(0 0 0 / 52%);
+  box-shadow: 0 18px 48px rgb(0 0 0 / 50%);
   cursor: pointer;
 }
 
@@ -834,13 +840,14 @@ body {
   align-items: center;
   justify-content: center;
   transition:
-    opacity 160ms ease,
-    transform 220ms ease;
+    opacity 150ms ease 60ms,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .island.is-expanded .island-collapsed {
   opacity: 0;
   transform: scale(0.85);
+  transition-delay: 0ms;
   pointer-events: none;
 }
 
@@ -881,19 +888,19 @@ body {
   height: 15px;
 }
 
-.island.is-playing .eq-icon i {
+.island.is-playing:not(.is-expanded) .eq-icon i {
   animation: eq-bounce 780ms ease-in-out infinite alternate;
 }
 
-.island.is-playing .eq-icon i:nth-child(2) {
+.island.is-playing:not(.is-expanded) .eq-icon i:nth-child(2) {
   animation-delay: -320ms;
 }
 
-.island.is-playing .eq-icon i:nth-child(3) {
+.island.is-playing:not(.is-expanded) .eq-icon i:nth-child(3) {
   animation-delay: -180ms;
 }
 
-.island.is-playing .eq-icon i:nth-child(4) {
+.island.is-playing:not(.is-expanded) .eq-icon i:nth-child(4) {
   animation-delay: -520ms;
 }
 
@@ -952,20 +959,20 @@ body {
   );
 }
 
-.island.is-playing .island-wave {
+.island.is-playing.is-expanded .island-wave {
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--cover-color-two), transparent 15%));
 }
 
-.island.is-playing .island-wave i {
+.island.is-playing.is-expanded .island-wave i {
   animation: island-wave 850ms ease-in-out infinite alternate;
   opacity: 0.95;
 }
 
-.island.is-playing .island-wave i:nth-child(2n) {
+.island.is-playing.is-expanded .island-wave i:nth-child(2n) {
   animation-delay: -430ms;
 }
 
-.island.is-playing .island-wave i:nth-child(3n) {
+.island.is-playing.is-expanded .island-wave i:nth-child(3n) {
   animation-delay: -210ms;
 }
 
@@ -984,17 +991,21 @@ body {
   position: absolute;
   inset: 0;
   padding: 26px 28px;
+  contain: layout paint style;
   opacity: 0;
-  transform: translateY(5px) scale(0.985);
+  transform: translateY(6px) scale(0.985);
   transition:
-    opacity 280ms ease 80ms,
-    transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 120ms ease,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 
 .island.is-expanded .island-expanded {
   opacity: 1;
   transform: none;
+  transition:
+    opacity 240ms ease 60ms,
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: auto;
 }
 
@@ -1159,40 +1170,6 @@ body {
   transition: width 1s linear;
 }
 
-@media (max-width: 560px) {
-  .island.is-expanded {
-    height: 178px;
-    border-radius: 40px;
-  }
-
-  .island-expanded {
-    padding: 22px 20px;
-  }
-
-  .island-main {
-    grid-template-columns: 64px minmax(0, 1fr) 24px;
-    gap: 10px;
-  }
-
-  .island-expanded-cover {
-    width: 64px;
-    height: 64px;
-    border-radius: 12px;
-  }
-
-  .island-wave-large {
-    gap: 2px;
-  }
-
-  .island-wave-large i:first-child {
-    height: 30px;
-  }
-
-  .island-wave i {
-    animation: none !important;
-  }
-}
-
 /* ---------- entrance ---------- */
 
 .card {
@@ -1243,22 +1220,19 @@ body {
   outline: none;
   padding: 0;
   background: rgba(5, 5, 5, 0.42);
-  backdrop-filter: blur(28px) saturate(1.15);
-  -webkit-backdrop-filter: blur(28px) saturate(1.15);
+  backdrop-filter: blur(22px) saturate(1.12);
+  -webkit-backdrop-filter: blur(22px) saturate(1.12);
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    background-color 820ms cubic-bezier(0.22, 1, 0.36, 1),
-    backdrop-filter 820ms cubic-bezier(0.22, 1, 0.36, 1),
-    -webkit-backdrop-filter 820ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 820ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 680ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-tap-highlight-color: transparent;
 }
 
 .overlay.is-leaving {
-  background: rgba(5, 5, 5, 0);
-  backdrop-filter: blur(0px) saturate(1);
-  -webkit-backdrop-filter: blur(0px) saturate(1);
   opacity: 0;
+  transform: scale(1.02);
   pointer-events: none;
 }
 
@@ -1283,6 +1257,35 @@ body {
 
   .island.is-expanded {
     width: calc(100vw - 32px);
+    height: 178px;
+    border-radius: 40px;
+  }
+
+  .island-expanded {
+    padding: 22px 20px;
+  }
+
+  .island-main {
+    grid-template-columns: 64px minmax(0, 1fr) 24px;
+    gap: 10px;
+  }
+
+  .island-expanded-cover {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+  }
+
+  .island-wave-large {
+    gap: 2px;
+  }
+
+  .island-wave-large i:first-child {
+    height: 30px;
+  }
+
+  .island-wave i {
+    animation: none !important;
   }
 
   .card-banner {
@@ -1299,11 +1302,6 @@ body {
   .card-bg-toggle:hover,
   .card-bg-toggle:focus-visible {
     width: 100px;
-  }
-
-  .card-bg-toggle:hover::before,
-  .card-bg-toggle:focus-visible::before {
-    transform: translateY(26.5px);
   }
 
   .card-body {
@@ -1365,8 +1363,8 @@ body {
     opacity: 1;
   }
 
-  .island.is-playing .island-wave i,
-  .island.is-playing .eq-icon i {
+  .island.is-playing.is-expanded .island-wave i,
+  .island.is-playing:not(.is-expanded) .eq-icon i {
     animation: none;
     transform: scaleY(0.7);
   }
@@ -1376,7 +1374,7 @@ body {
     animation: none;
   }
 
-  .mini-tv-screen.is-idle::before {
+  .card.is-expanded .mini-tv-screen.is-idle::before {
     animation: none;
   }
 
