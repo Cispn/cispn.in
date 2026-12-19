@@ -866,14 +866,16 @@ body {
 
 .card {
   opacity: 0;
+  pointer-events: none;
 }
 
-.page.is-entered .card {
-  animation: rise 0.9s 0.08s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+.page.is-entered .card.is-shown {
+  pointer-events: auto;
+  animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 .page.is-entered .island {
-  animation: island-in 0.9s 0.22s cubic-bezier(0.2, 0.85, 0.25, 1) both;
+  animation: island-in 0.9s 0.14s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
 
 @keyframes island-in {
@@ -974,7 +976,7 @@ body {
 /* ---------- reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .page.is-entered .card,
+  .page.is-entered .card.is-shown,
   .page.is-entered .island {
     animation: none;
     opacity: 1;

@@ -447,6 +447,7 @@ export default function App() {
   const entered = stage === 'leaving' || stage === 'entered';
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [profileShown, setProfileShown] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -474,6 +475,7 @@ export default function App() {
   const profileHoverRef = useRef(false);
   const profileFocusVisibleRef = useRef(false);
   const profileIntroTimerRef = useRef<number | null>(null);
+  const profileShowTimerRef = useRef<number | null>(null);
   const profileLeaveTimerRef = useRef<number | null>(null);
   const bgLayerIdRef = useRef(1);
   const bgReadyTimerRef = useRef<number | null>(null);
@@ -593,6 +595,7 @@ export default function App() {
     return () => {
       if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
       if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
+      if (profileShowTimerRef.current !== null) window.clearTimeout(profileShowTimerRef.current);
       if (islandLeaveTimerRef.current !== null) window.clearTimeout(islandLeaveTimerRef.current);
       if (profileLeaveTimerRef.current !== null) window.clearTimeout(profileLeaveTimerRef.current);
       if (bgReadyTimerRef.current !== null) window.clearTimeout(bgReadyTimerRef.current);
@@ -668,18 +671,31 @@ export default function App() {
 
   const enter = () => {
     enteredRef.current = true;
+    // Step 1: show music pill expanded first.
     setExpanded(true);
-    setProfileExpanded(true);
+    setProfileShown(false);
+    setProfileExpanded(false);
+
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
       introTimerRef.current = null;
       if (!hoverRef.current && !focusVisibleRef.current) setExpanded(false);
     }, 2400);
+
+    // Step 2: once music minimizes, smoothly reveal and expand profile card.
+    if (profileShowTimerRef.current !== null) window.clearTimeout(profileShowTimerRef.current);
     if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
-    profileIntroTimerRef.current = window.setTimeout(() => {
-      profileIntroTimerRef.current = null;
-      if (!profileHoverRef.current && !profileFocusVisibleRef.current) setProfileExpanded(false);
-    }, 2400);
+    profileShowTimerRef.current = window.setTimeout(() => {
+      profileShowTimerRef.current = null;
+      setProfileShown(true);
+      setProfileExpanded(true);
+      profileIntroTimerRef.current = window.setTimeout(() => {
+        profileIntroTimerRef.current = null;
+        if (!profileHoverRef.current && !profileFocusVisibleRef.current) {
+          setProfileExpanded(false);
+        }
+      }, 2400);
+    }, 2950);
   };
 
   const handleEnter = () => {
@@ -904,8 +920,9 @@ export default function App() {
 
       <main className="frame">
         <article
-          className={`card${profileExpanded ? ' is-expanded' : ''}`}
-          tabIndex={0}
+          className={`card${profileShown ? ' is-shown' : ''}${profileExpanded ? ' is-expanded' : ''}`}
+          tabIndex={profileShown ? 0 : -1}
+          aria-hidden={!profileShown}
           aria-label={`${PROFILE.displayName} profile`}
           aria-expanded={profileExpanded}
           onPointerEnter={(e) => {
