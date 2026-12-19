@@ -772,9 +772,17 @@ body {
   white-space: nowrap;
 }
 
+.island-sub {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 5px;
+  min-width: 0;
+}
+
 .island-artist {
   overflow: hidden;
-  margin: 5px 0 0;
+  margin: 0;
   color: #a09da2;
   font-size: clamp(0.95rem, 2.6vw, 1.125rem);
   text-overflow: ellipsis;
@@ -792,6 +800,12 @@ body {
   color: #151515;
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.island-explicit-sub {
+  width: 17px;
+  height: 17px;
+  font-size: 0.66rem;
 }
 
 .island-wave-large {

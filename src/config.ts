@@ -32,6 +32,7 @@ export interface Track {
   title: string;
   artists: string;
   explicit: boolean;
+  artistBadge?: string;
   src: string;
   cover: string;
 }
@@ -41,6 +42,7 @@ export const TRACKS: Track[] = [
     title: 'Snowman',
     artists: 'Sia',
     explicit: false,
+    artistBadge: 'S',
     src: '/snowman.mp3',
     cover: '/snowman.jpg',
   },

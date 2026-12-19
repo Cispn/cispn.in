@@ -676,7 +676,14 @@ export default function App() {
                       <h2 className="island-title">{currentTrack.title}</h2>
                       {currentTrack.explicit && <span className="island-explicit">E</span>}
                     </div>
-                    <p className="island-artist">{currentTrack.artists}</p>
+                    <div className="island-sub">
+                      <p className="island-artist">{currentTrack.artists}</p>
+                      {currentTrack.artistBadge && (
+                        <span className="island-explicit island-explicit-sub" aria-label="Slowed">
+                          {currentTrack.artistBadge}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <span className="island-wave island-wave-large" aria-hidden="true">
                     <i />
