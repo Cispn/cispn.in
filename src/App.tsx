@@ -315,6 +315,13 @@ const BG_FADE_MS = 750;
 const BG_READY_DELAY_MS = 180;
 const BG_FALLBACK_MS = 2500;
 
+interface AudioFx {
+  ctx: AudioContext;
+  gain: GainNode;
+}
+
+const audioFxMap = new WeakMap<HTMLAudioElement, AudioFx>();
+
 function buildShuffledPlaylist() {
   if (TRACKS.length <= 1) return [...TRACKS];
   const [defaultTrack, ...rest] = TRACKS;
@@ -352,6 +359,55 @@ export default function App() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
+
+  const ensureAudioFx = () => {
+    const audio = audioRef.current;
+    if (!audio) return null;
+    let fx = audioFxMap.get(audio);
+    if (!fx) {
+      try {
+        const AudioCtx =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaElementSource(audio);
+
+        // Gentle soft-knee compressor: leaves quiet/normal parts untouched
+        // and smoothly tames loud drops / high dB sections.
+        const smooth = ctx.createDynamicsCompressor();
+        smooth.threshold.value = -14;
+        smooth.knee.value = 24;
+        smooth.ratio.value = 4;
+        smooth.attack.value = 0.012;
+        smooth.release.value = 0.28;
+
+        // Subtle safety ceiling to prevent harsh peaks or clipping.
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -3;
+        limiter.knee.value = 6;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.15;
+
+        const gain = ctx.createGain();
+        gain.gain.value = 1;
+
+        source.connect(smooth);
+        smooth.connect(limiter);
+        limiter.connect(gain);
+        gain.connect(ctx.destination);
+
+        fx = { ctx, gain };
+        audioFxMap.set(audio, fx);
+      } catch {
+        return null;
+      }
+    }
+    if (fx.ctx.state === 'suspended' && !document.hidden) {
+      fx.ctx.resume().catch(() => {});
+    }
+    return fx;
+  };
 
   useEffect(() => {
     return () => {
@@ -401,7 +457,10 @@ export default function App() {
     if (audio) {
       audio.muted = false;
       audio.volume = SONG_VOLUME;
-      if (!document.hidden) audio.play().catch(() => {});
+      if (!document.hidden) {
+        ensureAudioFx();
+        audio.play().catch(() => {});
+      }
     }
   };
 
@@ -445,8 +504,11 @@ export default function App() {
       if (!audio) return;
       if (audio.muted) audio.muted = false;
       if (audio.volume !== SONG_VOLUME) audio.volume = SONG_VOLUME;
-      if (!document.hidden && audio.paused) {
-        audio.play().catch(() => {});
+      if (!document.hidden) {
+        ensureAudioFx();
+        if (audio.paused) {
+          audio.play().catch(() => {});
+        }
       }
     };
 
@@ -455,7 +517,16 @@ export default function App() {
       if (!audio) return;
       if (document.hidden) {
         audio.pause();
+        const fx = audioFxMap.get(audio);
+        if (fx && fx.ctx.state === 'running') {
+          fx.ctx.suspend().catch(() => {});
+        }
       } else if (entered) {
+        const fx = ensureAudioFx();
+        if (fx) {
+          fx.gain.gain.setValueAtTime(0.001, fx.ctx.currentTime);
+          fx.gain.gain.setTargetAtTime(1, fx.ctx.currentTime, 0.08);
+        }
         audio.muted = false;
         audio.volume = SONG_VOLUME;
         audio.play().catch(() => {});
@@ -463,7 +534,13 @@ export default function App() {
     };
 
     const handlePageHide = () => {
-      audioRef.current?.pause();
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.pause();
+      const fx = audioFxMap.get(audio);
+      if (fx && fx.ctx.state === 'running') {
+        fx.ctx.suspend().catch(() => {});
+      }
     };
 
     window.addEventListener('pointerdown', keepPlaying);
@@ -832,7 +909,10 @@ export default function App() {
         autoPlay
         loop={playlist.length <= 1}
         preload="auto"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          ensureAudioFx();
+          setPlaying(true);
+        }}
         onPause={(e) => {
           setPlaying(false);
           if (entered && !document.hidden && !e.currentTarget.ended) {
