@@ -25,6 +25,31 @@ export const BACKGROUNDS: BackgroundItem[] = [
   { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean' },
 ];
 
+export interface Track {
+  title: string;
+  artists: string;
+  explicit: boolean;
+  src: string;
+  cover: string;
+}
+
+export const TRACKS: Track[] = [
+  {
+    title: 'Snowman',
+    artists: 'Sia',
+    explicit: false,
+    src: '/snowman.mp3',
+    cover: '/snowman.jpg',
+  },
+  {
+    title: 'white tee',
+    artists: 'Lil Peep, Lil Tracy',
+    explicit: true,
+    src: '/song.mp3',
+    cover: '/cover.jpg',
+  },
+];
+
 export const PROFILE = {
   name: 'Cispn',
   displayName: 'Cispn',
@@ -34,13 +59,6 @@ export const PROFILE = {
   avatarFallback: 'https://github.com/cispn.png',
   background: '/bg.mp4',
   views: { namespace: 'cispn', key: 'cispn.in' },
-  track: {
-    title: 'white tee',
-    artists: 'Lil Peep, Lil Tracy',
-    explicit: true,
-    src: '/song.mp3',
-    cover: '/cover.jpg',
-  },
 };
 
 export const SOCIALS: Social[] = [

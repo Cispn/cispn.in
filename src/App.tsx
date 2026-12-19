@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Gamepad2, Image } from 'lucide-react';
-import { BACKGROUNDS, PROFILE, SOCIALS } from './config';
+import { BACKGROUNDS, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
 
 /* ---------- live Discord avatar + status ---------- */
@@ -317,6 +317,7 @@ export default function App() {
   const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [trackIndex, setTrackIndex] = useState(0);
   const [bgIndex, setBgIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
@@ -431,8 +432,25 @@ export default function App() {
     };
   }, []);
 
+  const currentTrack = TRACKS[trackIndex];
   const currentBg = BACKGROUNDS[bgIndex];
   const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
+
+  const nextTrack = () => {
+    if (TRACKS.length <= 1) return;
+    setCurrent(0);
+    setDuration(0);
+    setTrackIndex((i) => (i + 1) % TRACKS.length);
+  };
+
+  useEffect(() => {
+    if (!entered) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.muted = false;
+    audio.volume = 0.5;
+    audio.play().catch(() => {});
+  }, [trackIndex, entered]);
 
   const cycleBackground = () => {
     setBgIndex((i) => (i + 1) % BACKGROUNDS.length);
@@ -579,8 +597,9 @@ export default function App() {
         <div className="pill-wrap">
           <section
             className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
+            role="button"
             tabIndex={0}
-            aria-label={`Now playing ${PROFILE.track.title} by ${PROFILE.track.artists}`}
+            aria-label={`Now playing ${currentTrack.title} by ${currentTrack.artists}. Click for next song`}
             aria-expanded={expanded}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') {
@@ -606,10 +625,21 @@ export default function App() {
                 setExpanded(false);
               }
             }}
+            onClick={() => {
+              if (touchRef.current) {
+                touchRef.current = false;
+                return;
+              }
+              nextTrack();
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 setExpanded(false);
                 e.currentTarget.blur();
+              }
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                nextTrack();
               }
             }}
           >
@@ -617,7 +647,7 @@ export default function App() {
               <div className="island-summary">
                 <img
                   className="island-cover"
-                  src={PROFILE.track.cover}
+                  src={currentTrack.cover}
                   alt=""
                   draggable={false}
                 />
@@ -637,16 +667,16 @@ export default function App() {
                 <div className="island-main">
                   <img
                     className="island-expanded-cover"
-                    src={PROFILE.track.cover}
-                    alt={PROFILE.track.title}
+                    src={currentTrack.cover}
+                    alt={currentTrack.title}
                     draggable={false}
                   />
                   <div className="island-info">
                     <div className="island-heading">
-                      <h2 className="island-title">{PROFILE.track.title}</h2>
-                      {PROFILE.track.explicit && <span className="island-explicit">E</span>}
+                      <h2 className="island-title">{currentTrack.title}</h2>
+                      {currentTrack.explicit && <span className="island-explicit">E</span>}
                     </div>
-                    <p className="island-artist">{PROFILE.track.artists}</p>
+                    <p className="island-artist">{currentTrack.artists}</p>
                   </div>
                   <span className="island-wave island-wave-large" aria-hidden="true">
                     <i />
@@ -681,19 +711,20 @@ export default function App() {
 
       <audio
         ref={audioRef}
-        src={PROFILE.track.src}
+        src={currentTrack.src}
         autoPlay
-        loop
+        loop={TRACKS.length <= 1}
         preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={(e) => {
           setPlaying(false);
-          if (entered) {
+          if (entered && !e.currentTarget.ended) {
             e.currentTarget.muted = false;
             e.currentTarget.volume = 0.5;
             e.currentTarget.play().catch(() => {});
           }
         }}
+        onEnded={nextTrack}
         onVolumeChange={(e) => {
           if (e.currentTarget.muted) e.currentTarget.muted = false;
           if (e.currentTarget.volume === 0) e.currentTarget.volume = 0.5;
