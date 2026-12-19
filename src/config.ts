@@ -57,11 +57,11 @@ export const TRACKS: Track[] = [
     cover: '/snowman.jpg',
   },
   {
-    title: 'white tee',
-    artists: 'Lil Peep, Lil Tracy',
-    explicit: true,
-    src: '/song.mp3',
-    cover: '/cover.jpg',
+    title: 'Love Nwantiti',
+    artists: 'CKay, ElGrandeToto',
+    explicit: false,
+    src: '/love-nwantiti.mp3',
+    cover: '/love-nwantiti.jpg',
   },
 ];
 

@@ -315,6 +315,16 @@ const BG_FADE_MS = 750;
 const BG_READY_DELAY_MS = 180;
 const BG_FALLBACK_MS = 2500;
 
+function buildShuffledPlaylist() {
+  if (TRACKS.length <= 1) return [...TRACKS];
+  const [defaultTrack, ...rest] = TRACKS;
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return [defaultTrack, ...rest];
+}
+
 export default function App() {
   const [entered, setEntered] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -322,6 +332,7 @@ export default function App() {
   const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [playlist, setPlaylist] = useState(() => buildShuffledPlaylist());
   const [trackIndex, setTrackIndex] = useState(0);
   const [bgIndex, setBgIndex] = useState(0);
   const [bgLayers, setBgLayers] = useState<Array<{ id: number; index: number; visible: boolean }>>([
@@ -467,14 +478,20 @@ export default function App() {
     };
   }, [entered]);
 
-  const currentTrack = TRACKS[trackIndex];
+  const currentTrack = playlist[trackIndex];
   const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
 
   const nextTrack = () => {
-    if (TRACKS.length <= 1) return;
+    if (playlist.length <= 1) return;
     setCurrent(0);
     setDuration(0);
-    setTrackIndex((i) => (i + 1) % TRACKS.length);
+    const nextIdx = trackIndex + 1;
+    if (nextIdx >= playlist.length) {
+      setPlaylist(buildShuffledPlaylist());
+      setTrackIndex(0);
+    } else {
+      setTrackIndex(nextIdx);
+    }
   };
 
   useEffect(() => {
@@ -813,7 +830,7 @@ export default function App() {
         ref={audioRef}
         src={currentTrack.src}
         autoPlay
-        loop={TRACKS.length <= 1}
+        loop={playlist.length <= 1}
         preload="auto"
         onPlay={() => setPlaying(true)}
         onPause={(e) => {
