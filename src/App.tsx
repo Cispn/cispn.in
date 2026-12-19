@@ -360,11 +360,15 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
+  const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
   const introTimerRef = useRef<number | null>(null);
+  const islandLeaveTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
   const profileHoverRef = useRef(false);
+  const profileFocusVisibleRef = useRef(false);
   const profileIntroTimerRef = useRef<number | null>(null);
+  const profileLeaveTimerRef = useRef<number | null>(null);
   const bgLayerIdRef = useRef(1);
   const bgReadyTimerRef = useRef<number | null>(null);
   const bgClearTimerRef = useRef<number | null>(null);
@@ -483,11 +487,55 @@ export default function App() {
     return () => {
       if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
       if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
+      if (islandLeaveTimerRef.current !== null) window.clearTimeout(islandLeaveTimerRef.current);
+      if (profileLeaveTimerRef.current !== null) window.clearTimeout(profileLeaveTimerRef.current);
       if (bgReadyTimerRef.current !== null) window.clearTimeout(bgReadyTimerRef.current);
       if (bgClearTimerRef.current !== null) window.clearTimeout(bgClearTimerRef.current);
       if (bgFallbackTimerRef.current !== null) window.clearTimeout(bgFallbackTimerRef.current);
     };
   }, []);
+
+  const clearIslandTimers = () => {
+    if (introTimerRef.current !== null) {
+      window.clearTimeout(introTimerRef.current);
+      introTimerRef.current = null;
+    }
+    if (islandLeaveTimerRef.current !== null) {
+      window.clearTimeout(islandLeaveTimerRef.current);
+      islandLeaveTimerRef.current = null;
+    }
+  };
+
+  const clearProfileTimers = () => {
+    if (profileIntroTimerRef.current !== null) {
+      window.clearTimeout(profileIntroTimerRef.current);
+      profileIntroTimerRef.current = null;
+    }
+    if (profileLeaveTimerRef.current !== null) {
+      window.clearTimeout(profileLeaveTimerRef.current);
+      profileLeaveTimerRef.current = null;
+    }
+  };
+
+  const scheduleIslandCollapse = () => {
+    if (islandLeaveTimerRef.current !== null) window.clearTimeout(islandLeaveTimerRef.current);
+    islandLeaveTimerRef.current = window.setTimeout(() => {
+      islandLeaveTimerRef.current = null;
+      if (!hoverRef.current && !focusVisibleRef.current) {
+        setExpanded(false);
+      }
+    }, 120);
+  };
+
+  const scheduleProfileCollapse = () => {
+    if (profileLeaveTimerRef.current !== null) window.clearTimeout(profileLeaveTimerRef.current);
+    profileLeaveTimerRef.current = window.setTimeout(() => {
+      profileLeaveTimerRef.current = null;
+      if (!profileHoverRef.current && !profileFocusVisibleRef.current) {
+        setProfileExpanded(false);
+      }
+    }, 120);
+  };
 
   const status = lanyard?.status ?? 'offline';
   const activity: ActivityInfo = lanyard?.activity ?? {
@@ -518,17 +566,19 @@ export default function App() {
     setProfileExpanded(true);
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
     introTimerRef.current = window.setTimeout(() => {
-      if (!hoverRef.current) setExpanded(false);
+      introTimerRef.current = null;
+      if (!hoverRef.current && !focusVisibleRef.current) setExpanded(false);
     }, 2400);
     if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
     profileIntroTimerRef.current = window.setTimeout(() => {
-      if (!profileHoverRef.current) setProfileExpanded(false);
+      profileIntroTimerRef.current = null;
+      if (!profileHoverRef.current && !profileFocusVisibleRef.current) setProfileExpanded(false);
     }, 2400);
     const audio = audioRef.current;
     if (audio) {
       audio.muted = false;
       audio.volume = getTargetVolume(audio);
-      if (!document.hidden) {
+      if (!document.hidden && audio.paused) {
         audio.play().catch(() => {});
       }
     }
@@ -639,14 +689,19 @@ export default function App() {
       fx.gain.gain.setTargetAtTime(desired, fx.ctx.currentTime, timeConstant);
     }, 60);
 
-    window.addEventListener('pointerdown', keepPlaying);
-    window.addEventListener('keydown', keepPlaying);
+    // Use capture phase so buttons that call stopPropagation() (like the bg
+    // switcher) still unlock audio and attach the Web Audio FX chain.
+    const captureOpts: AddEventListenerOptions = { capture: true, passive: true };
+    window.addEventListener('pointerdown', keepPlaying, captureOpts);
+    window.addEventListener('click', keepPlaying, captureOpts);
+    window.addEventListener('keydown', keepPlaying, captureOpts);
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', handlePageHide);
     return () => {
       window.clearInterval(levelTimer);
-      window.removeEventListener('pointerdown', keepPlaying);
-      window.removeEventListener('keydown', keepPlaying);
+      window.removeEventListener('pointerdown', keepPlaying, captureOpts);
+      window.removeEventListener('click', keepPlaying, captureOpts);
+      window.removeEventListener('keydown', keepPlaying, captureOpts);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pagehide', handlePageHide);
     };
@@ -764,6 +819,7 @@ export default function App() {
           aria-expanded={profileExpanded}
           onPointerEnter={(e) => {
             if (e.pointerType !== 'touch') {
+              clearProfileTimers();
               profileHoverRef.current = true;
               setProfileExpanded(true);
             }
@@ -771,23 +827,42 @@ export default function App() {
           onPointerLeave={(e) => {
             if (e.pointerType !== 'touch') {
               profileHoverRef.current = false;
-              setProfileExpanded(false);
+              scheduleProfileCollapse();
             }
           }}
           onPointerDown={(e) => {
             if (e.pointerType === 'touch') {
+              clearProfileTimers();
               profileTouchRef.current = true;
               setProfileExpanded((v) => !v);
+            } else {
+              profileTouchRef.current = false;
             }
           }}
-          onFocus={() => setProfileExpanded(true)}
+          onPointerCancel={() => {
+            profileTouchRef.current = false;
+          }}
+          onFocus={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.matches(':focus-visible')) {
+              clearProfileTimers();
+              profileFocusVisibleRef.current = true;
+              setProfileExpanded(true);
+            }
+          }}
           onBlur={(e) => {
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              setProfileExpanded(false);
+              profileFocusVisibleRef.current = false;
+              if (!profileHoverRef.current) {
+                scheduleProfileCollapse();
+              }
             }
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
+              profileFocusVisibleRef.current = false;
+              profileHoverRef.current = false;
+              clearProfileTimers();
               setProfileExpanded(false);
               e.currentTarget.blur();
             }
@@ -889,6 +964,7 @@ export default function App() {
             aria-expanded={expanded}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') {
+                clearIslandTimers();
                 hoverRef.current = true;
                 setExpanded(true);
               }
@@ -896,19 +972,35 @@ export default function App() {
             onPointerLeave={(e) => {
               if (e.pointerType !== 'touch') {
                 hoverRef.current = false;
-                setExpanded(false);
+                scheduleIslandCollapse();
               }
             }}
             onPointerDown={(e) => {
               if (e.pointerType === 'touch') {
+                clearIslandTimers();
                 touchRef.current = true;
                 setExpanded((v) => !v);
+              } else {
+                touchRef.current = false;
               }
             }}
-            onFocus={() => setExpanded(true)}
+            onPointerCancel={() => {
+              touchRef.current = false;
+            }}
+            onFocus={(e) => {
+              const target = e.target as HTMLElement;
+              if (target.matches(':focus-visible')) {
+                clearIslandTimers();
+                focusVisibleRef.current = true;
+                setExpanded(true);
+              }
+            }}
             onBlur={(e) => {
               if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-                setExpanded(false);
+                focusVisibleRef.current = false;
+                if (!hoverRef.current) {
+                  scheduleIslandCollapse();
+                }
               }
             }}
             onClick={() => {
@@ -920,6 +1012,9 @@ export default function App() {
             }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
+                focusVisibleRef.current = false;
+                hoverRef.current = false;
+                clearIslandTimers();
                 setExpanded(false);
                 e.currentTarget.blur();
               }
@@ -1023,6 +1118,13 @@ export default function App() {
           }
         }}
         onEnded={nextTrack}
+        onCanPlay={(e) => {
+          if (enteredRef.current && !document.hidden && e.currentTarget.paused) {
+            e.currentTarget.muted = false;
+            e.currentTarget.volume = getTargetVolume(e.currentTarget);
+            e.currentTarget.play().catch(() => {});
+          }
+        }}
         onVolumeChange={(e) => {
           if (e.currentTarget.muted) e.currentTarget.muted = false;
           const targetVol = getTargetVolume(e.currentTarget);
