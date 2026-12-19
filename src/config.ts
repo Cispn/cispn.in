@@ -1,12 +1,6 @@
 const DISCORD_ID = '1304871527249874957';
 
-export type SocialKind =
-  | 'discord'
-  | 'github'
-  | 'instagram'
-  | 'spotify'
-  | 'youtube'
-  | 'roblox';
+export type SocialKind = 'discord' | 'github' | 'instagram' | 'spotify' | 'youtube';
 
 export interface Social {
   name: string;
@@ -101,12 +95,8 @@ export const TRACKS: Track[] = [
 export const PROFILE = {
   name: 'Cispn',
   displayName: 'Cispn',
-  handle: 'cispn',
-  bio: 'hello sir i am from microsoft support',
   discordId: DISCORD_ID,
   avatarFallback: 'https://github.com/cispn.png',
-  background: '/bg.mp4',
-  views: { namespace: 'cispn', key: 'cispn.in' },
 };
 
 export const SOCIALS: Social[] = [

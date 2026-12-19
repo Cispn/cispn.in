@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Gamepad2, Image } from 'lucide-react';
 import { BACKGROUNDS, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
+
+const appIconCache = new Map<string, string | null>();
 
 /* ---------- live Discord avatar + status ---------- */
 
@@ -66,16 +67,23 @@ async function resolveActivity(data: {
       game.application_id === '363445589247131668' || game.name.toLowerCase() === 'roblox';
     let icon = isRoblox ? null : resolveAssetUrl(game.application_id, game.assets?.large_image);
     if (!isRoblox && !icon && game.application_id) {
-      try {
-        const res = await fetch(`https://discord.com/api/v10/applications/${game.application_id}/rpc`);
-        if (res.ok) {
-          const app = await res.json();
-          if (app?.icon) {
-            icon = `https://cdn.discordapp.com/app-icons/${game.application_id}/${app.icon}.png?size=512`;
+      if (appIconCache.has(game.application_id)) {
+        icon = appIconCache.get(game.application_id) ?? null;
+      } else {
+        try {
+          const res = await fetch(
+            `https://discord.com/api/v10/applications/${game.application_id}/rpc`
+          );
+          if (res.ok) {
+            const app = await res.json();
+            if (app?.icon) {
+              icon = `https://cdn.discordapp.com/app-icons/${game.application_id}/${app.icon}.png?size=512`;
+            }
           }
+          appIconCache.set(game.application_id, icon);
+        } catch {
+          appIconCache.set(game.application_id, null);
         }
-      } catch {
-        /* ignore icon fetch failure */
       }
     }
 
@@ -103,14 +111,39 @@ async function resolveActivity(data: {
   return null;
 }
 
+function isSameLanyard(prev: LanyardState | null, next: LanyardState): boolean {
+  if (!prev) return false;
+  if (
+    prev.status !== next.status ||
+    prev.avatar !== next.avatar ||
+    prev.username !== next.username
+  ) {
+    return false;
+  }
+  const a = prev.activity;
+  const b = next.activity;
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return (
+    a.title === b.title &&
+    a.subtitle === b.subtitle &&
+    a.icon === b.icon &&
+    a.isRoblox === b.isRoblox &&
+    a.startedAt === b.startedAt
+  );
+}
+
 function useLanyard(discordId: string) {
   const [state, setState] = useState<LanyardState | null>(null);
 
   useEffect(() => {
     let cancelled = false;
+    let receivedInitial = false;
     let ws: WebSocket | null = null;
     let heartbeatTimer: number | null = null;
     let reconnectTimer: number | null = null;
+    let fallbackTimer: number | null = null;
+    const abort = new AbortController();
 
     const applyPayload = async (data: {
       discord_user?: { avatar?: string | null; username?: string | null };
@@ -128,23 +161,32 @@ function useLanyard(discordId: string) {
       }>;
     }) => {
       if (!data?.discord_user) return;
+      receivedInitial = true;
+      if (fallbackTimer !== null) {
+        window.clearTimeout(fallbackTimer);
+        fallbackTimer = null;
+      }
       const activity = await resolveActivity(data);
       if (!cancelled) {
-        setState({
+        const next: LanyardState = {
           status: data.discord_status ?? 'offline',
           avatar: data.discord_user.avatar ?? null,
           username: data.discord_user.username ?? null,
           activity,
-        });
+        };
+        setState((prev) => (isSameLanyard(prev, next) ? prev : next));
       }
     };
 
     const loadRest = async () => {
+      if (receivedInitial || cancelled) return;
       try {
-        const res = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
+        const res = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`, {
+          signal: abort.signal,
+        });
         if (!res.ok) return;
         const body = await res.json();
-        if (body?.data) await applyPayload(body.data);
+        if (body?.data && !receivedInitial) await applyPayload(body.data);
       } catch {
         /* keep fallback */
       }
@@ -174,24 +216,32 @@ function useLanyard(discordId: string) {
         }
       };
 
+      ws.onerror = () => {
+        loadRest();
+      };
+
       ws.onclose = () => {
         if (heartbeatTimer !== null) {
           window.clearInterval(heartbeatTimer);
           heartbeatTimer = null;
         }
         if (!cancelled) {
+          if (!receivedInitial) loadRest();
           reconnectTimer = window.setTimeout(connect, 5000);
         }
       };
     };
 
-    loadRest();
     connect();
+    // Only fall back to REST if WebSocket hasn't delivered initial state quickly.
+    fallbackTimer = window.setTimeout(loadRest, 1800);
 
     return () => {
       cancelled = true;
+      abort.abort();
       if (heartbeatTimer !== null) window.clearInterval(heartbeatTimer);
       if (reconnectTimer !== null) window.clearTimeout(reconnectTimer);
+      if (fallbackTimer !== null) window.clearTimeout(fallbackTimer);
       ws?.close();
     };
   }, [discordId]);
@@ -204,10 +254,13 @@ function useDiscordBanner(discordId: string) {
 
   useEffect(() => {
     let cancelled = false;
+    const abort = new AbortController();
 
     (async () => {
       try {
-        const res = await fetch(`https://dcdn.dstn.to/profile/${discordId}`);
+        const res = await fetch(`https://dcdn.dstn.to/profile/${discordId}`, {
+          signal: abort.signal,
+        });
         if (!res.ok) return;
         const body = await res.json();
         const hash: string | undefined = body?.user?.banner ?? body?.user_profile?.banner;
@@ -222,10 +275,53 @@ function useDiscordBanner(discordId: string) {
 
     return () => {
       cancelled = true;
+      abort.abort();
     };
   }, [discordId]);
 
   return banner;
+}
+
+function GamepadIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <line x1="6" x2="10" y1="11" y2="11" />
+      <line x1="8" x2="8" y1="9" y2="13" />
+      <line x1="15" x2="15.01" y1="12" y2="12" />
+      <line x1="18" x2="18.01" y1="10" y2="10" />
+      <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
+    </svg>
+  );
+}
+
+function ImageIcon() {
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+      <circle cx="9" cy="9" r="2" />
+      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+    </svg>
+  );
 }
 
 /* ---------- helpers ---------- */
@@ -366,8 +462,12 @@ export default function App() {
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
   const stageRef = useRef<EntryStage>('ready');
-  stageRef.current = stage;
+  const errorCountRef = useRef(0);
   const curtainTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
   const introTimerRef = useRef<number | null>(null);
   const islandLeaveTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
@@ -675,9 +775,10 @@ export default function App() {
       const desired = Math.min(MAX_LEVEL_GAIN, Math.max(MIN_LEVEL_GAIN, TARGET_RMS / rms));
       const currentGain = fx.gain.gain.value;
       // Turn down quickly on loud drops, glide back up slowly so it stays silky smooth.
+      if (Math.abs(desired - currentGain) < 0.008) return;
       const timeConstant = desired < currentGain ? 0.08 : 0.55;
       fx.gain.gain.setTargetAtTime(desired, fx.ctx.currentTime, timeConstant);
-    }, 60);
+    }, 80);
 
     // Use capture phase so buttons that call stopPropagation() (like the bg
     // switcher) still unlock audio and attach the Web Audio FX chain.
@@ -860,7 +961,7 @@ export default function App() {
         >
           <div className="card-collapsed" aria-hidden={profileExpanded}>
             <div className="card-pill-avatar-wrap">
-              <img className="card-pill-avatar" src={avatar} alt="" draggable={false} />
+              <img className="card-pill-avatar" src={avatar} alt="" draggable={false} decoding="async" />
               <span
                 className="card-pill-dot"
                 style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
@@ -886,7 +987,7 @@ export default function App() {
                 cycleBackground();
               }}
             >
-              <Image size={16} strokeWidth={1.75} aria-hidden="true" />
+              <ImageIcon />
             </button>
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
@@ -914,6 +1015,7 @@ export default function App() {
                       src={activity.icon}
                       alt={activity.title ?? 'Activity'}
                       draggable={false}
+                      decoding="async"
                     />
                   ) : activity.isRoblox ? (
                     <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
@@ -923,7 +1025,7 @@ export default function App() {
                     </span>
                   ) : (
                     <span className="card-activity-fallback" aria-hidden="true">
-                      <Gamepad2 size={18} strokeWidth={1.75} />
+                      <GamepadIcon />
                     </span>
                   )}
                   <div className="card-activity-info">
@@ -933,7 +1035,7 @@ export default function App() {
                 </div>
 
                 <div className="avatar-wrap">
-                  <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} />
+                  <img className="avatar" src={avatar} alt={PROFILE.name} draggable={false} decoding="async" />
                   <span
                     className="status-dot"
                     style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
@@ -1021,6 +1123,7 @@ export default function App() {
                   src={currentTrack.cover}
                   alt=""
                   draggable={false}
+                  decoding="async"
                 />
                 <span className="island-wave">
                   <i />
@@ -1041,6 +1144,7 @@ export default function App() {
                     src={currentTrack.cover}
                     alt={currentTrack.title}
                     draggable={false}
+                    decoding="async"
                   />
                   <div className="island-info">
                     <div className="island-heading">
@@ -1092,7 +1196,10 @@ export default function App() {
         src={currentTrack.src}
         loop={playlist.length <= 1}
         preload="auto"
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          errorCountRef.current = 0;
+          setPlaying(true);
+        }}
         onPause={(e) => {
           setPlaying(false);
           if (
@@ -1107,6 +1214,12 @@ export default function App() {
           }
         }}
         onEnded={nextTrack}
+        onError={() => {
+          if (errorCountRef.current < playlist.length) {
+            errorCountRef.current += 1;
+            nextTrack();
+          }
+        }}
         onCanPlay={(e) => {
           if (enteredRef.current && !document.hidden && e.currentTarget.paused) {
             e.currentTarget.muted = false;
@@ -1121,7 +1234,10 @@ export default function App() {
             e.currentTarget.volume = targetVol;
           }
         }}
-        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+        onTimeUpdate={(e) => {
+          const sec = Math.floor(e.currentTarget.currentTime);
+          setCurrent((prev) => (prev === sec ? prev : sec));
+        }}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
