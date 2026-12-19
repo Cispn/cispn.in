@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Gamepad2, SkipForward } from 'lucide-react';
+import { Gamepad2, Image } from 'lucide-react';
 import { BACKGROUNDS, PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
 
@@ -477,7 +477,11 @@ export default function App() {
             }
           }}
           onFocus={() => setProfileExpanded(true)}
-          onBlur={() => setProfileExpanded(false)}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setProfileExpanded(false);
+            }
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               setProfileExpanded(false);
@@ -502,6 +506,19 @@ export default function App() {
               style={banner ? { backgroundImage: `url(${banner})` } : undefined}
               aria-hidden="true"
             />
+            <button
+              type="button"
+              className="card-bg-toggle"
+              aria-label={`Change background to ${nextBg.name}`}
+              data-name={nextBg.name}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                cycleBackground();
+              }}
+            >
+              <Image size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
                 {SOCIALS.map((social) => (
@@ -631,29 +648,14 @@ export default function App() {
                     </div>
                     <p className="island-artist">{PROFILE.track.artists}</p>
                   </div>
-                  <div className="island-actions">
-                    <span className="island-wave island-wave-large" aria-hidden="true">
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                    <button
-                      type="button"
-                      className="island-skip"
-                      aria-label={`Change background to ${nextBg.name}`}
-                      title={`Next background: ${nextBg.name}`}
-                      onPointerDown={(e) => e.stopPropagation()}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        cycleBackground();
-                      }}
-                    >
-                      <SkipForward size={18} strokeWidth={2} />
-                    </button>
-                  </div>
+                  <span className="island-wave island-wave-large" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
                 </div>
 
                 <div
