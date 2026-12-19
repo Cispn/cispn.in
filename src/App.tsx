@@ -1130,18 +1130,17 @@ export default function App() {
           type="button"
           className={`overlay${stage === 'leaving' ? ' is-leaving' : ''}`}
           onClick={handleEnter}
-          aria-label="Enter site"
+          aria-label={`Enter ${PROFILE.displayName}`}
         >
-          <span className="overlay-portal" aria-hidden="true">
-            <span className="overlay-ripple" />
-            <span className="overlay-bars">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
+          <span className="overlay-pill" aria-hidden="true">
+            <span className="overlay-pill-avatar-wrap">
+              <img className="overlay-pill-avatar" src={avatar} alt="" draggable={false} />
+              <span
+                className="overlay-pill-dot"
+                style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
+              />
             </span>
+            <span className="overlay-pill-name">{PROFILE.displayName}</span>
           </span>
         </button>
       )}
