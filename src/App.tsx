@@ -310,6 +310,11 @@ function formatElapsed(startedAt: number, now: number) {
 
 /* ---------- page ---------- */
 
+const SONG_VOLUME = 0.85;
+const BG_FADE_MS = 750;
+const BG_READY_DELAY_MS = 180;
+const BG_FALLBACK_MS = 2500;
+
 export default function App() {
   const [entered, setEntered] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -319,6 +324,9 @@ export default function App() {
   const [duration, setDuration] = useState(0);
   const [trackIndex, setTrackIndex] = useState(0);
   const [bgIndex, setBgIndex] = useState(0);
+  const [bgLayers, setBgLayers] = useState<Array<{ id: number; index: number; visible: boolean }>>([
+    { id: 0, index: 0, visible: true },
+  ]);
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
@@ -326,6 +334,10 @@ export default function App() {
   const profileTouchRef = useRef(false);
   const profileHoverRef = useRef(false);
   const profileIntroTimerRef = useRef<number | null>(null);
+  const bgLayerIdRef = useRef(1);
+  const bgReadyTimerRef = useRef<number | null>(null);
+  const bgClearTimerRef = useRef<number | null>(null);
+  const bgFallbackTimerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
@@ -334,6 +346,9 @@ export default function App() {
     return () => {
       if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
       if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
+      if (bgReadyTimerRef.current !== null) window.clearTimeout(bgReadyTimerRef.current);
+      if (bgClearTimerRef.current !== null) window.clearTimeout(bgClearTimerRef.current);
+      if (bgFallbackTimerRef.current !== null) window.clearTimeout(bgFallbackTimerRef.current);
     };
   }, []);
 
@@ -374,8 +389,8 @@ export default function App() {
     const audio = audioRef.current;
     if (audio) {
       audio.muted = false;
-      audio.volume = 0.5;
-      audio.play().catch(() => {});
+      audio.volume = SONG_VOLUME;
+      if (!document.hidden) audio.play().catch(() => {});
     }
   };
 
@@ -418,22 +433,41 @@ export default function App() {
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
-      if (audio.volume !== 0.5) audio.volume = 0.5;
-      if (audio.paused) {
+      if (audio.volume !== SONG_VOLUME) audio.volume = SONG_VOLUME;
+      if (!document.hidden && audio.paused) {
         audio.play().catch(() => {});
       }
     };
 
+    const handleVisibility = () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (document.hidden) {
+        audio.pause();
+      } else if (entered) {
+        audio.muted = false;
+        audio.volume = SONG_VOLUME;
+        audio.play().catch(() => {});
+      }
+    };
+
+    const handlePageHide = () => {
+      audioRef.current?.pause();
+    };
+
     window.addEventListener('pointerdown', keepPlaying);
     window.addEventListener('keydown', keepPlaying);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
     return () => {
       window.removeEventListener('pointerdown', keepPlaying);
       window.removeEventListener('keydown', keepPlaying);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
     };
-  }, []);
+  }, [entered]);
 
   const currentTrack = TRACKS[trackIndex];
-  const currentBg = BACKGROUNDS[bgIndex];
   const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
 
   const nextTrack = () => {
@@ -444,16 +478,63 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!entered) return;
     const audio = audioRef.current;
     if (!audio) return;
     audio.muted = false;
-    audio.volume = 0.5;
+    audio.volume = SONG_VOLUME;
+    if (!entered || document.hidden) return;
     audio.play().catch(() => {});
   }, [trackIndex, entered]);
 
+  const revealBgLayer = (layerId: number) => {
+    if (bgFallbackTimerRef.current !== null) {
+      window.clearTimeout(bgFallbackTimerRef.current);
+      bgFallbackTimerRef.current = null;
+    }
+    if (bgReadyTimerRef.current !== null) {
+      window.clearTimeout(bgReadyTimerRef.current);
+    }
+    bgReadyTimerRef.current = window.setTimeout(() => {
+      setBgLayers((prev) => {
+        if (!prev.some((l) => l.id === layerId)) return prev;
+        return prev.map((l) => (l.id === layerId ? { ...l, visible: true } : l));
+      });
+      if (bgClearTimerRef.current !== null) window.clearTimeout(bgClearTimerRef.current);
+      bgClearTimerRef.current = window.setTimeout(() => {
+        setBgLayers((prev) => {
+          const target = prev.find((l) => l.id === layerId);
+          return target ? [target] : prev;
+        });
+      }, BG_FADE_MS + 100);
+    }, BG_READY_DELAY_MS);
+  };
+
   const cycleBackground = () => {
-    setBgIndex((i) => (i + 1) % BACKGROUNDS.length);
+    if (BACKGROUNDS.length <= 1) return;
+    if (bgReadyTimerRef.current !== null) {
+      window.clearTimeout(bgReadyTimerRef.current);
+      bgReadyTimerRef.current = null;
+    }
+    if (bgClearTimerRef.current !== null) {
+      window.clearTimeout(bgClearTimerRef.current);
+      bgClearTimerRef.current = null;
+    }
+    if (bgFallbackTimerRef.current !== null) {
+      window.clearTimeout(bgFallbackTimerRef.current);
+      bgFallbackTimerRef.current = null;
+    }
+
+    const nextIndex = (bgIndex + 1) % BACKGROUNDS.length;
+    const newId = bgLayerIdRef.current++;
+    setBgIndex(nextIndex);
+    setBgLayers((prev) => {
+      const base = [...prev].reverse().find((l) => l.visible) ?? prev[prev.length - 1];
+      return [...(base ? [base] : []), { id: newId, index: nextIndex, visible: false }];
+    });
+
+    bgFallbackTimerRef.current = window.setTimeout(() => {
+      revealBgLayer(newId);
+    }, BG_FALLBACK_MS);
   };
 
   const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
@@ -461,13 +542,25 @@ export default function App() {
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
       <div className="bg">
-        <iframe
-          key={currentBg.url}
-          className={`bg-frame${currentBg.cropUi ? ' bg-frame-crop' : ''}`}
-          src={currentBg.url}
-          title={`${currentBg.name} background`}
-          loading="eager"
-        />
+        {bgLayers.map((layer, pos) => {
+          const bg = BACKGROUNDS[layer.index];
+          const isTop = pos === bgLayers.length - 1;
+          return (
+            <div
+              key={layer.id}
+              className={`bg-layer${isTop ? ' bg-layer-front' : ''}${layer.visible ? ' is-visible' : ''}`}
+              aria-hidden={!isTop}
+            >
+              <iframe
+                className={`bg-frame${bg.cropUi ? ' bg-frame-crop' : ''}`}
+                src={bg.url}
+                title={`${bg.name} background`}
+                loading="eager"
+                onLoad={isTop ? () => revealBgLayer(layer.id) : undefined}
+              />
+            </div>
+          );
+        })}
       </div>
 
       <main className="frame">
@@ -725,16 +818,16 @@ export default function App() {
         onPlay={() => setPlaying(true)}
         onPause={(e) => {
           setPlaying(false);
-          if (entered && !e.currentTarget.ended) {
+          if (entered && !document.hidden && !e.currentTarget.ended) {
             e.currentTarget.muted = false;
-            e.currentTarget.volume = 0.5;
+            e.currentTarget.volume = SONG_VOLUME;
             e.currentTarget.play().catch(() => {});
           }
         }}
         onEnded={nextTrack}
         onVolumeChange={(e) => {
           if (e.currentTarget.muted) e.currentTarget.muted = false;
-          if (e.currentTarget.volume === 0) e.currentTarget.volume = 0.5;
+          if (e.currentTarget.volume !== SONG_VOLUME) e.currentTarget.volume = SONG_VOLUME;
         }}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
