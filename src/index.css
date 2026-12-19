@@ -156,6 +156,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
   transition:
     opacity 150ms ease 60ms,
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -165,7 +166,6 @@ body {
   opacity: 0;
   transform: scale(0.85);
   transition-delay: 0ms;
-  pointer-events: none;
 }
 
 .card-min-icon {
@@ -839,6 +839,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  pointer-events: none;
   transition:
     opacity 150ms ease 60ms,
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -848,7 +849,6 @@ body {
   opacity: 0;
   transform: scale(0.85);
   transition-delay: 0ms;
-  pointer-events: none;
 }
 
 .eq-icon {

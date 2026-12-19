@@ -466,6 +466,7 @@ export default function App() {
   ]);
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
+  const lastTouchAtRef = useRef(0);
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
@@ -479,6 +480,7 @@ export default function App() {
   const introTimerRef = useRef<number | null>(null);
   const islandLeaveTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
+  const profileLastTouchAtRef = useRef(0);
   const profileHoverRef = useRef(false);
   const profileFocusVisibleRef = useRef(false);
   const profileIntroTimerRef = useRef<number | null>(null);
@@ -645,20 +647,30 @@ export default function App() {
     if (islandLeaveTimerRef.current !== null) window.clearTimeout(islandLeaveTimerRef.current);
     islandLeaveTimerRef.current = window.setTimeout(() => {
       islandLeaveTimerRef.current = null;
-      if (!hoverRef.current && !focusVisibleRef.current) {
+      if (islandRef.current?.matches(':hover')) {
+        hoverRef.current = true;
+        return;
+      }
+      hoverRef.current = false;
+      if (!focusVisibleRef.current) {
         setExpanded(false);
       }
-    }, 120);
+    }, 220);
   };
 
   const scheduleProfileCollapse = () => {
     if (profileLeaveTimerRef.current !== null) window.clearTimeout(profileLeaveTimerRef.current);
     profileLeaveTimerRef.current = window.setTimeout(() => {
       profileLeaveTimerRef.current = null;
-      if (!profileHoverRef.current && !profileFocusVisibleRef.current) {
+      if (cardRef.current?.matches(':hover')) {
+        profileHoverRef.current = true;
+        return;
+      }
+      profileHoverRef.current = false;
+      if (!profileFocusVisibleRef.current) {
         setProfileExpanded(false);
       }
-    }, 120);
+    }, 220);
   };
 
   const status = lanyard?.status ?? 'offline';
@@ -792,12 +804,45 @@ export default function App() {
     // Use capture phase so buttons that call stopPropagation() (like the bg
     // switcher) still unlock audio and attach the Web Audio FX chain.
     const captureOpts: AddEventListenerOptions = { capture: true, passive: true };
+    // Native mouseenter/mouseleave never bubble across children or fire during
+    // pointer-events swaps, eliminating multi-open bounce glitches on re-hover.
+    const cardEl = cardRef.current;
+    const islandEl = islandRef.current;
+
+    const onCardEnter = () => {
+      if (Date.now() - profileLastTouchAtRef.current < 500) return;
+      clearProfileTimers();
+      profileHoverRef.current = true;
+      setProfileExpanded(true);
+    };
+
+    const onCardLeave = (e: MouseEvent) => {
+      if (Date.now() - profileLastTouchAtRef.current < 500) return;
+      if (e.relatedTarget instanceof Node && cardEl?.contains(e.relatedTarget)) return;
+      profileHoverRef.current = false;
+      scheduleProfileCollapse();
+    };
+
+    const onIslandEnter = () => {
+      if (Date.now() - lastTouchAtRef.current < 500) return;
+      clearIslandTimers();
+      hoverRef.current = true;
+      setExpanded(true);
+    };
+
+    const onIslandLeave = (e: MouseEvent) => {
+      if (Date.now() - lastTouchAtRef.current < 500) return;
+      if (e.relatedTarget instanceof Node && islandEl?.contains(e.relatedTarget)) return;
+      hoverRef.current = false;
+      scheduleIslandCollapse();
+    };
+
     const handlePointerExit = () => {
-      if (hoverRef.current && !islandRef.current?.matches(':hover')) {
+      if (hoverRef.current && !islandEl?.matches(':hover')) {
         hoverRef.current = false;
         scheduleIslandCollapse();
       }
-      if (profileHoverRef.current && !cardRef.current?.matches(':hover')) {
+      if (profileHoverRef.current && !cardEl?.matches(':hover')) {
         profileHoverRef.current = false;
         scheduleProfileCollapse();
       }
@@ -812,19 +857,27 @@ export default function App() {
       scheduleProfileCollapse();
     };
 
+    cardEl?.addEventListener('mouseenter', onCardEnter);
+    cardEl?.addEventListener('mouseleave', onCardLeave);
+    islandEl?.addEventListener('mouseenter', onIslandEnter);
+    islandEl?.addEventListener('mouseleave', onIslandLeave);
     window.addEventListener('pointerdown', keepPlaying, captureOpts);
     window.addEventListener('click', keepPlaying, captureOpts);
     window.addEventListener('keydown', keepPlaying, captureOpts);
     window.addEventListener('blur', handleWindowBlur);
-    document.documentElement.addEventListener('pointerleave', handlePointerExit);
+    document.documentElement.addEventListener('mouseleave', handlePointerExit);
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', handlePageHide);
     return () => {
+      cardEl?.removeEventListener('mouseenter', onCardEnter);
+      cardEl?.removeEventListener('mouseleave', onCardLeave);
+      islandEl?.removeEventListener('mouseenter', onIslandEnter);
+      islandEl?.removeEventListener('mouseleave', onIslandLeave);
       window.removeEventListener('pointerdown', keepPlaying, captureOpts);
       window.removeEventListener('click', keepPlaying, captureOpts);
       window.removeEventListener('keydown', keepPlaying, captureOpts);
       window.removeEventListener('blur', handleWindowBlur);
-      document.documentElement.removeEventListener('pointerleave', handlePointerExit);
+      document.documentElement.removeEventListener('mouseleave', handlePointerExit);
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pagehide', handlePageHide);
     };
@@ -991,21 +1044,9 @@ export default function App() {
           aria-hidden={!profileShown}
           aria-label={`${PROFILE.displayName} profile`}
           aria-expanded={profileExpanded}
-          onPointerEnter={(e) => {
-            if (e.pointerType !== 'touch') {
-              clearProfileTimers();
-              profileHoverRef.current = true;
-              setProfileExpanded(true);
-            }
-          }}
-          onPointerLeave={(e) => {
-            if (e.pointerType !== 'touch') {
-              profileHoverRef.current = false;
-              scheduleProfileCollapse();
-            }
-          }}
           onPointerDown={(e) => {
             if (e.pointerType === 'touch') {
+              profileLastTouchAtRef.current = Date.now();
               clearProfileTimers();
               profileTouchRef.current = true;
               setProfileExpanded((v) => !v);
@@ -1170,21 +1211,9 @@ export default function App() {
           tabIndex={0}
           aria-label={`Now playing ${currentTrack.title} by ${currentTrack.artists}. Click for next song`}
           aria-expanded={expanded}
-          onPointerEnter={(e) => {
-            if (e.pointerType !== 'touch') {
-              clearIslandTimers();
-              hoverRef.current = true;
-              setExpanded(true);
-            }
-          }}
-          onPointerLeave={(e) => {
-            if (e.pointerType !== 'touch') {
-              hoverRef.current = false;
-              scheduleIslandCollapse();
-            }
-          }}
           onPointerDown={(e) => {
             if (e.pointerType === 'touch') {
+              lastTouchAtRef.current = Date.now();
               clearIslandTimers();
               touchRef.current = true;
               setExpanded((v) => !v);
