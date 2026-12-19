@@ -72,6 +72,14 @@ export const TRACKS: Track[] = [
     src: '/bazovy-minimum.mp3',
     cover: '/bazovy-minimum.jpg',
   },
+  {
+    title: 'Collide',
+    artists: 'Justine Skye, Tyga',
+    explicit: false,
+    artistBadge: 'C',
+    src: '/collide.mp3',
+    cover: '/collide.jpg',
+  },
 ];
 
 export const PROFILE = {
