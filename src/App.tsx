@@ -344,8 +344,11 @@ function buildShuffledPlaylist() {
   return [defaultTrack, ...rest];
 }
 
+type EntryStage = 'prompt' | 'loading' | 'entered';
+
 export default function App() {
-  const [entered, setEntered] = useState(false);
+  const [stage, setStage] = useState<EntryStage>('prompt');
+  const entered = stage === 'entered';
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
@@ -362,6 +365,8 @@ export default function App() {
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
+  const stageRef = useRef<EntryStage>('prompt');
+  stageRef.current = stage;
   const introTimerRef = useRef<number | null>(null);
   const islandLeaveTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
@@ -561,7 +566,7 @@ export default function App() {
 
   const enter = () => {
     enteredRef.current = true;
-    setEntered(true);
+    setStage('entered');
     setExpanded(true);
     setProfileExpanded(true);
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
@@ -584,7 +589,25 @@ export default function App() {
     }
   };
 
+  const handleEnterWithSound = () => {
+    if (stage !== 'prompt') return;
+    stageRef.current = 'loading';
+    setStage('loading');
+
+    // Unlock audio and Web Audio mastering chain synchronously inside the click gesture.
+    const audio = audioRef.current;
+    if (audio) {
+      audio.muted = false;
+      audio.volume = getTargetVolume(audio);
+      if (!document.hidden) {
+        ensureAudioFx(true);
+        audio.play().catch(() => {});
+      }
+    }
+  };
+
   useEffect(() => {
+    if (stage !== 'loading') return;
     let minElapsed = false;
     let pageLoaded = document.readyState === 'complete';
     let done = false;
@@ -608,18 +631,19 @@ export default function App() {
     const minTimer = window.setTimeout(() => {
       minElapsed = true;
       tryFinish();
-    }, 1000);
-    const maxTimer = window.setTimeout(finish, 1800);
+    }, 900);
+    const maxTimer = window.setTimeout(finish, 1600);
 
     return () => {
       window.removeEventListener('load', onLoad);
       window.clearTimeout(minTimer);
       window.clearTimeout(maxTimer);
     };
-  }, []);
+  }, [stage]);
 
   useEffect(() => {
     const keepPlaying = () => {
+      if (stageRef.current === 'prompt') return;
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
@@ -1100,7 +1124,6 @@ export default function App() {
       <audio
         ref={audioRef}
         src={currentTrack.src}
-        autoPlay
         loop={playlist.length <= 1}
         preload="auto"
         onPlay={() => setPlaying(true)}
@@ -1119,7 +1142,7 @@ export default function App() {
         }}
         onEnded={nextTrack}
         onCanPlay={(e) => {
-          if (enteredRef.current && !document.hidden && e.currentTarget.paused) {
+          if (stageRef.current !== 'prompt' && !document.hidden && e.currentTarget.paused) {
             e.currentTarget.muted = false;
             e.currentTarget.volume = getTargetVolume(e.currentTarget);
             e.currentTarget.play().catch(() => {});
@@ -1136,9 +1159,18 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div className="overlay" aria-hidden={entered}>
+      <div className={`overlay${stage === 'prompt' ? ' is-prompt' : ''}`} aria-hidden={entered}>
         <div className="overlay-inner">
-          <span className="overlay-spinner" role="status" aria-label="Loading" />
+          {stage === 'prompt' ? (
+            <>
+              <p className="overlay-title">Enter with sound?</p>
+              <button type="button" className="overlay-enter" onClick={handleEnterWithSound}>
+                Enter
+              </button>
+            </>
+          ) : (
+            <span className="overlay-spinner" role="status" aria-label="Loading" />
+          )}
         </div>
       </div>
 
