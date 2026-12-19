@@ -63,6 +63,13 @@ export const TRACKS: Track[] = [
     src: '/love-nwantiti.mp3',
     cover: '/love-nwantiti.jpg',
   },
+  {
+    title: 'Базовый минимум',
+    artists: 'Sabi, MIA BOYKA',
+    explicit: false,
+    src: '/bazovy-minimum.mp3',
+    cover: '/bazovy-minimum.jpg',
+  },
 ];
 
 export const PROFILE = {
