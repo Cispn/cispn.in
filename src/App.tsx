@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { Gamepad2 } from 'lucide-react';
-import { PROFILE, SOCIALS } from './config';
+import { Gamepad2, SkipForward } from 'lucide-react';
+import { BACKGROUNDS, PROFILE, SOCIALS } from './config';
 import type { SocialKind } from './config';
 
 /* ---------- live Discord avatar + status ---------- */
@@ -317,6 +317,7 @@ export default function App() {
   const [profileExpanded, setProfileExpanded] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [bgIndex, setBgIndex] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
@@ -371,6 +372,7 @@ export default function App() {
     }, 2400);
     const audio = audioRef.current;
     if (audio) {
+      audio.muted = false;
       audio.volume = 0.5;
       audio.play().catch(() => {});
     }
@@ -411,30 +413,29 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const unlockAudio = (e: Event) => {
-      if ((e.target as HTMLElement | null)?.closest('.island')) return;
+    const keepPlaying = () => {
       const audio = audioRef.current;
-      if (audio && audio.paused) {
-        audio.volume = 0.5;
+      if (!audio) return;
+      if (audio.muted) audio.muted = false;
+      if (audio.volume !== 0.5) audio.volume = 0.5;
+      if (audio.paused) {
         audio.play().catch(() => {});
       }
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
     };
 
-    window.addEventListener('pointerdown', unlockAudio);
-    window.addEventListener('keydown', unlockAudio);
+    window.addEventListener('pointerdown', keepPlaying);
+    window.addEventListener('keydown', keepPlaying);
     return () => {
-      window.removeEventListener('pointerdown', unlockAudio);
-      window.removeEventListener('keydown', unlockAudio);
+      window.removeEventListener('pointerdown', keepPlaying);
+      window.removeEventListener('keydown', keepPlaying);
     };
   }, []);
 
-  const toggleTrack = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) audio.play().catch(() => {});
-    else audio.pause();
+  const currentBg = BACKGROUNDS[bgIndex];
+  const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
+
+  const cycleBackground = () => {
+    setBgIndex((i) => (i + 1) % BACKGROUNDS.length);
   };
 
   const progress = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
@@ -443,9 +444,10 @@ export default function App() {
     <div className={`page${entered ? ' is-entered' : ''}`}>
       <div className="bg">
         <iframe
+          key={currentBg.url}
           className="bg-frame"
-          src="https://webgpu.toys/specimen/?clean"
-          title="Specimen background"
+          src={currentBg.url}
+          title={`${currentBg.name} background`}
           loading="eager"
         />
       </div>
@@ -560,10 +562,8 @@ export default function App() {
         <div className="pill-wrap">
           <section
             className={`island${playing ? ' is-playing' : ''}${expanded ? ' is-expanded' : ''}`}
-            role="button"
             tabIndex={0}
-            aria-label={`${playing ? 'Pause' : 'Play'} ${PROFILE.track.title} by ${PROFILE.track.artists}`}
-            aria-pressed={playing}
+            aria-label={`Now playing ${PROFILE.track.title} by ${PROFILE.track.artists}`}
             aria-expanded={expanded}
             onPointerEnter={(e) => {
               if (e.pointerType !== 'touch') {
@@ -584,22 +584,15 @@ export default function App() {
               }
             }}
             onFocus={() => setExpanded(true)}
-            onBlur={() => setExpanded(false)}
-            onClick={() => {
-              if (touchRef.current) {
-                touchRef.current = false;
-                return;
+            onBlur={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setExpanded(false);
               }
-              toggleTrack();
             }}
             onKeyDown={(e) => {
               if (e.key === 'Escape') {
                 setExpanded(false);
                 e.currentTarget.blur();
-              }
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                toggleTrack();
               }
             }}
           >
@@ -638,14 +631,29 @@ export default function App() {
                     </div>
                     <p className="island-artist">{PROFILE.track.artists}</p>
                   </div>
-                  <span className="island-wave island-wave-large" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
+                  <div className="island-actions">
+                    <span className="island-wave island-wave-large" aria-hidden="true">
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                      <i />
+                    </span>
+                    <button
+                      type="button"
+                      className="island-skip"
+                      aria-label={`Change background to ${nextBg.name}`}
+                      title={`Next background: ${nextBg.name}`}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        cycleBackground();
+                      }}
+                    >
+                      <SkipForward size={18} strokeWidth={2} />
+                    </button>
+                  </div>
                 </div>
 
                 <div
@@ -672,10 +680,22 @@ export default function App() {
       <audio
         ref={audioRef}
         src={PROFILE.track.src}
+        autoPlay
         loop
         preload="auto"
         onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPause={(e) => {
+          setPlaying(false);
+          if (entered) {
+            e.currentTarget.muted = false;
+            e.currentTarget.volume = 0.5;
+            e.currentTarget.play().catch(() => {});
+          }
+        }}
+        onVolumeChange={(e) => {
+          if (e.currentTarget.muted) e.currentTarget.muted = false;
+          if (e.currentTarget.volume === 0) e.currentTarget.volume = 0.5;
+        }}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />

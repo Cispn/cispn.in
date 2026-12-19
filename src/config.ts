@@ -15,6 +15,16 @@ export interface Social {
   glow: string;
 }
 
+export interface BackgroundItem {
+  name: string;
+  url: string;
+}
+
+export const BACKGROUNDS: BackgroundItem[] = [
+  { name: 'Specimen', url: 'https://webgpu.toys/specimen/?clean' },
+  { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean' },
+];
+
 export const PROFILE = {
   name: 'Cispn',
   displayName: 'Cispn',

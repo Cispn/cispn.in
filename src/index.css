@@ -530,7 +530,7 @@ body {
   box-shadow:
     0 20px 58px rgb(0 0 0 / 52%),
     inset 0 1px 0 rgb(255 255 255 / 5%);
-  cursor: pointer;
+  cursor: default;
 }
 
 /* ---------- collapsed ---------- */
@@ -673,9 +673,49 @@ body {
 .island-main {
   display: grid;
   min-height: 0;
-  grid-template-columns: 76px minmax(0, 1fr) 34px;
+  grid-template-columns: 76px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 20px;
+  gap: 16px;
+}
+
+.island-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.island-skip {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+.island-skip:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.island-skip:active {
+  transform: scale(0.94);
+}
+
+.island-skip:focus-visible {
+  outline: 2px solid #f3d6e5;
+  outline-offset: 2px;
 }
 
 .island-expanded-cover {
@@ -820,8 +860,17 @@ body {
   }
 
   .island-main {
-    grid-template-columns: 64px minmax(0, 1fr) 24px;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
     gap: 10px;
+  }
+
+  .island-actions {
+    gap: 8px;
+  }
+
+  .island-skip {
+    width: 30px;
+    height: 30px;
   }
 
   .island-expanded-cover {
