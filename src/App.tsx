@@ -311,6 +311,7 @@ function formatElapsed(startedAt: number, now: number) {
 /* ---------- page ---------- */
 
 const SONG_VOLUME = 0.85;
+const PRE_FX_VOLUME = 0.36;
 const TARGET_RMS = 0.095;
 const MIN_LEVEL_GAIN = 0.16;
 const MAX_LEVEL_GAIN = 0.52;
@@ -327,6 +328,11 @@ interface AudioFx {
 }
 
 const audioFxMap = new WeakMap<HTMLAudioElement, AudioFx>();
+const audioFxPending = new WeakSet<HTMLAudioElement>();
+
+function getTargetVolume(audio: HTMLAudioElement) {
+  return audioFxMap.has(audio) ? SONG_VOLUME : PRE_FX_VOLUME;
+}
 
 function buildShuffledPlaylist() {
   if (TRACKS.length <= 1) return [...TRACKS];
@@ -354,6 +360,7 @@ export default function App() {
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
   const hoverRef = useRef(false);
+  const enteredRef = useRef(false);
   const introTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
   const profileHoverRef = useRef(false);
@@ -366,72 +373,110 @@ export default function App() {
   const lanyard = useLanyard(PROFILE.discordId);
   const banner = useDiscordBanner(PROFILE.discordId);
 
-  const ensureAudioFx = () => {
+  const ensureAudioFx = (fromUserGesture = false) => {
     const audio = audioRef.current;
     if (!audio) return null;
-    let fx = audioFxMap.get(audio);
-    if (!fx) {
-      try {
-        const AudioCtx =
-          window.AudioContext ||
-          (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        const ctx = new AudioCtx();
-        const source = ctx.createMediaElementSource(audio);
 
-        // Gently soften booming sub-bass and harsh high-frequency sharpness.
-        const lowShelf = ctx.createBiquadFilter();
-        lowShelf.type = 'lowshelf';
-        lowShelf.frequency.value = 80;
-        lowShelf.gain.value = -1.5;
-
-        const highShelf = ctx.createBiquadFilter();
-        highShelf.type = 'highshelf';
-        highShelf.frequency.value = 4200;
-        highShelf.gain.value = -2.5;
-
-        // Gentle soft-knee compressor: smooths sudden loud drops/peaks.
-        const smooth = ctx.createDynamicsCompressor();
-        smooth.threshold.value = -22;
-        smooth.knee.value = 30;
-        smooth.ratio.value = 3;
-        smooth.attack.value = 0.015;
-        smooth.release.value = 0.3;
-
-        // Subtle safety ceiling to prevent harsh peaks or clipping.
-        const limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -6;
-        limiter.knee.value = 6;
-        limiter.ratio.value = 12;
-        limiter.attack.value = 0.003;
-        limiter.release.value = 0.18;
-
-        // Measure post-compressor loudness so Chromium's built-in makeup gain
-        // is automatically cancelled out by outputGain.
-        const analyser = ctx.createAnalyser();
-        analyser.fftSize = 1024;
-        const data = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
-
-        const gain = ctx.createGain();
-        gain.gain.value = INITIAL_LEVEL_GAIN;
-
-        source.connect(lowShelf);
-        lowShelf.connect(highShelf);
-        highShelf.connect(smooth);
-        smooth.connect(limiter);
-        limiter.connect(analyser);
-        analyser.connect(gain);
-        gain.connect(ctx.destination);
-
-        fx = { ctx, analyser, gain, data };
-        audioFxMap.set(audio, fx);
-      } catch {
-        return null;
+    const existing = audioFxMap.get(audio);
+    if (existing) {
+      if (existing.ctx.state === 'suspended' && !document.hidden) {
+        existing.ctx.resume().catch(() => {});
       }
+      return existing;
     }
-    if (fx.ctx.state === 'suspended' && !document.hidden) {
-      fx.ctx.resume().catch(() => {});
+
+    // Only attach MediaElementAudioSource after a real user gesture AND once
+    // AudioContext is actually running. Routing <audio> into a suspended
+    // AudioContext before gesture causes complete silence on page load.
+    if (!fromUserGesture || audioFxPending.has(audio)) return null;
+
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+
+      const ctx = new AudioCtx();
+      audioFxPending.add(audio);
+
+      const attach = () => {
+        if (audioFxMap.has(audio) || ctx.state !== 'running') {
+          audioFxPending.delete(audio);
+          return;
+        }
+        try {
+          const source = ctx.createMediaElementSource(audio);
+
+          // Gently soften booming sub-bass and harsh high-frequency sharpness.
+          const lowShelf = ctx.createBiquadFilter();
+          lowShelf.type = 'lowshelf';
+          lowShelf.frequency.value = 80;
+          lowShelf.gain.value = -1.5;
+
+          const highShelf = ctx.createBiquadFilter();
+          highShelf.type = 'highshelf';
+          highShelf.frequency.value = 4200;
+          highShelf.gain.value = -2.5;
+
+          // Gentle soft-knee compressor: smooths sudden loud drops/peaks.
+          const smooth = ctx.createDynamicsCompressor();
+          smooth.threshold.value = -22;
+          smooth.knee.value = 30;
+          smooth.ratio.value = 3;
+          smooth.attack.value = 0.015;
+          smooth.release.value = 0.3;
+
+          // Subtle safety ceiling to prevent harsh peaks or clipping.
+          const limiter = ctx.createDynamicsCompressor();
+          limiter.threshold.value = -6;
+          limiter.knee.value = 6;
+          limiter.ratio.value = 12;
+          limiter.attack.value = 0.003;
+          limiter.release.value = 0.18;
+
+          // Measure post-compressor loudness so Chromium's built-in makeup gain
+          // is automatically cancelled out by outputGain.
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 1024;
+          const data = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
+
+          const gain = ctx.createGain();
+          gain.gain.value = INITIAL_LEVEL_GAIN;
+
+          source.connect(lowShelf);
+          lowShelf.connect(highShelf);
+          highShelf.connect(smooth);
+          smooth.connect(limiter);
+          limiter.connect(analyser);
+          analyser.connect(gain);
+          gain.connect(ctx.destination);
+
+          audioFxMap.set(audio, { ctx, analyser, gain, data });
+          audio.volume = SONG_VOLUME;
+        } catch {
+          ctx.close().catch(() => {});
+        } finally {
+          audioFxPending.delete(audio);
+        }
+      };
+
+      if (ctx.state === 'running') {
+        attach();
+        return audioFxMap.get(audio) ?? null;
+      }
+
+      ctx
+        .resume()
+        .then(attach)
+        .catch(() => {
+          audioFxPending.delete(audio);
+          ctx.close().catch(() => {});
+        });
+    } catch {
+      audioFxPending.delete(audio);
     }
-    return fx;
+
+    return null;
   };
 
   useEffect(() => {
@@ -467,6 +512,7 @@ export default function App() {
     : PROFILE.avatarFallback;
 
   const enter = () => {
+    enteredRef.current = true;
     setEntered(true);
     setExpanded(true);
     setProfileExpanded(true);
@@ -481,9 +527,8 @@ export default function App() {
     const audio = audioRef.current;
     if (audio) {
       audio.muted = false;
-      audio.volume = SONG_VOLUME;
+      audio.volume = getTargetVolume(audio);
       if (!document.hidden) {
-        ensureAudioFx();
         audio.play().catch(() => {});
       }
     }
@@ -528,9 +573,10 @@ export default function App() {
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
-      if (audio.volume !== SONG_VOLUME) audio.volume = SONG_VOLUME;
+      const targetVol = getTargetVolume(audio);
+      if (Math.abs(audio.volume - targetVol) > 0.001) audio.volume = targetVol;
       if (!document.hidden) {
-        ensureAudioFx();
+        ensureAudioFx(true);
         if (audio.paused) {
           audio.play().catch(() => {});
         }
@@ -546,14 +592,19 @@ export default function App() {
         if (fx && fx.ctx.state === 'running') {
           fx.ctx.suspend().catch(() => {});
         }
-      } else if (entered) {
-        const fx = ensureAudioFx();
+      } else if (enteredRef.current) {
+        const fx = audioFxMap.get(audio);
         if (fx) {
-          fx.gain.gain.setValueAtTime(0.001, fx.ctx.currentTime);
-          fx.gain.gain.setTargetAtTime(INITIAL_LEVEL_GAIN, fx.ctx.currentTime, 0.12);
+          if (fx.ctx.state === 'suspended') {
+            fx.ctx.resume().catch(() => {});
+          }
+          const t = fx.ctx.currentTime;
+          fx.gain.gain.cancelScheduledValues(t);
+          fx.gain.gain.setValueAtTime(0.001, t);
+          fx.gain.gain.setTargetAtTime(INITIAL_LEVEL_GAIN, t, 0.12);
         }
         audio.muted = false;
-        audio.volume = SONG_VOLUME;
+        audio.volume = getTargetVolume(audio);
         audio.play().catch(() => {});
       }
     };
@@ -599,7 +650,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('pagehide', handlePageHide);
     };
-  }, [entered]);
+  }, []);
 
   const currentTrack = playlist[trackIndex];
   const nextBg = BACKGROUNDS[(bgIndex + 1) % BACKGROUNDS.length];
@@ -621,10 +672,10 @@ export default function App() {
     const audio = audioRef.current;
     if (!audio) return;
     audio.muted = false;
-    audio.volume = SONG_VOLUME;
-    if (!entered || document.hidden) return;
+    audio.volume = getTargetVolume(audio);
+    if (!enteredRef.current || document.hidden) return;
     audio.play().catch(() => {});
-  }, [trackIndex, entered]);
+  }, [trackIndex]);
 
   const revealBgLayer = (layerId: number) => {
     if (bgFallbackTimerRef.current !== null) {
@@ -696,7 +747,9 @@ export default function App() {
                 src={bg.url}
                 title={`${bg.name} background`}
                 loading="eager"
-                onLoad={isTop ? () => revealBgLayer(layer.id) : undefined}
+                tabIndex={isTop ? 0 : -1}
+                style={isTop ? undefined : { pointerEvents: 'none' }}
+                onLoad={isTop && !layer.visible ? () => revealBgLayer(layer.id) : undefined}
               />
             </div>
           );
@@ -955,22 +1008,27 @@ export default function App() {
         autoPlay
         loop={playlist.length <= 1}
         preload="auto"
-        onPlay={() => {
-          ensureAudioFx();
-          setPlaying(true);
-        }}
+        onPlay={() => setPlaying(true)}
         onPause={(e) => {
           setPlaying(false);
-          if (entered && !document.hidden && !e.currentTarget.ended) {
+          if (
+            enteredRef.current &&
+            !document.hidden &&
+            !e.currentTarget.ended &&
+            e.currentTarget.readyState >= 2
+          ) {
             e.currentTarget.muted = false;
-            e.currentTarget.volume = SONG_VOLUME;
+            e.currentTarget.volume = getTargetVolume(e.currentTarget);
             e.currentTarget.play().catch(() => {});
           }
         }}
         onEnded={nextTrack}
         onVolumeChange={(e) => {
           if (e.currentTarget.muted) e.currentTarget.muted = false;
-          if (e.currentTarget.volume !== SONG_VOLUME) e.currentTarget.volume = SONG_VOLUME;
+          const targetVol = getTargetVolume(e.currentTarget);
+          if (Math.abs(e.currentTarget.volume - targetVol) > 0.001) {
+            e.currentTarget.volume = targetVol;
+          }
         }}
         onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
