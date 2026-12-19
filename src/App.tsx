@@ -1023,6 +1023,7 @@ export default function App() {
               type="button"
               className="card-bg-toggle"
               aria-label={`Change background to ${nextBg.name}`}
+              data-name={nextBg.name}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={(e) => {
                 e.stopPropagation();
@@ -1031,9 +1032,6 @@ export default function App() {
             >
               <span className="card-bg-icon" aria-hidden="true">
                 <SceneIcon />
-              </span>
-              <span className="card-bg-label" aria-hidden="true">
-                {nextBg.name}
               </span>
             </button>
             <div className="card-body">
