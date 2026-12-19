@@ -164,22 +164,21 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(255, 255, 255, 0.92);
+  color: #ffffff;
   filter: drop-shadow(0 1px 8px rgb(0 0 0 / 60%));
-  transition: transform 220ms ease, color 220ms ease;
+  transition: transform 220ms ease;
 }
 
 .card:hover .card-min-icon {
-  color: #ffffff;
   transform: scale(1.08);
 }
 
 .card-pill-dot {
   position: absolute;
-  right: -2px;
-  bottom: -1px;
-  width: 7px;
-  height: 7px;
+  right: -2.5px;
+  bottom: -1.5px;
+  width: 6.5px;
+  height: 6.5px;
   border-radius: 50%;
   box-shadow: 0 1px 6px rgb(0 0 0 / 55%);
 }
@@ -234,7 +233,7 @@ body {
   background: rgba(13, 13, 16, 0.56);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.72);
+  color: #ffffff;
   font-family: var(--font-rounded);
   font-size: 10.5px;
   font-weight: 600;
@@ -560,7 +559,7 @@ body {
   display: inline-flex;
   align-items: flex-end;
   gap: 2.5px;
-  height: 14px;
+  height: 15px;
   filter: drop-shadow(0 1px 8px rgb(0 0 0 / 60%));
   transition: transform 220ms ease;
 }
@@ -590,7 +589,7 @@ body {
 }
 
 .eq-icon i:nth-child(4) {
-  height: 14px;
+  height: 15px;
 }
 
 .island.is-playing .eq-icon i {

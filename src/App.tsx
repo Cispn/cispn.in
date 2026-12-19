@@ -307,18 +307,18 @@ function GamepadIcon() {
 function UserIcon() {
   return (
     <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
+      width="15"
+      height="15"
+      viewBox="3.5 3.5 17 17"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.85}
+      strokeWidth={1.95}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <circle cx="12" cy="8" r="4" />
-      <path d="M5 20a7 7 0 0 1 14 0" />
+      <circle cx="12" cy="8.2" r="3.4" />
+      <path d="M5.6 19.4a6.4 6.4 0 0 1 12.8 0" />
     </svg>
   );
 }
@@ -326,7 +326,7 @@ function UserIcon() {
 function SceneIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M7.5 5.4c0-1.08 1.18-1.74 2.1-1.18l10.2 6.6a1.4 1.4 0 0 1 0 2.36l-10.2 6.6A1.38 1.38 0 0 1 7.5 18.6V5.4Z" />
+      <path d="M1.03 4.2A4.2 4.2 0 0 1 7.32.56l13.5 7.81a4.2 4.2 0 0 1 0 7.26l-13.5 7.81a4.2 4.2 0 0 1-6.29-3.64V4.2Z" />
     </svg>
   );
 }
