@@ -108,19 +108,20 @@ body {
 .card {
   pointer-events: auto;
   position: relative;
-  width: 118px;
-  height: 42px;
-  border-radius: 21px;
+  width: 112px;
+  height: 40px;
+  border-radius: 20px;
   overflow: hidden;
-  background: #050505;
+  background: transparent;
   font-family: var(--font-rounded);
   border: none;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 40%);
+  box-shadow: none;
   cursor: default;
   transition:
     width 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
     height 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
     border-radius 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
+    background-color 420ms ease,
     box-shadow 520ms ease;
   -webkit-tap-highlight-color: transparent;
 }
@@ -133,6 +134,7 @@ body {
   width: min(480px, calc(100vw - 40px));
   height: 196px;
   border-radius: 34px;
+  background: #050505;
   box-shadow: 0 20px 58px rgb(0 0 0 / 52%);
 }
 
@@ -141,8 +143,9 @@ body {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 14px 0 6px;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 4px;
   transition:
     opacity 160ms ease,
     transform 220ms ease;
@@ -158,6 +161,7 @@ body {
   position: relative;
   line-height: 0;
   flex: 0 0 auto;
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 45%));
 }
 
 .card-pill-avatar {
@@ -175,14 +179,15 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  border: 1.5px solid #050505;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 45%);
 }
 
 .card-pill-name {
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   line-height: 1;
   color: #f7f5f7;
+  text-shadow: 0 1px 12px rgb(0 0 0 / 65%), 0 1px 2px rgb(0 0 0 / 45%);
   transform: translateY(-0.5px);
 }
 
@@ -507,13 +512,13 @@ body {
   position: absolute;
   top: 0;
   left: 50%;
-  width: 118px;
-  height: 42px;
+  width: 96px;
+  height: 40px;
   overflow: hidden;
   border: none;
-  border-radius: 21px;
-  background: #050505;
-  box-shadow: 0 8px 28px rgb(0 0 0 / 40%);
+  border-radius: 20px;
+  background: transparent;
+  box-shadow: none;
   color: #f7f5f7;
   font-family: var(--font-rounded);
   cursor: default;
@@ -522,6 +527,7 @@ body {
     width 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
     height 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
     border-radius 720ms cubic-bezier(0.2, 0.85, 0.25, 1),
+    background-color 420ms ease,
     box-shadow 520ms ease;
   -webkit-tap-highlight-color: transparent;
   opacity: 0;
@@ -535,6 +541,7 @@ body {
   width: min(480px, calc(100vw - 40px));
   height: 196px;
   border-radius: 48px;
+  background: #050505;
   box-shadow: 0 20px 58px rgb(0 0 0 / 52%);
   cursor: pointer;
 }
@@ -546,8 +553,8 @@ body {
   inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 13px 0 6px;
+  justify-content: center;
+  padding: 0 4px;
   transition:
     opacity 160ms ease,
     transform 220ms ease;
@@ -561,9 +568,10 @@ body {
 
 .island-summary {
   display: flex;
-  width: 100%;
+  width: auto;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 11px;
 }
 
 .island-cover {
@@ -574,6 +582,7 @@ body {
   border-radius: 50%;
   background: #202024;
   object-fit: cover;
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 45%));
 }
 
 .island-wave {
@@ -581,8 +590,8 @@ body {
   height: 18px;
   align-items: center;
   gap: 2.5px;
-  color: #d8c0d0;
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--cover-color-one), transparent 30%));
+  color: #f4f4f5;
+  filter: drop-shadow(0 1px 8px rgb(0 0 0 / 55%));
   transition: filter 700ms ease;
 }
 
