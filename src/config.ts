@@ -22,7 +22,6 @@ export interface BackgroundItem {
 
 export const BACKGROUNDS: BackgroundItem[] = [
   { name: 'Surge', url: 'https://webgpu.toys/surge/?clean' },
-  { name: 'Bloom', url: 'https://webgpu.toys/bloom/?clean' },
   { name: 'Liminal', url: 'https://webgpu.toys/liminal/?clean' },
   { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean' },
   { name: 'Myriad', url: 'https://webgpu.toys/myriad/?clean' },
