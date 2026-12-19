@@ -80,6 +80,14 @@ export const TRACKS: Track[] = [
     src: '/collide.mp3',
     cover: '/collide.jpg',
   },
+  {
+    title: 'The End of the World',
+    artists: 'Sienna Spiro',
+    explicit: false,
+    artistBadge: 'D',
+    src: '/end-of-the-world.mp3',
+    cover: '/end-of-the-world.jpg',
+  },
 ];
 
 export const PROFILE = {
