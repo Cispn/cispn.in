@@ -1030,14 +1030,24 @@ body {
   animation: overlay-fade-up 0.7s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
 
+.overlay.is-loading .overlay-wordmark,
+.overlay.is-loading .overlay-caption,
+.overlay.is-loading .overlay-actions,
+.overlay.is-entered .overlay-wordmark,
+.overlay.is-entered .overlay-caption,
+.overlay.is-entered .overlay-actions {
+  animation: overlay-fade-out 240ms ease forwards;
+  pointer-events: none;
+}
+
 .overlay-bar {
   position: relative;
   width: 100%;
-  max-width: 248px;
+  max-width: 260px;
   height: 2px;
   margin-top: 22px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0;
+  background: rgba(255, 255, 255, 0.14);
   overflow: hidden;
   animation: overlay-fade-up 0.7s 0.08s cubic-bezier(0.2, 0.85, 0.25, 1) both;
 }
@@ -1148,6 +1158,17 @@ body {
   }
 }
 
+@keyframes overlay-fade-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 @keyframes overlay-bar-idle {
   from {
     transform: scaleX(0);
@@ -1163,29 +1184,6 @@ body {
   }
   to {
     transform: scaleX(1);
-  }
-}
-
-.overlay-mark {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  letter-spacing: 0.5em;
-  text-indent: 0.5em;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.overlay-spinner {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.16);
-  border-top-color: rgba(255, 255, 255, 0.85);
-  animation: overlay-spin 0.75s linear infinite;
-}
-
-@keyframes overlay-spin {
-  to {
-    transform: rotate(360deg);
   }
 }
 
@@ -1255,9 +1253,17 @@ body {
     transform: scaleY(0.7);
   }
 
-  .overlay-hint {
+  .overlay-wordmark,
+  .overlay-bar,
+  .overlay-caption,
+  .overlay-actions {
     animation: none;
-    opacity: 0.7;
+    opacity: 1;
+  }
+
+  .overlay-bar-fill {
+    animation: none;
+    transform: scaleX(1);
   }
 
   .bg-layer,
