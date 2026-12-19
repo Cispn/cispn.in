@@ -326,8 +326,7 @@ function UserIcon() {
 function SceneIcon() {
   return (
     <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M5 5.65c0-1.1 1.21-1.76 2.14-1.17l9.2 5.85a1.39 1.39 0 0 1 0 2.34l-9.2 5.85C6.21 19.11 5 18.45 5 17.35V5.65Z" />
-      <rect x="17.2" y="4.5" width="2.6" height="15" rx="1.3" />
+      <path d="M7.5 5.4c0-1.08 1.18-1.74 2.1-1.18l10.2 6.6a1.4 1.4 0 0 1 0 2.36l-10.2 6.6A1.38 1.38 0 0 1 7.5 18.6V5.4Z" />
     </svg>
   );
 }
