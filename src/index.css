@@ -279,7 +279,7 @@ body {
 
 .card-bg-toggle:hover .card-bg-icon,
 .card-bg-toggle:focus-visible .card-bg-icon {
-  transform: rotate(90deg);
+  transform: translateX(1.5px);
 }
 
 .card-bg-toggle:hover .card-bg-label,
