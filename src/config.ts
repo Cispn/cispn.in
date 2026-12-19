@@ -110,7 +110,7 @@ export const SOCIALS: Social[] = [
     name: 'GitHub',
     url: 'https://github.com/cispn',
     icon: 'github',
-    bg: '#000000',
+    bg: '#52525b',
   },
   {
     name: 'Instagram',
