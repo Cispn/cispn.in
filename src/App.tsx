@@ -1045,9 +1045,16 @@ export default function App() {
                     rel="noreferrer"
                     aria-label={social.name}
                     data-name={social.name}
-                    style={{ '--glow': social.glow } as CSSProperties}
+                    style={{ '--tile-bg': social.bg } as CSSProperties}
                   >
-                    <SocialIcon kind={social.icon} />
+                    <span className="card-social-window" aria-hidden="true">
+                      <span className="card-social-slot card-social-slot-base">
+                        <SocialIcon kind={social.icon} />
+                      </span>
+                      <span className="card-social-slot card-social-slot-fill">
+                        <SocialIcon kind={social.icon} />
+                      </span>
+                    </span>
                   </a>
                 ))}
               </nav>

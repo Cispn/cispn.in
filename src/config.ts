@@ -6,7 +6,7 @@ export interface Social {
   name: string;
   url: string;
   icon: SocialKind;
-  glow: string;
+  bg: string;
 }
 
 export interface BackgroundItem {
@@ -104,10 +104,30 @@ export const SOCIALS: Social[] = [
     name: 'Discord',
     url: `https://discord.com/users/${DISCORD_ID}`,
     icon: 'discord',
-    glow: '#5865f2',
+    bg: '#5865f2',
   },
-  { name: 'GitHub', url: 'https://github.com/cispn', icon: 'github', glow: '#ffffff' },
-  { name: 'Instagram', url: 'https://instagram.com/cispn', icon: 'instagram', glow: '#e4405f' },
-  { name: 'Spotify', url: 'https://open.spotify.com/user/cispn', icon: 'spotify', glow: '#1db954' },
-  { name: 'YouTube', url: 'https://youtube.com/@cispn', icon: 'youtube', glow: '#ff0000' },
+  {
+    name: 'GitHub',
+    url: 'https://github.com/cispn',
+    icon: 'github',
+    bg: '#000000',
+  },
+  {
+    name: 'Instagram',
+    url: 'https://instagram.com/cispn',
+    icon: 'instagram',
+    bg: 'linear-gradient(72.44deg, #ff7a00 11.92%, #ff0169 51.56%, #d300c5 85.69%)',
+  },
+  {
+    name: 'Spotify',
+    url: 'https://open.spotify.com/user/cispn',
+    icon: 'spotify',
+    bg: '#1db954',
+  },
+  {
+    name: 'YouTube',
+    url: 'https://youtube.com/@cispn',
+    icon: 'youtube',
+    bg: '#ff0000',
+  },
 ];
