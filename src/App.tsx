@@ -311,13 +311,19 @@ function formatElapsed(startedAt: number, now: number) {
 /* ---------- page ---------- */
 
 const SONG_VOLUME = 0.85;
+const TARGET_RMS = 0.095;
+const MIN_LEVEL_GAIN = 0.16;
+const MAX_LEVEL_GAIN = 0.52;
+const INITIAL_LEVEL_GAIN = 0.36;
 const BG_FADE_MS = 750;
 const BG_READY_DELAY_MS = 180;
 const BG_FALLBACK_MS = 2500;
 
 interface AudioFx {
   ctx: AudioContext;
+  analyser: AnalyserNode;
   gain: GainNode;
+  data: Float32Array<ArrayBuffer>;
 }
 
 const audioFxMap = new WeakMap<HTMLAudioElement, AudioFx>();
@@ -372,32 +378,51 @@ export default function App() {
         const ctx = new AudioCtx();
         const source = ctx.createMediaElementSource(audio);
 
-        // Gentle soft-knee compressor: leaves quiet/normal parts untouched
-        // and smoothly tames loud drops / high dB sections.
+        // Gently soften booming sub-bass and harsh high-frequency sharpness.
+        const lowShelf = ctx.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.value = 80;
+        lowShelf.gain.value = -1.5;
+
+        const highShelf = ctx.createBiquadFilter();
+        highShelf.type = 'highshelf';
+        highShelf.frequency.value = 4200;
+        highShelf.gain.value = -2.5;
+
+        // Gentle soft-knee compressor: smooths sudden loud drops/peaks.
         const smooth = ctx.createDynamicsCompressor();
-        smooth.threshold.value = -14;
-        smooth.knee.value = 24;
-        smooth.ratio.value = 4;
-        smooth.attack.value = 0.012;
-        smooth.release.value = 0.28;
+        smooth.threshold.value = -22;
+        smooth.knee.value = 30;
+        smooth.ratio.value = 3;
+        smooth.attack.value = 0.015;
+        smooth.release.value = 0.3;
 
         // Subtle safety ceiling to prevent harsh peaks or clipping.
         const limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -3;
+        limiter.threshold.value = -6;
         limiter.knee.value = 6;
         limiter.ratio.value = 12;
         limiter.attack.value = 0.003;
-        limiter.release.value = 0.15;
+        limiter.release.value = 0.18;
+
+        // Measure post-compressor loudness so Chromium's built-in makeup gain
+        // is automatically cancelled out by outputGain.
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 1024;
+        const data = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
 
         const gain = ctx.createGain();
-        gain.gain.value = 1;
+        gain.gain.value = INITIAL_LEVEL_GAIN;
 
-        source.connect(smooth);
+        source.connect(lowShelf);
+        lowShelf.connect(highShelf);
+        highShelf.connect(smooth);
         smooth.connect(limiter);
-        limiter.connect(gain);
+        limiter.connect(analyser);
+        analyser.connect(gain);
         gain.connect(ctx.destination);
 
-        fx = { ctx, gain };
+        fx = { ctx, analyser, gain, data };
         audioFxMap.set(audio, fx);
       } catch {
         return null;
@@ -525,7 +550,7 @@ export default function App() {
         const fx = ensureAudioFx();
         if (fx) {
           fx.gain.gain.setValueAtTime(0.001, fx.ctx.currentTime);
-          fx.gain.gain.setTargetAtTime(1, fx.ctx.currentTime, 0.08);
+          fx.gain.gain.setTargetAtTime(INITIAL_LEVEL_GAIN, fx.ctx.currentTime, 0.12);
         }
         audio.muted = false;
         audio.volume = SONG_VOLUME;
@@ -543,11 +568,32 @@ export default function App() {
       }
     };
 
+    const levelTimer = window.setInterval(() => {
+      const audio = audioRef.current;
+      if (!audio || audio.paused || document.hidden) return;
+      const fx = audioFxMap.get(audio);
+      if (!fx || fx.ctx.state !== 'running') return;
+      fx.analyser.getFloatTimeDomainData(fx.data);
+      let sum = 0;
+      for (let i = 0; i < fx.data.length; i++) {
+        const s = fx.data[i];
+        sum += s * s;
+      }
+      const rms = Math.sqrt(sum / fx.data.length);
+      if (rms < 0.01) return;
+      const desired = Math.min(MAX_LEVEL_GAIN, Math.max(MIN_LEVEL_GAIN, TARGET_RMS / rms));
+      const currentGain = fx.gain.gain.value;
+      // Turn down quickly on loud drops, glide back up slowly so it stays silky smooth.
+      const timeConstant = desired < currentGain ? 0.08 : 0.55;
+      fx.gain.gain.setTargetAtTime(desired, fx.ctx.currentTime, timeConstant);
+    }, 60);
+
     window.addEventListener('pointerdown', keepPlaying);
     window.addEventListener('keydown', keepPlaying);
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', handlePageHide);
     return () => {
+      window.clearInterval(levelTimer);
       window.removeEventListener('pointerdown', keepPlaying);
       window.removeEventListener('keydown', keepPlaying);
       document.removeEventListener('visibilitychange', handleVisibility);
