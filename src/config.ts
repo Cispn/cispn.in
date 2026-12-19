@@ -37,6 +37,11 @@ export const BACKGROUNDS: BackgroundItem[] = [
   { name: 'Dice', url: 'https://webgpu.toys/dice/?clean' },
   { name: 'Wrap', url: 'https://webgpu.toys/wrap/?clean' },
   { name: 'Mahjong', url: 'https://webgpu.toys/mahjong/?clean' },
+  { name: 'Sand', url: 'https://webgpu.toys/sand/?clean' },
+  { name: 'Feathers', url: 'https://webgpu.toys/feathers/?clean' },
+  { name: 'Neon', url: 'https://webgpu.toys/neon/?clean' },
+  { name: 'Drive', url: 'https://webgpu.toys/drive/?clean' },
+  { name: 'Beyblade', url: 'https://webgpu.toys/beyblade/?clean' },
 ];
 
 export interface Track {
