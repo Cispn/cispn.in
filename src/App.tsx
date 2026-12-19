@@ -344,11 +344,10 @@ function buildShuffledPlaylist() {
   return [defaultTrack, ...rest];
 }
 
-type EntryStage = 'counting' | 'ready' | 'leaving' | 'entered';
+type EntryStage = 'ready' | 'leaving' | 'entered';
 
 export default function App() {
-  const [stage, setStage] = useState<EntryStage>('counting');
-  const [loadCount, setLoadCount] = useState(0);
+  const [stage, setStage] = useState<EntryStage>('ready');
   const entered = stage === 'leaving' || stage === 'entered';
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -366,7 +365,7 @@ export default function App() {
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
-  const stageRef = useRef<EntryStage>('counting');
+  const stageRef = useRef<EntryStage>('ready');
   stageRef.current = stage;
   const curtainTimerRef = useRef<number | null>(null);
   const introTimerRef = useRef<number | null>(null);
@@ -567,39 +566,6 @@ export default function App() {
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
 
-  useEffect(() => {
-    const durationMs = 1550;
-    const start = performance.now();
-    let rafId = 0;
-    let readyTimer: number | null = null;
-    let cancelled = false;
-
-    const tick = (nowTime: number) => {
-      if (cancelled) return;
-      const t = Math.min(1, (nowTime - start) / durationMs);
-      // Smooth ease-out curve matching a crisp 0 -> 100 editorial counter.
-      const eased = 1 - Math.pow(1 - t, 2.2);
-      setLoadCount(Math.min(100, Math.round(eased * 100)));
-      if (t < 1) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        readyTimer = window.setTimeout(() => {
-          if (!cancelled) {
-            stageRef.current = 'ready';
-            setStage('ready');
-          }
-        }, 320);
-      }
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => {
-      cancelled = true;
-      window.cancelAnimationFrame(rafId);
-      if (readyTimer !== null) window.clearTimeout(readyTimer);
-    };
-  }, []);
-
   const enter = () => {
     enteredRef.current = true;
     setExpanded(true);
@@ -638,12 +604,12 @@ export default function App() {
       curtainTimerRef.current = null;
       stageRef.current = 'entered';
       setStage('entered');
-    }, 820);
+    }, 900);
   };
 
   useEffect(() => {
     const keepPlaying = () => {
-      if (stageRef.current === 'counting' || stageRef.current === 'ready') return;
+      if (stageRef.current === 'ready') return;
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
@@ -1160,30 +1126,14 @@ export default function App() {
       />
 
       {stage !== 'entered' && (
-        <div
-          className={`overlay${stage === 'leaving' ? ' is-leaving' : ''}${stage === 'ready' ? ' is-ready' : ''}`}
-          aria-hidden={stage === 'leaving'}
+        <button
+          type="button"
+          className={`overlay${stage === 'leaving' ? ' is-leaving' : ''}`}
+          onClick={handleEnter}
+          aria-label="Click to enter"
         >
-          <div className="overlay-inner">
-            <h2 className="overlay-count" aria-live="polite">
-              {loadCount}
-            </h2>
-            <div className={`overlay-enter-wrap${stage === 'ready' ? ' is-visible' : ''}`}>
-              <button
-                type="button"
-                className="overlay-enter-btn"
-                onClick={handleEnter}
-                tabIndex={stage === 'ready' ? 0 : -1}
-              >
-                <span className="overlay-enter-label" aria-hidden="true">
-                  <span>Enter</span>
-                  <span>Enter</span>
-                </span>
-                <span className="sr-only">Enter</span>
-              </button>
-            </div>
-          </div>
-        </div>
+          <span className="overlay-text">click to enter</span>
+        </button>
       )}
 
     </div>
