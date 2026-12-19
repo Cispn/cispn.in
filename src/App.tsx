@@ -789,7 +789,7 @@ export default function App() {
                     <div className="island-sub">
                       <p className="island-artist">{currentTrack.artists}</p>
                       {currentTrack.artistBadge && (
-                        <span className="island-explicit island-explicit-sub" aria-label="Slowed">
+                        <span className="island-explicit island-explicit-sub" aria-hidden="true">
                           {currentTrack.artistBadge}
                         </span>
                       )}
