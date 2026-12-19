@@ -21,9 +21,22 @@ export interface BackgroundItem {
 }
 
 export const BACKGROUNDS: BackgroundItem[] = [
+  { name: 'Liminal', url: 'https://webgpu.toys/liminal/?clean' },
   { name: 'Surge', url: 'https://webgpu.toys/surge/?clean' },
   { name: 'Bloom', url: 'https://webgpu.toys/bloom/?clean' },
   { name: 'Worlds', url: 'https://webgpu.toys/worlds/?clean' },
+  { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean' },
+  { name: 'Squish', url: 'https://webgpu.toys/squish/?clean' },
+  { name: 'Pulp', url: 'https://webgpu.toys/pulp/?clean' },
+  { name: 'Myriad', url: 'https://webgpu.toys/myriad/?clean' },
+  { name: 'Shatter', url: 'https://webgpu.toys/shatter/?clean' },
+  { name: 'Cascade', url: 'https://webgpu.toys/cascade/?clean' },
+  { name: 'Serum', url: 'https://webgpu.toys/serum/?clean' },
+  { name: 'Dominoes', url: 'https://webgpu.toys/dominoes/?clean' },
+  { name: 'Watercolor', url: 'https://webgpu.toys/watercolor/?clean' },
+  { name: 'Dice', url: 'https://webgpu.toys/dice/?clean' },
+  { name: 'Wrap', url: 'https://webgpu.toys/wrap/?clean' },
+  { name: 'Mahjong', url: 'https://webgpu.toys/mahjong/?clean' },
 ];
 
 export interface Track {
