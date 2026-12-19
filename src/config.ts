@@ -88,6 +88,14 @@ export const TRACKS: Track[] = [
     src: '/end-of-the-world.mp3',
     cover: '/end-of-the-world.jpg',
   },
+  {
+    title: 'The Winner Takes It All',
+    artists: 'ABBA',
+    explicit: false,
+    artistBadge: 'W',
+    src: '/winner-takes-it-all.mp3',
+    cover: '/winner-takes-it-all.jpg',
+  },
 ];
 
 export const PROFILE = {
