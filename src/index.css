@@ -550,8 +550,8 @@ body {
 .eq-icon {
   display: inline-flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 18px;
+  gap: 2.5px;
+  height: 14px;
   filter: drop-shadow(0 1px 8px rgb(0 0 0 / 60%));
   transition: transform 220ms ease;
 }
@@ -562,26 +562,26 @@ body {
 
 .eq-icon i {
   display: block;
-  width: 3px;
-  border-radius: 1px;
+  width: 1.5px;
+  border-radius: 999px;
   background: #ffffff;
   transform-origin: bottom center;
 }
 
 .eq-icon i:nth-child(1) {
-  height: 5px;
+  height: 4px;
 }
 
 .eq-icon i:nth-child(2) {
-  height: 14px;
+  height: 11px;
 }
 
 .eq-icon i:nth-child(3) {
-  height: 9px;
+  height: 7px;
 }
 
 .eq-icon i:nth-child(4) {
-  height: 18px;
+  height: 14px;
 }
 
 .island.is-playing .eq-icon i {
