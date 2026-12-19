@@ -344,11 +344,12 @@ function buildShuffledPlaylist() {
   return [defaultTrack, ...rest];
 }
 
-type EntryStage = 'prompt' | 'loading' | 'entered';
+type EntryStage = 'counting' | 'ready' | 'leaving' | 'entered';
 
 export default function App() {
-  const [stage, setStage] = useState<EntryStage>('prompt');
-  const entered = stage === 'entered';
+  const [stage, setStage] = useState<EntryStage>('counting');
+  const [loadCount, setLoadCount] = useState(0);
+  const entered = stage === 'leaving' || stage === 'entered';
   const [playing, setPlaying] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [profileExpanded, setProfileExpanded] = useState(false);
@@ -365,9 +366,9 @@ export default function App() {
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
-  const soundEnabledRef = useRef(true);
-  const stageRef = useRef<EntryStage>('prompt');
+  const stageRef = useRef<EntryStage>('counting');
   stageRef.current = stage;
+  const curtainTimerRef = useRef<number | null>(null);
   const introTimerRef = useRef<number | null>(null);
   const islandLeaveTimerRef = useRef<number | null>(null);
   const profileTouchRef = useRef(false);
@@ -498,6 +499,7 @@ export default function App() {
       if (bgReadyTimerRef.current !== null) window.clearTimeout(bgReadyTimerRef.current);
       if (bgClearTimerRef.current !== null) window.clearTimeout(bgClearTimerRef.current);
       if (bgFallbackTimerRef.current !== null) window.clearTimeout(bgFallbackTimerRef.current);
+      if (curtainTimerRef.current !== null) window.clearTimeout(curtainTimerRef.current);
     };
   }, []);
 
@@ -565,9 +567,41 @@ export default function App() {
     ? `https://cdn.discordapp.com/avatars/${PROFILE.discordId}/${lanyard.avatar}.png?size=256`
     : PROFILE.avatarFallback;
 
+  useEffect(() => {
+    const durationMs = 1550;
+    const start = performance.now();
+    let rafId = 0;
+    let readyTimer: number | null = null;
+    let cancelled = false;
+
+    const tick = (nowTime: number) => {
+      if (cancelled) return;
+      const t = Math.min(1, (nowTime - start) / durationMs);
+      // Smooth ease-out curve matching a crisp 0 -> 100 editorial counter.
+      const eased = 1 - Math.pow(1 - t, 2.2);
+      setLoadCount(Math.min(100, Math.round(eased * 100)));
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        readyTimer = window.setTimeout(() => {
+          if (!cancelled) {
+            stageRef.current = 'ready';
+            setStage('ready');
+          }
+        }, 320);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(rafId);
+      if (readyTimer !== null) window.clearTimeout(readyTimer);
+    };
+  }, []);
+
   const enter = () => {
     enteredRef.current = true;
-    setStage('entered');
     setExpanded(true);
     setProfileExpanded(true);
     if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
@@ -580,75 +614,36 @@ export default function App() {
       profileIntroTimerRef.current = null;
       if (!profileHoverRef.current && !profileFocusVisibleRef.current) setProfileExpanded(false);
     }, 2400);
-    const audio = audioRef.current;
-    if (audio && soundEnabledRef.current) {
-      audio.muted = false;
-      audio.volume = getTargetVolume(audio);
-      if (!document.hidden && audio.paused) {
-        audio.play().catch(() => {});
-      }
-    }
   };
 
-  const handleEnterChoice = (withSound: boolean) => {
-    if (stage !== 'prompt') return;
-    soundEnabledRef.current = withSound;
-    stageRef.current = 'loading';
-    setStage('loading');
+  const handleEnter = () => {
+    if (stage !== 'ready') return;
+    stageRef.current = 'leaving';
+    setStage('leaving');
+    enter();
 
+    // Unlock audio and Web Audio mastering chain synchronously inside the click gesture.
     const audio = audioRef.current;
-    if (!audio) return;
-    if (withSound) {
+    if (audio) {
       audio.muted = false;
       audio.volume = getTargetVolume(audio);
       if (!document.hidden) {
         ensureAudioFx(true);
         audio.play().catch(() => {});
       }
-    } else {
-      audio.muted = true;
-      audio.pause();
     }
+
+    if (curtainTimerRef.current !== null) window.clearTimeout(curtainTimerRef.current);
+    curtainTimerRef.current = window.setTimeout(() => {
+      curtainTimerRef.current = null;
+      stageRef.current = 'entered';
+      setStage('entered');
+    }, 820);
   };
 
   useEffect(() => {
-    if (stage !== 'loading') return;
-    let minElapsed = false;
-    let pageLoaded = document.readyState === 'complete';
-    let done = false;
-
-    const finish = () => {
-      if (done) return;
-      done = true;
-      enter();
-    };
-
-    const tryFinish = () => {
-      if (minElapsed && pageLoaded) finish();
-    };
-
-    const onLoad = () => {
-      pageLoaded = true;
-      tryFinish();
-    };
-
-    if (!pageLoaded) window.addEventListener('load', onLoad, { once: true });
-    const minTimer = window.setTimeout(() => {
-      minElapsed = true;
-      tryFinish();
-    }, 900);
-    const maxTimer = window.setTimeout(finish, 1600);
-
-    return () => {
-      window.removeEventListener('load', onLoad);
-      window.clearTimeout(minTimer);
-      window.clearTimeout(maxTimer);
-    };
-  }, [stage]);
-
-  useEffect(() => {
     const keepPlaying = () => {
-      if (stageRef.current === 'prompt' || !soundEnabledRef.current) return;
+      if (stageRef.current === 'counting' || stageRef.current === 'ready') return;
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
@@ -671,7 +666,7 @@ export default function App() {
         if (fx && fx.ctx.state === 'running') {
           fx.ctx.suspend().catch(() => {});
         }
-      } else if (enteredRef.current && soundEnabledRef.current) {
+      } else if (enteredRef.current) {
         const fx = audioFxMap.get(audio);
         if (fx) {
           if (fx.ctx.state === 'suspended') {
@@ -754,7 +749,7 @@ export default function App() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !soundEnabledRef.current) return;
+    if (!audio) return;
     audio.muted = false;
     audio.volume = getTargetVolume(audio);
     if (!enteredRef.current || document.hidden) return;
@@ -1136,7 +1131,6 @@ export default function App() {
           setPlaying(false);
           if (
             enteredRef.current &&
-            soundEnabledRef.current &&
             !document.hidden &&
             !e.currentTarget.ended &&
             e.currentTarget.readyState >= 2
@@ -1148,19 +1142,13 @@ export default function App() {
         }}
         onEnded={nextTrack}
         onCanPlay={(e) => {
-          if (
-            stageRef.current !== 'prompt' &&
-            soundEnabledRef.current &&
-            !document.hidden &&
-            e.currentTarget.paused
-          ) {
+          if (enteredRef.current && !document.hidden && e.currentTarget.paused) {
             e.currentTarget.muted = false;
             e.currentTarget.volume = getTargetVolume(e.currentTarget);
             e.currentTarget.play().catch(() => {});
           }
         }}
         onVolumeChange={(e) => {
-          if (!soundEnabledRef.current) return;
           if (e.currentTarget.muted) e.currentTarget.muted = false;
           const targetVol = getTargetVolume(e.currentTarget);
           if (Math.abs(e.currentTarget.volume - targetVol) > 0.001) {
@@ -1171,33 +1159,32 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div className={`overlay is-${stage}`} aria-hidden={entered}>
-        <div className="overlay-inner">
-          <h1 className="overlay-wordmark">{PROFILE.displayName}</h1>
-          <div className="overlay-bar" aria-hidden="true">
-            <span className="overlay-bar-fill" />
-          </div>
-          <p className="overlay-caption">Best experienced with headphones</p>
-          <div className={`overlay-actions${stage !== 'prompt' ? ' is-hidden' : ''}`}>
-            <button
-              type="button"
-              className="overlay-btn overlay-btn-primary"
-              onClick={() => handleEnterChoice(true)}
-              tabIndex={stage === 'prompt' ? 0 : -1}
-            >
-              Enter with sound
-            </button>
-            <button
-              type="button"
-              className="overlay-btn overlay-btn-quiet"
-              onClick={() => handleEnterChoice(false)}
-              tabIndex={stage === 'prompt' ? 0 : -1}
-            >
-              Without sound
-            </button>
+      {stage !== 'entered' && (
+        <div
+          className={`overlay${stage === 'leaving' ? ' is-leaving' : ''}${stage === 'ready' ? ' is-ready' : ''}`}
+          aria-hidden={stage === 'leaving'}
+        >
+          <div className="overlay-inner">
+            <h2 className="overlay-count" aria-live="polite">
+              {loadCount}
+            </h2>
+            <div className={`overlay-enter-wrap${stage === 'ready' ? ' is-visible' : ''}`}>
+              <button
+                type="button"
+                className="overlay-enter-btn"
+                onClick={handleEnter}
+                tabIndex={stage === 'ready' ? 0 : -1}
+              >
+                <span className="overlay-enter-label" aria-hidden="true">
+                  <span>Enter</span>
+                  <span>Enter</span>
+                </span>
+                <span className="sr-only">Enter</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
     </div>
   );
