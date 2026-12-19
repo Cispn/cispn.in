@@ -463,7 +463,7 @@ export default function App() {
       <div className="bg">
         <iframe
           key={currentBg.url}
-          className="bg-frame"
+          className={`bg-frame${currentBg.cropUi ? ' bg-frame-crop' : ''}`}
           src={currentBg.url}
           title={`${currentBg.name} background`}
           loading="eager"

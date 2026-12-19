@@ -18,10 +18,13 @@ export interface Social {
 export interface BackgroundItem {
   name: string;
   url: string;
+  cropUi?: boolean;
 }
 
 export const BACKGROUNDS: BackgroundItem[] = [
   { name: 'Surge', url: 'https://webgpu.toys/surge/?clean' },
+  { name: 'Bloom', url: 'https://webgpu.toys/bloom/?clean', cropUi: true },
+  { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean', cropUi: true },
   { name: 'Liminal', url: 'https://webgpu.toys/liminal/?clean' },
   { name: 'Shatter', url: 'https://webgpu.toys/shatter/?clean' },
   { name: 'Cascade', url: 'https://webgpu.toys/cascade/?clean' },
