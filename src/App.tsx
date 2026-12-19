@@ -365,6 +365,7 @@ export default function App() {
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
   const enteredRef = useRef(false);
+  const soundEnabledRef = useRef(true);
   const stageRef = useRef<EntryStage>('prompt');
   stageRef.current = stage;
   const introTimerRef = useRef<number | null>(null);
@@ -580,7 +581,7 @@ export default function App() {
       if (!profileHoverRef.current && !profileFocusVisibleRef.current) setProfileExpanded(false);
     }, 2400);
     const audio = audioRef.current;
-    if (audio) {
+    if (audio && soundEnabledRef.current) {
       audio.muted = false;
       audio.volume = getTargetVolume(audio);
       if (!document.hidden && audio.paused) {
@@ -589,20 +590,24 @@ export default function App() {
     }
   };
 
-  const handleEnterWithSound = () => {
+  const handleEnterChoice = (withSound: boolean) => {
     if (stage !== 'prompt') return;
+    soundEnabledRef.current = withSound;
     stageRef.current = 'loading';
     setStage('loading');
 
-    // Unlock audio and Web Audio mastering chain synchronously inside the click gesture.
     const audio = audioRef.current;
-    if (audio) {
+    if (!audio) return;
+    if (withSound) {
       audio.muted = false;
       audio.volume = getTargetVolume(audio);
       if (!document.hidden) {
         ensureAudioFx(true);
         audio.play().catch(() => {});
       }
+    } else {
+      audio.muted = true;
+      audio.pause();
     }
   };
 
@@ -643,7 +648,7 @@ export default function App() {
 
   useEffect(() => {
     const keepPlaying = () => {
-      if (stageRef.current === 'prompt') return;
+      if (stageRef.current === 'prompt' || !soundEnabledRef.current) return;
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.muted) audio.muted = false;
@@ -666,7 +671,7 @@ export default function App() {
         if (fx && fx.ctx.state === 'running') {
           fx.ctx.suspend().catch(() => {});
         }
-      } else if (enteredRef.current) {
+      } else if (enteredRef.current && soundEnabledRef.current) {
         const fx = audioFxMap.get(audio);
         if (fx) {
           if (fx.ctx.state === 'suspended') {
@@ -749,7 +754,7 @@ export default function App() {
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio || !soundEnabledRef.current) return;
     audio.muted = false;
     audio.volume = getTargetVolume(audio);
     if (!enteredRef.current || document.hidden) return;
@@ -1131,6 +1136,7 @@ export default function App() {
           setPlaying(false);
           if (
             enteredRef.current &&
+            soundEnabledRef.current &&
             !document.hidden &&
             !e.currentTarget.ended &&
             e.currentTarget.readyState >= 2
@@ -1142,13 +1148,19 @@ export default function App() {
         }}
         onEnded={nextTrack}
         onCanPlay={(e) => {
-          if (stageRef.current !== 'prompt' && !document.hidden && e.currentTarget.paused) {
+          if (
+            stageRef.current !== 'prompt' &&
+            soundEnabledRef.current &&
+            !document.hidden &&
+            e.currentTarget.paused
+          ) {
             e.currentTarget.muted = false;
             e.currentTarget.volume = getTargetVolume(e.currentTarget);
             e.currentTarget.play().catch(() => {});
           }
         }}
         onVolumeChange={(e) => {
+          if (!soundEnabledRef.current) return;
           if (e.currentTarget.muted) e.currentTarget.muted = false;
           const targetVol = getTargetVolume(e.currentTarget);
           if (Math.abs(e.currentTarget.volume - targetVol) > 0.001) {
@@ -1159,18 +1171,31 @@ export default function App() {
         onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
       />
 
-      <div className={`overlay${stage === 'prompt' ? ' is-prompt' : ''}`} aria-hidden={entered}>
+      <div className={`overlay is-${stage}`} aria-hidden={entered}>
         <div className="overlay-inner">
-          {stage === 'prompt' ? (
-            <>
-              <p className="overlay-title">Enter with sound?</p>
-              <button type="button" className="overlay-enter" onClick={handleEnterWithSound}>
-                Enter
-              </button>
-            </>
-          ) : (
-            <span className="overlay-spinner" role="status" aria-label="Loading" />
-          )}
+          <h1 className="overlay-wordmark">{PROFILE.displayName}</h1>
+          <div className="overlay-bar" aria-hidden="true">
+            <span className="overlay-bar-fill" />
+          </div>
+          <p className="overlay-caption">Best experienced with headphones</p>
+          <div className={`overlay-actions${stage !== 'prompt' ? ' is-hidden' : ''}`}>
+            <button
+              type="button"
+              className="overlay-btn overlay-btn-primary"
+              onClick={() => handleEnterChoice(true)}
+              tabIndex={stage === 'prompt' ? 0 : -1}
+            >
+              Enter with sound
+            </button>
+            <button
+              type="button"
+              className="overlay-btn overlay-btn-quiet"
+              onClick={() => handleEnterChoice(false)}
+              tabIndex={stage === 'prompt' ? 0 : -1}
+            >
+              Without sound
+            </button>
+          </div>
         </div>
       </div>
 
