@@ -901,6 +901,26 @@ export default function App() {
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
+      <svg className="svg-defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <linearGradient id="icon-silver" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#a4a4a6" />
+            <stop offset="100%" stopColor="#606064" />
+          </linearGradient>
+          <linearGradient
+            id="icon-silver-24"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            y1="3"
+            x2="0"
+            y2="21"
+          >
+            <stop offset="0%" stopColor="#a4a4a6" />
+            <stop offset="100%" stopColor="#606064" />
+          </linearGradient>
+        </defs>
+      </svg>
+
       <div className="bg">
         {bgLayers.map((layer, pos) => {
           const bg = BACKGROUNDS[layer.index];

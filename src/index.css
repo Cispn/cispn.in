@@ -84,6 +84,16 @@ body {
   height: calc(100% + 128px);
 }
 
+/* ---------- svg defs ---------- */
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 /* ---------- layout ---------- */
 
 .page {
@@ -233,7 +243,7 @@ body {
   background: rgba(13, 13, 16, 0.56);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  color: #ffffff;
+  color: #a4a4a6;
   font-family: var(--font-rounded);
   font-size: 10.5px;
   font-weight: 600;
@@ -252,7 +262,14 @@ body {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 0 5px rgba(32, 32, 36, 0.75));
+  transition:
+    transform 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 220ms ease;
+}
+
+.card-bg-icon svg {
+  fill: url(#icon-silver);
 }
 
 .card-bg-label {
@@ -272,13 +289,14 @@ body {
 .card-bg-toggle:focus-visible {
   padding: 0 11px 0 8.5px;
   background: rgba(13, 13, 16, 0.88);
-  color: #ffffff;
+  color: #d0d0d4;
   outline: none;
 }
 
 .card-bg-toggle:hover .card-bg-icon,
 .card-bg-toggle:focus-visible .card-bg-icon {
   transform: translateX(1.5px);
+  filter: brightness(1.18) drop-shadow(0 0 6px rgba(164, 164, 166, 0.28));
 }
 
 .card-bg-toggle:hover .card-bg-label,
@@ -338,7 +356,12 @@ body {
   place-items: center;
   flex-shrink: 0;
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.55);
+  color: #a4a4a6;
+}
+
+.card-activity-fallback svg[stroke='currentColor'] {
+  stroke: url(#icon-silver-24);
+  filter: drop-shadow(0 0 5px rgba(32, 32, 36, 0.75));
 }
 
 .card-activity-roblox {
@@ -454,6 +477,19 @@ body {
     box-shadow 0.2s ease;
 }
 
+.card-social svg {
+  filter: drop-shadow(0 0 4px rgba(32, 32, 36, 0.75));
+  transition: filter 0.2s ease;
+}
+
+.card-social svg[fill='currentColor'] {
+  fill: url(#icon-silver);
+}
+
+.card-social svg[stroke='currentColor'] {
+  stroke: url(#icon-silver-24);
+}
+
 .card-social:hover,
 .card-social:focus-visible {
   transform: translateY(-4px) scale(1.18);
@@ -462,6 +498,21 @@ body {
   box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--glow, #ffffff), transparent 45%);
   z-index: 2;
   outline: none;
+}
+
+.card-social:hover svg[fill='currentColor'],
+.card-social:focus-visible svg[fill='currentColor'] {
+  fill: currentColor;
+}
+
+.card-social:hover svg[stroke='currentColor'],
+.card-social:focus-visible svg[stroke='currentColor'] {
+  stroke: currentColor;
+}
+
+.card-social:hover svg,
+.card-social:focus-visible svg {
+  filter: none;
 }
 
 .card-social::after {
