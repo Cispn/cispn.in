@@ -182,10 +182,8 @@ body {
 }
 
 .card-pill-name {
-  font-family: var(--font-rounded);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  font-size: 20px;
   line-height: 1;
   color: #f7f5f7;
   padding-right: 4px;
