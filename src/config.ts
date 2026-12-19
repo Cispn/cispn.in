@@ -22,7 +22,10 @@ export interface BackgroundItem {
 
 export const BACKGROUNDS: BackgroundItem[] = [
   { name: 'Specimen', url: 'https://webgpu.toys/specimen/?clean' },
-  { name: 'Meadow', url: 'https://webgpu.toys/meadow/?clean' },
+  { name: 'Liminal', url: 'https://webgpu.toys/liminal/?clean' },
+  { name: 'Surge', url: 'https://webgpu.toys/surge/?clean' },
+  { name: 'Bloom', url: 'https://webgpu.toys/bloom/?clean' },
+  { name: 'Worlds', url: 'https://webgpu.toys/worlds/?clean' },
 ];
 
 export interface Track {
