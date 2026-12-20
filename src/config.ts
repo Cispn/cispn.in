@@ -1,6 +1,13 @@
 const DISCORD_ID = '1304871527249874957';
 
-export type SocialKind = 'discord' | 'github' | 'instagram' | 'spotify' | 'youtube';
+export type SocialKind =
+  | 'discord'
+  | 'github'
+  | 'instagram'
+  | 'spotify'
+  | 'youtube'
+  | 'tiktok'
+  | 'roblox';
 
 export interface Social {
   name: string;
@@ -154,6 +161,24 @@ const PROFILES: Record<string, ProfileConfig> = {
         url: 'https://discord.com/users/1048593946143637686',
         icon: 'discord',
         bg: '#5865f2',
+      },
+      {
+        name: 'YouTube',
+        url: 'https://www.youtube.com/@grim1234lolw2',
+        icon: 'youtube',
+        bg: '#ff0000',
+      },
+      {
+        name: 'TikTok',
+        url: 'https://www.tiktok.com/@sykomnz',
+        icon: 'tiktok',
+        bg: 'linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%)',
+      },
+      {
+        name: 'Roblox',
+        url: 'https://www.roblox.com/users/2656023961/profile',
+        icon: 'roblox',
+        bg: '#52525b',
       },
     ],
   },
