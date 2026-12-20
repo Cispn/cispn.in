@@ -105,6 +105,7 @@ export interface ProfileConfig {
   discordId: string;
   avatarFallback: string;
   defaultBg: string;
+  defaultTrack: string;
   socials: Social[];
 }
 
@@ -115,6 +116,7 @@ const PROFILES: Record<string, ProfileConfig> = {
     discordId: DISCORD_ID,
     avatarFallback: 'https://github.com/cispn.png',
     defaultBg: 'Surge',
+    defaultTrack: 'Snowman',
     socials: [
       {
         name: 'Discord',
@@ -155,6 +157,7 @@ const PROFILES: Record<string, ProfileConfig> = {
     avatarFallback:
       'https://cdn.discordapp.com/avatars/1048593946143637686/20b06d428b6686a045973aeffc35e0b2.png?size=256',
     defaultBg: 'Meadow',
+    defaultTrack: 'Базовый минимум',
     socials: [
       {
         name: 'Discord',

@@ -459,7 +459,12 @@ function isInsideCorner(el: HTMLElement, x: number, y: number, isLeft: boolean):
 
 function buildShuffledPlaylist() {
   if (TRACKS.length <= 1) return [...TRACKS];
-  const [defaultTrack, ...rest] = TRACKS;
+  const defaultIdx = Math.max(
+    0,
+    TRACKS.findIndex((t) => t.title.toLowerCase() === PROFILE.defaultTrack.toLowerCase())
+  );
+  const defaultTrack = TRACKS[defaultIdx];
+  const rest = TRACKS.filter((_, i) => i !== defaultIdx);
   for (let i = rest.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [rest[i], rest[j]] = [rest[j], rest[i]];
