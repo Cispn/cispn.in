@@ -437,6 +437,14 @@ function getTargetVolume(audio: HTMLAudioElement) {
   return audioFxMap.has(audio) ? SONG_VOLUME : PRE_FX_VOLUME;
 }
 
+function isInsideCorner(el: HTMLElement, x: number, y: number, isLeft: boolean): boolean {
+  const r = el.getBoundingClientRect();
+  const size = 48;
+  const inY = y >= r.bottom - size && y <= r.bottom + 6;
+  const inX = isLeft ? x >= r.left - 6 && x <= r.left + size : x >= r.right - size && x <= r.right + 6;
+  return inX && inY;
+}
+
 function buildShuffledPlaylist() {
   if (TRACKS.length <= 1) return [...TRACKS];
   const [defaultTrack, ...rest] = TRACKS;
@@ -469,6 +477,7 @@ export default function App() {
   const lastTouchAtRef = useRef(0);
   const hoverRef = useRef(false);
   const focusVisibleRef = useRef(false);
+  const islandClosingUntilRef = useRef(0);
   const enteredRef = useRef(false);
   const stageRef = useRef<EntryStage>('ready');
   const errorCountRef = useRef(0);
@@ -483,6 +492,7 @@ export default function App() {
   const profileLastTouchAtRef = useRef(0);
   const profileHoverRef = useRef(false);
   const profileFocusVisibleRef = useRef(false);
+  const profileClosingUntilRef = useRef(0);
   const profileIntroTimerRef = useRef<number | null>(null);
   const profileShowTimerRef = useRef<number | null>(null);
   const profileLeaveTimerRef = useRef<number | null>(null);
@@ -647,30 +657,24 @@ export default function App() {
     if (islandLeaveTimerRef.current !== null) window.clearTimeout(islandLeaveTimerRef.current);
     islandLeaveTimerRef.current = window.setTimeout(() => {
       islandLeaveTimerRef.current = null;
-      if (islandRef.current?.matches(':hover')) {
-        hoverRef.current = true;
-        return;
-      }
       hoverRef.current = false;
       if (!focusVisibleRef.current) {
+        islandClosingUntilRef.current = Date.now() + 440;
         setExpanded(false);
       }
-    }, 220);
+    }, 90);
   };
 
   const scheduleProfileCollapse = () => {
     if (profileLeaveTimerRef.current !== null) window.clearTimeout(profileLeaveTimerRef.current);
     profileLeaveTimerRef.current = window.setTimeout(() => {
       profileLeaveTimerRef.current = null;
-      if (cardRef.current?.matches(':hover')) {
-        profileHoverRef.current = true;
-        return;
-      }
       profileHoverRef.current = false;
       if (!profileFocusVisibleRef.current) {
+        profileClosingUntilRef.current = Date.now() + 440;
         setProfileExpanded(false);
       }
-    }, 220);
+    }, 90);
   };
 
   const status = lanyard?.status ?? 'offline';
@@ -809,8 +813,16 @@ export default function App() {
     const cardEl = cardRef.current;
     const islandEl = islandRef.current;
 
-    const onCardEnter = () => {
+    const onCardEnter = (e: MouseEvent) => {
       if (Date.now() - profileLastTouchAtRef.current < 500) return;
+      if (
+        cardEl &&
+        Date.now() < profileClosingUntilRef.current &&
+        !isInsideCorner(cardEl, e.clientX, e.clientY, true)
+      ) {
+        return;
+      }
+      profileClosingUntilRef.current = 0;
       clearProfileTimers();
       profileHoverRef.current = true;
       setProfileExpanded(true);
@@ -823,8 +835,16 @@ export default function App() {
       scheduleProfileCollapse();
     };
 
-    const onIslandEnter = () => {
+    const onIslandEnter = (e: MouseEvent) => {
       if (Date.now() - lastTouchAtRef.current < 500) return;
+      if (
+        islandEl &&
+        Date.now() < islandClosingUntilRef.current &&
+        !isInsideCorner(islandEl, e.clientX, e.clientY, false)
+      ) {
+        return;
+      }
+      islandClosingUntilRef.current = 0;
       clearIslandTimers();
       hoverRef.current = true;
       setExpanded(true);
@@ -838,11 +858,11 @@ export default function App() {
     };
 
     const handlePointerExit = () => {
-      if (hoverRef.current && !islandEl?.matches(':hover')) {
+      if (hoverRef.current) {
         hoverRef.current = false;
         scheduleIslandCollapse();
       }
-      if (profileHoverRef.current && !cardEl?.matches(':hover')) {
+      if (profileHoverRef.current) {
         profileHoverRef.current = false;
         scheduleProfileCollapse();
       }
@@ -853,8 +873,12 @@ export default function App() {
       profileHoverRef.current = false;
       focusVisibleRef.current = false;
       profileFocusVisibleRef.current = false;
-      scheduleIslandCollapse();
-      scheduleProfileCollapse();
+      islandClosingUntilRef.current = Date.now() + 440;
+      profileClosingUntilRef.current = Date.now() + 440;
+      clearIslandTimers();
+      clearProfileTimers();
+      setExpanded(false);
+      setProfileExpanded(false);
     };
 
     cardEl?.addEventListener('mouseenter', onCardEnter);
