@@ -92,42 +92,82 @@ export const TRACKS: Track[] = [
   },
 ];
 
-export const PROFILE = {
-  name: 'Cispn',
-  displayName: 'Cispn',
-  discordId: DISCORD_ID,
-  avatarFallback: 'https://github.com/cispn.png',
+export interface ProfileConfig {
+  name: string;
+  displayName: string;
+  discordId: string;
+  avatarFallback: string;
+  defaultBg: string;
+  socials: Social[];
+}
+
+const PROFILES: Record<string, ProfileConfig> = {
+  '/': {
+    name: 'Cispn',
+    displayName: 'Cispn',
+    discordId: DISCORD_ID,
+    avatarFallback: 'https://github.com/cispn.png',
+    defaultBg: 'Surge',
+    socials: [
+      {
+        name: 'Discord',
+        url: `https://discord.com/users/${DISCORD_ID}`,
+        icon: 'discord',
+        bg: '#5865f2',
+      },
+      {
+        name: 'GitHub',
+        url: 'https://github.com/cispn',
+        icon: 'github',
+        bg: '#52525b',
+      },
+      {
+        name: 'Instagram',
+        url: 'https://instagram.com/cispn',
+        icon: 'instagram',
+        bg: 'linear-gradient(72.44deg, #ff7a00 11.92%, #ff0169 51.56%, #d300c5 85.69%)',
+      },
+      {
+        name: 'Spotify',
+        url: 'https://open.spotify.com/user/cispn',
+        icon: 'spotify',
+        bg: '#1db954',
+      },
+      {
+        name: 'YouTube',
+        url: 'https://youtube.com/@cispn',
+        icon: 'youtube',
+        bg: '#ff0000',
+      },
+    ],
+  },
+  '/kazu': {
+    name: 'kazu',
+    displayName: 'kazu',
+    discordId: '1048593946143637686',
+    avatarFallback:
+      'https://cdn.discordapp.com/avatars/1048593946143637686/20b06d428b6686a045973aeffc35e0b2.png?size=256',
+    defaultBg: 'Meadow',
+    socials: [
+      {
+        name: 'Discord',
+        url: 'https://discord.com/users/1048593946143637686',
+        icon: 'discord',
+        bg: '#5865f2',
+      },
+    ],
+  },
 };
 
-export const SOCIALS: Social[] = [
-  {
-    name: 'Discord',
-    url: `https://discord.com/users/${DISCORD_ID}`,
-    icon: 'discord',
-    bg: '#5865f2',
-  },
-  {
-    name: 'GitHub',
-    url: 'https://github.com/cispn',
-    icon: 'github',
-    bg: '#52525b',
-  },
-  {
-    name: 'Instagram',
-    url: 'https://instagram.com/cispn',
-    icon: 'instagram',
-    bg: 'linear-gradient(72.44deg, #ff7a00 11.92%, #ff0169 51.56%, #d300c5 85.69%)',
-  },
-  {
-    name: 'Spotify',
-    url: 'https://open.spotify.com/user/cispn',
-    icon: 'spotify',
-    bg: '#1db954',
-  },
-  {
-    name: 'YouTube',
-    url: 'https://youtube.com/@cispn',
-    icon: 'youtube',
-    bg: '#ff0000',
-  },
-];
+function getActiveProfile(): ProfileConfig {
+  if (typeof window === 'undefined') return PROFILES['/'];
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  return PROFILES[path] ?? PROFILES['/'];
+}
+
+export const PROFILE = getActiveProfile();
+export const SOCIALS: Social[] = PROFILE.socials;
+export const DEFAULT_BG_INDEX = Math.max(
+  0,
+  BACKGROUNDS.findIndex((bg) => bg.name.toLowerCase() === PROFILE.defaultBg.toLowerCase())
+);

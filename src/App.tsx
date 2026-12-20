@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { BACKGROUNDS, PROFILE, SOCIALS, TRACKS } from './config';
+import { BACKGROUNDS, DEFAULT_BG_INDEX, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
 
 const appIconCache = new Map<string, string | null>();
@@ -468,9 +468,9 @@ export default function App() {
   const [duration, setDuration] = useState(0);
   const [playlist, setPlaylist] = useState(() => buildShuffledPlaylist());
   const [trackIndex, setTrackIndex] = useState(0);
-  const [bgIndex, setBgIndex] = useState(0);
+  const [bgIndex, setBgIndex] = useState(DEFAULT_BG_INDEX);
   const [bgLayers, setBgLayers] = useState<Array<{ id: number; index: number; visible: boolean }>>([
-    { id: 0, index: 0, visible: true },
+    { id: 0, index: DEFAULT_BG_INDEX, visible: true },
   ]);
   const [now, setNow] = useState(() => Date.now());
   const touchRef = useRef(false);
@@ -618,6 +618,7 @@ export default function App() {
   };
 
   useEffect(() => {
+    document.title = PROFILE.displayName;
     return () => {
       if (introTimerRef.current !== null) window.clearTimeout(introTimerRef.current);
       if (profileIntroTimerRef.current !== null) window.clearTimeout(profileIntroTimerRef.current);
