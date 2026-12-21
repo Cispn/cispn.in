@@ -8,22 +8,6 @@
   box-sizing: border-box;
 }
 
-/*
-From Uiverse.io by shokat_2650 - https://uiverse.io/shokat_2650/massive-snail-29
-MIT License, Copyright (c) shokat_2650 (Shokat Javed)
-*/
-@property --jelly-angle-1 {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: -75deg;
-}
-
-@property --jelly-angle-2 {
-  syntax: '<angle>';
-  inherits: false;
-  initial-value: -45deg;
-}
-
 :root {
   --bg: #050505;
   --fg: #f4f4f5;
@@ -405,45 +389,28 @@ body {
   transition: background 0.3s ease;
 }
 
-/*
-From Uiverse.io by shokat_2650 - https://uiverse.io/shokat_2650/massive-snail-29
-MIT License, Copyright (c) shokat_2650 (Shokat Javed)
-*/
 .card-socials {
-  --border-width: 1.5px;
-  --jelly-time: 400ms;
-  --jelly-ease: cubic-bezier(0.25, 1, 0.5, 1);
-  --tab-base: #dcdce2;
+  --tab-glass: rgba(14, 14, 18, 0.56);
   position: relative;
   align-self: flex-end;
-  margin: 0 24px 0 0;
+  margin: 0 22px 0 0;
   z-index: 2;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 5px 10px 4px;
   border-radius: 16px 16px 0 0;
-  background:
-    linear-gradient(
-      -75deg,
-      rgba(255, 255, 255, 0.12),
-      rgba(255, 255, 255, 0.55),
-      rgba(255, 255, 255, 0.12)
-    ),
-    var(--tab-base);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.12),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.8),
-    0 4px 10px -2px rgba(0, 0, 0, 0.32),
-    0 0 2px 3px inset rgba(255, 255, 255, 0.35);
+  background: var(--tab-glass);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   border: none;
   flex-shrink: 0;
   opacity: 0;
   transform: translateY(6px);
   transition:
     opacity 160ms ease,
-    transform var(--jelly-time) var(--jelly-ease),
-    box-shadow var(--jelly-time) var(--jelly-ease);
+    transform 260ms ease;
 }
 
 .card.is-expanded .card-socials {
@@ -451,11 +418,9 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   transform: none;
   transition:
     opacity 460ms cubic-bezier(0.25, 0.85, 0.25, 1) 170ms,
-    transform var(--jelly-time) var(--jelly-ease),
-    box-shadow var(--jelly-time) var(--jelly-ease);
+    transform 680ms cubic-bezier(0.25, 0.85, 0.25, 1) 120ms;
 }
 
-/* Concave notched tab fillets */
 .card-socials::before,
 .card-socials::after {
   content: '';
@@ -468,126 +433,16 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-socials::before {
   left: -12px;
-  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--tab-base) 12px);
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--tab-glass) 12px);
 }
 
 .card-socials::after {
   right: -12px;
-  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--tab-base) 12px);
-}
-
-/* Specular gloss sweep */
-.card-socials-gloss {
-  position: absolute;
-  inset: 0;
-  border-radius: 16px 16px 0 0;
-  overflow: clip;
-  background: linear-gradient(
-    var(--jelly-angle-2),
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.65) 40% 50%,
-    rgba(255, 255, 255, 0) 55%
-  );
-  background-size: 200% 200%;
-  background-position: 0% 50%;
-  background-repeat: no-repeat;
-  mix-blend-mode: screen;
-  pointer-events: none;
-  z-index: 3;
-  transition:
-    background-position calc(var(--jelly-time) * 1.25) var(--jelly-ease),
-    --jelly-angle-2 calc(var(--jelly-time) * 1.25) var(--jelly-ease);
-}
-
-/* Refractive conic rim (melts cleanly into bottom fillets) */
-.card-socials-rim {
-  position: absolute;
-  inset: 0 0 8px 0;
-  padding: var(--border-width) var(--border-width) 0 var(--border-width);
-  box-sizing: border-box;
-  border-radius: 16px 16px 0 0;
-  background:
-    conic-gradient(
-      from var(--jelly-angle-1) at 50% 50%,
-      rgba(0, 0, 0, 0.35),
-      rgba(0, 0, 0, 0) 5% 40%,
-      rgba(0, 0, 0, 0.35) 50%,
-      rgba(0, 0, 0, 0) 60% 95%,
-      rgba(0, 0, 0, 0.35)
-    ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.15));
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 1;
-  transition: --jelly-angle-1 500ms ease;
-}
-
-.card.is-expanded .card-socials:hover {
-  transform: scale(0.975);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.1),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.85),
-    0 2px 4px -1px rgba(0, 0, 0, 0.3),
-    0 0 1px 2px inset rgba(255, 255, 255, 0.6);
-}
-
-.card-socials:hover .card-socials-gloss {
-  background-position: 25% 50%;
-}
-
-.card-socials:hover .card-socials-rim {
-  --jelly-angle-1: -125deg;
-}
-
-.card.is-expanded .card-socials:active,
-.card.is-expanded .card-socials:has(.card-social:active) {
-  transform: rotate3d(1, 0, 0, 25deg);
-  box-shadow:
-    inset 0 2px 3px rgba(0, 0, 0, 0.12),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.75),
-    0 2px 2px -2px rgba(0, 0, 0, 0.25),
-    0 0 1.5px 4px inset rgba(255, 255, 255, 0.3),
-    0 3px 1px 0 rgba(0, 0, 0, 0.1),
-    0 3.5px 0 0 rgba(255, 255, 255, 0.75),
-    inset 0 3px 2px 0 rgba(0, 0, 0, 0.18);
-}
-
-.card-socials:active .card-socials-gloss,
-.card-socials:has(.card-social:active) .card-socials-gloss {
-  background-position: 50% 15%;
-  --jelly-angle-2: -15deg;
-}
-
-.card-socials:active .card-socials-rim,
-.card-socials:has(.card-social:active) .card-socials-rim {
-  --jelly-angle-1: -75deg;
-}
-
-@media (hover: none) and (pointer: coarse) {
-  .card-socials-gloss,
-  .card-socials:active .card-socials-gloss,
-  .card-socials:has(.card-social:active) .card-socials-gloss {
-    --jelly-angle-2: -45deg;
-  }
-
-  .card-socials-rim,
-  .card-socials:hover .card-socials-rim,
-  .card-socials:active .card-socials-rim,
-  .card-socials:has(.card-social:active) .card-socials-rim {
-    --jelly-angle-1: -75deg;
-  }
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--tab-glass) 12px);
 }
 
 .card-social {
   position: relative;
-  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -595,7 +450,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   height: 30px;
   border-radius: 50%;
   background: transparent;
-  color: rgba(50, 50, 50, 1);
+  color: #fff;
   text-decoration: none;
   touch-action: manipulation;
   outline: none;
@@ -632,7 +487,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-social[data-social='github']:hover,
 .card-social[data-social='github']:focus-visible {
-  color: #09090b;
+  color: #a1a1aa;
 }
 
 .card-social[data-social='instagram']:hover,
@@ -652,7 +507,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-social[data-social='tiktok']:hover,
 .card-social[data-social='tiktok']:focus-visible {
-  color: #fe2c55;
+  color: #25f4ee;
 }
 
 .card-social[data-social='roblox']:hover,
@@ -1242,7 +1097,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   }
 
   .card-socials {
-    margin: 0 20px 0 0;
+    margin: 0 18px 0 0;
     gap: 4px;
     padding: 4px 8px 3px;
   }
@@ -1256,12 +1111,12 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
   .card-socials::before {
     left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 9.5px, var(--tab-base) 10px);
+    background: radial-gradient(circle at 0 0, transparent 9.5px, var(--tab-glass) 10px);
   }
 
   .card-socials::after {
     right: -10px;
-    background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--tab-base) 10px);
+    background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--tab-glass) 10px);
   }
 
   .card-social {
