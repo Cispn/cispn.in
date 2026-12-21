@@ -430,16 +430,15 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   );
   box-shadow:
     inset 0 2px 2px rgba(0, 0, 0, 0.05),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.35),
-    0 4px 4px -2px rgba(0, 0, 0, 0.25),
-    0 0 2px 3px inset rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(4px) saturate(1.25);
-  -webkit-backdrop-filter: blur(4px) saturate(1.25);
+    inset 0 -2px 2px rgba(255, 255, 255, 0.5),
+    0 4px 2px -2px rgba(0, 0, 0, 0.2),
+    0 0 1.5px 4px inset rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   border: none;
   flex-shrink: 0;
   opacity: 0;
   transform: translateY(6px);
-  transform-origin: center bottom;
   transition:
     opacity 160ms ease,
     transform var(--jelly-time) var(--jelly-ease),
@@ -486,10 +485,11 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   inset: calc(var(--border-width) / 2);
   inset-block-end: 0;
   border-radius: 15px 15px 0 0;
+  overflow: clip;
   background: linear-gradient(
     var(--jelly-angle-2),
     rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.45) 40% 50%,
+    rgba(255, 255, 255, 0.5) 40% 50%,
     rgba(255, 255, 255, 0) 55%
   );
   background-size: 200% 200%;
@@ -519,7 +519,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
       rgba(0, 0, 0, 0) 60% 95%,
       rgba(0, 0, 0, 0.5)
     ),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.25));
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5));
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -528,6 +528,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
   mask-composite: exclude;
+  box-shadow: inset 0 0 0 calc(var(--border-width) / 2) rgba(255, 255, 255, 0.5);
   pointer-events: none;
   z-index: 1;
   transition: --jelly-angle-1 500ms ease;
@@ -535,13 +536,13 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card.is-expanded .card-socials:hover {
   transform: scale(0.975);
-  backdrop-filter: blur(0.5px);
-  -webkit-backdrop-filter: blur(0.5px);
+  backdrop-filter: blur(0.16px);
+  -webkit-backdrop-filter: blur(0.16px);
   box-shadow:
     inset 0 2px 2px rgba(0, 0, 0, 0.05),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.42),
-    0 2px 2px -1px rgba(0, 0, 0, 0.3),
-    0 0 1px 1.5px inset rgba(255, 255, 255, 0.38);
+    inset 0 -2px 2px rgba(255, 255, 255, 0.5),
+    0 2.5px 1px -1.5px rgba(0, 0, 0, 0.25),
+    0 0 1px 1.5px inset rgba(255, 255, 255, 0.5);
 }
 
 .card-socials:hover .card-socials-gloss {
@@ -554,14 +555,15 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card.is-expanded .card-socials:active,
 .card.is-expanded .card-socials:has(.card-social:active) {
-  transform: perspective(320px) rotate3d(1, 0, 0, 22deg) scale(0.96, 0.93);
+  transform: rotate3d(1, 0, 0, 25deg);
   box-shadow:
-    inset 0 2px 2px rgba(0, 0, 0, 0.08),
-    inset 0 -2px 2px rgba(255, 255, 255, 0.42),
-    0 2px 2px -1px rgba(0, 0, 0, 0.25),
-    0 0 1px 2.5px inset rgba(255, 255, 255, 0.2),
-    0 3px 1px 0 rgba(0, 0, 0, 0.1),
-    inset 0 3px 1px 0 rgba(0, 0, 0, 0.16);
+    inset 0 2px 2px rgba(0, 0, 0, 0.05),
+    inset 0 -2px 2px rgba(255, 255, 255, 0.5),
+    0 2px 2px -2px rgba(0, 0, 0, 0.2),
+    0 0 1.5px 4px inset rgba(255, 255, 255, 0.2),
+    0 3.5px 1px 0 rgba(0, 0, 0, 0.05),
+    0 4px 0 0 rgba(255, 255, 255, 0.75),
+    inset 0 4px 1px 0 rgba(0, 0, 0, 0.15);
 }
 
 .card-socials:active .card-socials-gloss,
