@@ -8,8 +8,8 @@ MIT License, Copyright (c) KSAplay (Kenny)
   top: 10px;
   left: 16px;
   z-index: 3;
-  width: 48px;
-  height: 48px;
+  width: 62px;
+  height: 58px;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -35,11 +35,12 @@ MIT License, Copyright (c) KSAplay (Kenny)
 
 .mc-lever-stage {
   position: absolute;
-  top: 20px;
-  left: 12px;
+  top: 23px;
+  left: 15px;
   display: block;
-  transform: scale(0.22);
+  transform: scale(0.29) translateZ(0);
   transform-origin: 0 0;
+  backface-visibility: hidden;
   pointer-events: none;
 }
 
@@ -51,9 +52,18 @@ MIT License, Copyright (c) KSAplay (Kenny)
 
 .mc-lever-base div,
 .mc-lever-stick div {
-  width: 21px;
-  height: 21px;
-  margin: -0.5px;
+  width: 21.4px;
+  height: 21.4px;
+  margin: -0.7px;
+}
+
+.mc-lever-face-top,
+.mc-lever-face-front,
+.mc-lever-face-side,
+.mc-lever-inner,
+.mc-lever-pixel-aux {
+  outline: 1px solid transparent;
+  backface-visibility: hidden;
 }
 
 .mc-lever-stick {
@@ -564,13 +574,13 @@ MIT License, Copyright (c) KSAplay (Kenny)
   .mc-lever {
     top: 8px;
     left: 14px;
-    width: 42px;
-    height: 42px;
+    width: 52px;
+    height: 48px;
   }
 
   .mc-lever-stage {
-    top: 18px;
-    left: 10px;
-    transform: scale(0.19);
+    top: 19px;
+    left: 12px;
+    transform: scale(0.24) translateZ(0);
   }
 }
