@@ -352,7 +352,7 @@ body {
 .card-activity {
   margin-top: 0;
   padding: 10px 12px;
-  border-radius: 20px 0 20px 20px;
+  border-radius: 20px 10px 20px 20px;
   background: #0d0d10;
   border: none;
   display: flex;
@@ -485,7 +485,7 @@ body {
 .card-socials {
   position: relative;
   align-self: flex-end;
-  margin-bottom: -1px;
+  margin: 0 22px -1px 0;
   z-index: 2;
   display: flex;
   align-items: center;
@@ -510,16 +510,24 @@ body {
     transform 680ms cubic-bezier(0.25, 0.85, 0.25, 1) 120ms;
 }
 
-.card-socials::before {
+.card-socials::before,
+.card-socials::after {
   content: '';
   position: absolute;
-  left: -14px;
   bottom: 0;
-  width: 14px;
-  height: 14px;
-  border-bottom-right-radius: 12px;
-  box-shadow: 5px 5px 0 4px #0d0d10;
+  width: 12px;
+  height: 13px;
   pointer-events: none;
+}
+
+.card-socials::before {
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, #0d0d10 12px);
+}
+
+.card-socials::after {
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, #0d0d10 12px);
 }
 
 .card-social {
@@ -1193,7 +1201,7 @@ body {
 
   .card-activity {
     padding: 8px 10px;
-    border-radius: 20px 0 20px 20px;
+    border-radius: 20px 8px 20px 20px;
     gap: 10px;
   }
 
@@ -1215,8 +1223,25 @@ body {
   }
 
   .card-socials {
+    margin-right: 18px;
     gap: 2px;
     padding: 4px 8px 3px;
+  }
+
+  .card-socials::before,
+  .card-socials::after {
+    width: 10px;
+    height: 11px;
+  }
+
+  .card-socials::before {
+    left: -10px;
+    background: radial-gradient(circle at 0 0, transparent 9.5px, #0d0d10 10px);
+  }
+
+  .card-socials::after {
+    right: -10px;
+    background: radial-gradient(circle at 100% 0, transparent 9.5px, #0d0d10 10px);
   }
 
   .card-social {
