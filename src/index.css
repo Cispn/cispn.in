@@ -422,12 +422,14 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   gap: 6px;
   padding: 5px 10px 4px;
   border-radius: 16px 16px 0 0;
-  background: linear-gradient(
-    -75deg,
-    rgba(255, 255, 255, 0.05),
-    rgba(255, 255, 255, 0.2),
-    rgba(255, 255, 255, 0.05)
-  );
+  background:
+    linear-gradient(
+      -75deg,
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.2),
+      rgba(255, 255, 255, 0.05)
+    ),
+    #ffffff;
   box-shadow:
     inset 0 2px 2px rgba(0, 0, 0, 0.05),
     inset 0 -2px 2px rgba(255, 255, 255, 0.5),
@@ -471,12 +473,12 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-socials::before {
   left: -12px;
-  background: radial-gradient(circle at 0 0, transparent 11.5px, rgba(255, 255, 255, 0.08) 12px);
+  background: radial-gradient(circle at 0 0, transparent 11.5px, #ffffff 12px);
 }
 
 .card-socials::after {
   right: -12px;
-  background: radial-gradient(circle at 100% 0, transparent 11.5px, rgba(255, 255, 255, 0.08) 12px);
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, #ffffff 12px);
 }
 
 /* Specular gloss sweep */
@@ -602,7 +604,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
   height: 30px;
   border-radius: 50%;
   background: transparent;
-  color: #fff;
+  color: rgba(50, 50, 50, 1);
   text-decoration: none;
   touch-action: manipulation;
   outline: none;
@@ -639,7 +641,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-social[data-social='github']:hover,
 .card-social[data-social='github']:focus-visible {
-  color: #a1a1aa;
+  color: #09090b;
 }
 
 .card-social[data-social='instagram']:hover,
@@ -659,7 +661,7 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
 .card-social[data-social='tiktok']:hover,
 .card-social[data-social='tiktok']:focus-visible {
-  color: #25f4ee;
+  color: #fe2c55;
 }
 
 .card-social[data-social='roblox']:hover,
@@ -1263,12 +1265,12 @@ MIT License, Copyright (c) shokat_2650 (Shokat Javed)
 
   .card-socials::before {
     left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 9.5px, rgba(255, 255, 255, 0.08) 10px);
+    background: radial-gradient(circle at 0 0, transparent 9.5px, #ffffff 10px);
   }
 
   .card-socials::after {
     right: -10px;
-    background: radial-gradient(circle at 100% 0, transparent 9.5px, rgba(255, 255, 255, 0.08) 10px);
+    background: radial-gradient(circle at 100% 0, transparent 9.5px, #ffffff 10px);
   }
 
   .card-social {
