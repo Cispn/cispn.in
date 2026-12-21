@@ -375,240 +375,37 @@ body {
     transform 720ms cubic-bezier(0.25, 0.85, 0.25, 1) 180ms;
 }
 
-.mini-tv {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  max-width: 308px;
-  contain: layout style;
-}
-
-.mini-tv-antennas {
-  position: absolute;
-  top: -8px;
-  left: 26px;
-  width: 24px;
-  height: 10px;
-  pointer-events: none;
-}
-
-.mini-tv-antennas::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  width: 12px;
-  height: 6px;
-  border-radius: 8px 8px 0 0;
-  background: #222227;
-  transform: translateX(-50%);
-}
-
-.mini-tv-ant {
-  position: absolute;
-  bottom: 4px;
-  width: 1.5px;
-  height: 11px;
-  border-radius: 999px;
-  background: linear-gradient(to top, #3f3f46, #71717a);
-  transform-origin: bottom center;
-}
-
-.mini-tv-ant::after {
-  content: '';
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: #a1a1aa;
-  transform: translateX(-50%);
-}
-
-.mini-tv-ant-l {
-  left: 9px;
-  transform: rotate(-36deg);
-}
-
-.mini-tv-ant-r {
-  right: 9px;
-  transform: rotate(36deg);
-}
-
-.mini-tv-body {
-  position: relative;
-  z-index: 1;
-  height: 48px;
-  display: flex;
-  align-items: stretch;
-  gap: 5px;
-  padding: 4px 5px 4px 4px;
-  border-radius: 11px;
-  background: linear-gradient(180deg, #202026 0%, #151519 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 2px 10px rgba(0, 0, 0, 0.45);
-}
-
-.mini-tv-screen {
-  position: relative;
+.card-activity-main {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 10px 0 6px;
-  border-radius: 7px;
-  background: #070709;
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
-  overflow: hidden;
-}
-
-.mini-tv-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      to bottom,
-      transparent 0 2px,
-      rgba(255, 255, 255, 0.025) 2px 3px
-    ),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, transparent 45%);
-  pointer-events: none;
-}
-
-.card.is-expanded .mini-tv-screen.is-idle::before {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  background:
-    repeating-radial-gradient(circle at 30% 40%, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
-    repeating-radial-gradient(circle at 70% 65%, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
-  opacity: 0.7;
-  animation: mini-tv-static 0.6s steps(2) infinite;
-  pointer-events: none;
-}
-
-@keyframes mini-tv-static {
-  0% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(-1px, 1px);
-  }
-  100% {
-    transform: translate(1px, -1px);
-  }
-}
-
-.mini-tv-controls {
-  width: 24px;
-  flex: 0 0 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3.5px;
-  border-radius: 6px;
-  background: #101014;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
-}
-
-.mini-tv-dial {
-  position: relative;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #48484f, #232328 75%);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
-}
-
-.mini-tv-dial::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 1.5px;
-  width: 1px;
-  height: 3.5px;
-  border-radius: 1px;
-  background: #a1a1aa;
-  transform: translateX(-50%) rotate(32deg);
-  transform-origin: center 3px;
-}
-
-.mini-tv-dial-b::after {
-  transform: translateX(-50%) rotate(-40deg);
-}
-
-.mini-tv-grille {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 12px;
-  margin-top: 1px;
-}
-
-.mini-tv-grille i {
-  display: block;
-  width: 100%;
-  height: 1.5px;
-  border-radius: 999px;
-  background: #040406;
-}
-
-.mini-tv-led {
-  width: 3.5px;
-  height: 3.5px;
-  border-radius: 50%;
-  margin-top: 1px;
-  opacity: 0.9;
-}
-
-.mini-tv-feet {
-  display: flex;
-  justify-content: space-between;
-  padding: 0 16px;
-  margin-top: -1px;
-  pointer-events: none;
-}
-
-.mini-tv-feet i {
-  display: block;
-  width: 12px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: #1a1a1f;
+  gap: 12px;
 }
 
 .card-activity-icon {
-  position: relative;
-  z-index: 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   object-fit: cover;
   flex-shrink: 0;
   background: #000000;
 }
 
 .card-activity-fallback {
-  position: relative;
-  z-index: 1;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(255, 255, 255, 0.05);
   color: #a4a4a6;
 }
 
 .card-activity-fallback svg {
-  width: 15px;
-  height: 15px;
+  width: 18px;
+  height: 18px;
 }
 
 .card-activity-fallback svg[stroke='currentColor'] {
@@ -1399,27 +1196,15 @@ body {
     gap: 10px;
   }
 
-  .mini-tv-body {
-    height: 44px;
-    padding: 3px 4px 3px 3px;
-    gap: 4px;
+  .card-activity-main {
+    gap: 10px;
   }
 
-  .mini-tv-controls {
-    width: 20px;
-    flex: 0 0 20px;
-    gap: 3px;
-  }
-
-  .mini-tv-dial {
-    width: 8px;
-    height: 8px;
-  }
-
-  .mini-tv-dial::after {
-    top: 1px;
-    height: 3px;
-    transform-origin: center 2.5px;
+  .card-activity-icon,
+  .card-activity-fallback {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
   }
 
   .avatar {
@@ -1456,10 +1241,6 @@ body {
 
   .card-social:hover .card-social-slot-fill::before,
   .card-social:focus-visible .card-social-slot-fill::before {
-    animation: none;
-  }
-
-  .card.is-expanded .mini-tv-screen.is-idle::before {
     animation: none;
   }
 

@@ -1181,56 +1181,30 @@ export default function App() {
               </nav>
 
               <div className="card-activity">
-                <div className="mini-tv">
-                  <span className="mini-tv-antennas" aria-hidden="true">
-                    <i className="mini-tv-ant mini-tv-ant-l" />
-                    <i className="mini-tv-ant mini-tv-ant-r" />
-                  </span>
-                  <div className="mini-tv-body">
-                    <div
-                      className={`mini-tv-screen${!activity.icon && !activity.isRoblox ? ' is-idle' : ''}`}
-                    >
-                      {activity.icon ? (
-                        <img
-                          className="card-activity-icon"
-                          src={activity.icon}
-                          alt={activity.title ?? 'Activity'}
-                          draggable={false}
-                          decoding="async"
-                        />
-                      ) : activity.isRoblox ? (
-                        <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
-                          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
-                          </svg>
-                        </span>
-                      ) : (
-                        <span className="card-activity-fallback" aria-hidden="true">
-                          <GamepadIcon />
-                        </span>
-                      )}
-                      <div className="card-activity-info">
-                        {activity.title && <span className="card-activity-title">{activity.title}</span>}
-                        {activitySub && <span className="card-activity-sub">{activitySub}</span>}
-                      </div>
-                    </div>
-                    <div className="mini-tv-controls" aria-hidden="true">
-                      <span className="mini-tv-dial" />
-                      <span className="mini-tv-dial mini-tv-dial-b" />
-                      <span className="mini-tv-grille">
-                        <i />
-                        <i />
-                      </span>
-                      <span
-                        className="mini-tv-led"
-                        style={{ background: STATUS_COLORS[status] ?? STATUS_COLORS.offline }}
-                      />
-                    </div>
+                <div className="card-activity-main">
+                  {activity.icon ? (
+                    <img
+                      className="card-activity-icon"
+                      src={activity.icon}
+                      alt={activity.title ?? 'Activity'}
+                      draggable={false}
+                      decoding="async"
+                    />
+                  ) : activity.isRoblox ? (
+                    <span className="card-activity-fallback card-activity-roblox" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
+                      </svg>
+                    </span>
+                  ) : (
+                    <span className="card-activity-fallback" aria-hidden="true">
+                      <GamepadIcon />
+                    </span>
+                  )}
+                  <div className="card-activity-info">
+                    {activity.title && <span className="card-activity-title">{activity.title}</span>}
+                    {activitySub && <span className="card-activity-sub">{activitySub}</span>}
                   </div>
-                  <span className="mini-tv-feet" aria-hidden="true">
-                    <i />
-                    <i />
-                  </span>
                 </div>
 
                 <div className="avatar-wrap">
