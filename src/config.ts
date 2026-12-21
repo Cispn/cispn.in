@@ -178,6 +178,12 @@ const PROFILES: Record<string, ProfileConfig> = {
         bg: 'linear-gradient(135deg, #25f4ee 0%, #fe2c55 100%)',
       },
       {
+        name: 'Instagram',
+        url: 'https://instagram.com/_joshkent1',
+        icon: 'instagram',
+        bg: 'linear-gradient(72.44deg, #ff7a00 11.92%, #ff0169 51.56%, #d300c5 85.69%)',
+      },
+      {
         name: 'Roblox',
         url: 'https://www.roblox.com/users/2656023961/profile',
         icon: 'roblox',
