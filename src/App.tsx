@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { BACKGROUNDS, DEFAULT_BG_INDEX, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
 
@@ -1139,20 +1138,16 @@ export default function App() {
                   <a
                     key={social.name}
                     className="card-social"
+                    data-social={social.icon}
                     href={social.url}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={social.name}
-                    style={{ '--tile-bg': social.bg } as CSSProperties}
                   >
-                    <span className="card-social-window" aria-hidden="true">
-                      <span className="card-social-slot card-social-slot-base">
-                        <SocialIcon kind={social.icon} />
-                      </span>
-                      <span className="card-social-slot card-social-slot-fill">
-                        <SocialIcon kind={social.icon} />
-                      </span>
+                    <span className="card-social-tooltip" aria-hidden="true">
+                      {social.name}
                     </span>
+                    <SocialIcon kind={social.icon} />
                   </a>
                 ))}
               </nav>
