@@ -18,6 +18,8 @@ interface LanyardState {
   status: string;
   avatar: string | null;
   username: string | null;
+  device: string | null;
+  onlineSince: number | null;
   activity: ActivityInfo | null;
 }
 
@@ -26,6 +28,13 @@ const STATUS_COLORS: Record<string, string> = {
   idle: '#f0b232',
   dnd: '#f23f43',
   offline: '#80848e',
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  online: 'Online',
+  idle: 'Idle',
+  dnd: 'Do Not Disturb',
+  offline: 'Offline',
 };
 
 function resolveAssetUrl(appId: string | undefined, asset: string | undefined): string | null {
@@ -115,7 +124,9 @@ function isSameLanyard(prev: LanyardState | null, next: LanyardState): boolean {
   if (
     prev.status !== next.status ||
     prev.avatar !== next.avatar ||
-    prev.username !== next.username
+    prev.username !== next.username ||
+    prev.device !== next.device ||
+    prev.onlineSince !== next.onlineSince
   ) {
     return false;
   }
@@ -147,6 +158,12 @@ function useLanyard(discordId: string) {
     const applyPayload = async (data: {
       discord_user?: { avatar?: string | null; username?: string | null };
       discord_status?: string;
+      kv?: Record<string, string>;
+      active_on_discord_desktop?: boolean;
+      active_on_discord_mobile?: boolean;
+      active_on_discord_web?: boolean;
+      active_on_discord_vr?: boolean;
+      active_on_discord_embedded?: boolean;
       listening_to_spotify?: boolean;
       spotify?: { song?: string; artist?: string; album_art_url?: string } | null;
       activities?: Array<{
@@ -165,12 +182,27 @@ function useLanyard(discordId: string) {
         window.clearTimeout(fallbackTimer);
         fallbackTimer = null;
       }
+      const devices: string[] = [];
+      if (data.active_on_discord_desktop) devices.push('Desktop');
+      if (data.active_on_discord_mobile) devices.push('Mobile');
+      if (data.active_on_discord_web) devices.push('Web');
+      if (data.active_on_discord_vr) devices.push('VR');
+      if (data.active_on_discord_embedded) devices.push('Embedded');
+      const rawSince = Number(data.kv?.online_since);
+      const onlineSince =
+        Number.isFinite(rawSince) && rawSince > 0
+          ? rawSince < 1e12
+            ? rawSince * 1000
+            : rawSince
+          : null;
       const activity = await resolveActivity(data);
       if (!cancelled) {
         const next: LanyardState = {
           status: data.discord_status ?? 'offline',
           avatar: data.discord_user.avatar ?? null,
           username: data.discord_user.username ?? null,
+          device: devices.length > 0 ? devices.join(', ') : null,
+          onlineSince,
           activity,
         };
         setState((prev) => (isSameLanyard(prev, next) ? prev : next));
@@ -650,11 +682,16 @@ export default function App() {
   };
 
   const status = lanyard?.status ?? 'offline';
+  const statusLabel = STATUS_LABELS[status] ?? 'Offline';
+  const fallbackSubtitle =
+    status !== 'offline' && lanyard?.device
+      ? `${statusLabel} · ${lanyard.device}`
+      : statusLabel;
   const activity: ActivityInfo = lanyard?.activity ?? {
-    title: null,
-    subtitle: status === 'offline' ? 'Not active' : status,
+    title: 'Discord',
+    subtitle: fallbackSubtitle,
     icon: null,
-    startedAt: null,
+    startedAt: status !== 'offline' ? (lanyard?.onlineSince ?? null) : null,
   };
 
   useEffect(() => {
