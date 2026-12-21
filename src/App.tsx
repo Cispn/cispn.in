@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BACKGROUNDS, DEFAULT_BG_INDEX, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
+import { LeverSwitch } from './LeverSwitch';
 
 const appIconCache = new Map<string, string | null>();
 
@@ -328,14 +329,6 @@ function UserIcon() {
     >
       <circle cx="12" cy="8.2" r="3.4" />
       <path d="M5.6 19.4a6.4 6.4 0 0 1 12.8 0" />
-    </svg>
-  );
-}
-
-function SceneIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M1.03 4.2A4.2 4.2 0 0 1 7.32.56l13.5 7.81a4.2 4.2 0 0 1 0 7.26l-13.5 7.81a4.2 4.2 0 0 1-6.29-3.64V4.2Z" />
     </svg>
   );
 }
@@ -1025,15 +1018,6 @@ export default function App() {
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
-      <svg className="svg-defs" width="0" height="0" aria-hidden="true">
-        <defs>
-          <linearGradient id="icon-silver" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#b8b8bc" />
-            <stop offset="100%" stopColor="#6e6e73" />
-          </linearGradient>
-        </defs>
-      </svg>
-
       <div className="bg">
         {bgLayers.map((layer, pos) => {
           const bg = BACKGROUNDS[layer.index];
@@ -1121,21 +1105,11 @@ export default function App() {
               style={banner ? { backgroundImage: `url(${banner})` } : undefined}
               aria-hidden="true"
             />
-            <button
-              type="button"
-              className="card-bg-toggle"
-              aria-label={`Change background to ${nextBg.name}`}
-              data-name={nextBg.name}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                cycleBackground();
-              }}
-            >
-              <span className="card-bg-icon" aria-hidden="true">
-                <SceneIcon />
-              </span>
-            </button>
+            <LeverSwitch
+              checked={bgIndex % 2 === 1}
+              label={`Change background to ${nextBg.name}`}
+              onToggle={cycleBackground}
+            />
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
                 {SOCIALS.map((social) => (
