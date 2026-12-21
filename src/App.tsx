@@ -1112,6 +1112,8 @@ export default function App() {
             />
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
+                <span className="card-socials-gloss" aria-hidden="true" />
+                <span className="card-socials-rim" aria-hidden="true" />
                 {SOCIALS.map((social) => (
                   <a
                     key={social.name}
