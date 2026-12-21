@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BACKGROUNDS, DEFAULT_BG_INDEX, PROFILE, SOCIALS, TRACKS } from './config';
 import type { SocialKind } from './config';
-import { LeverSwitch } from './LeverSwitch';
+import { SketchButton } from './SketchButton';
 
 const appIconCache = new Map<string, string | null>();
 
@@ -1105,10 +1105,10 @@ export default function App() {
               style={banner ? { backgroundImage: `url(${banner})` } : undefined}
               aria-hidden="true"
             />
-            <LeverSwitch
-              checked={bgIndex % 2 === 1}
-              label={`Change background to ${nextBg.name}`}
-              onToggle={cycleBackground}
+            <SketchButton
+              label={nextBg.name}
+              ariaLabel={`Change background to ${nextBg.name}`}
+              onClick={cycleBackground}
             />
             <div className="card-body">
               <nav className="card-socials" aria-label="Socials">
