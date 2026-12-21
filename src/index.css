@@ -559,8 +559,9 @@ body {
   touch-action: manipulation;
   outline: none;
   transition:
-    color 0.3s ease-in-out,
-    background-color 0.3s ease-in-out;
+    color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
 }
 
 .card-social svg {
@@ -569,10 +570,18 @@ body {
   shape-rendering: geometricPrecision;
 }
 
+.card-socials:hover .card-social:not(:hover) {
+  opacity: 0.45;
+}
+
 .card-social:hover,
 .card-social:focus-visible {
-  background: rgba(255, 255, 255, 0.12);
+  transform: translateY(-1.5px) scale(1.14);
   outline: none;
+}
+
+.card-social:active {
+  transform: scale(0.94);
 }
 
 .card-social[data-social='discord']:hover,
