@@ -1133,29 +1133,30 @@ export default function App() {
                 <SceneIcon />
               </span>
             </button>
-            <nav className="card-socials" aria-label="Socials">
-              {SOCIALS.map((social) => (
-                <a
-                  key={social.name}
-                  className="card-social"
-                  href={social.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={social.name}
-                  style={{ '--tile-bg': social.bg } as CSSProperties}
-                >
-                  <span className="card-social-window" aria-hidden="true">
-                    <span className="card-social-slot card-social-slot-base">
-                      <SocialIcon kind={social.icon} />
-                    </span>
-                    <span className="card-social-slot card-social-slot-fill">
-                      <SocialIcon kind={social.icon} />
-                    </span>
-                  </span>
-                </a>
-              ))}
-            </nav>
             <div className="card-body">
+              <nav className="card-socials" aria-label="Socials">
+                {SOCIALS.map((social) => (
+                  <a
+                    key={social.name}
+                    className="card-social"
+                    href={social.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={social.name}
+                    style={{ '--tile-bg': social.bg } as CSSProperties}
+                  >
+                    <span className="card-social-window" aria-hidden="true">
+                      <span className="card-social-slot card-social-slot-base">
+                        <SocialIcon kind={social.icon} />
+                      </span>
+                      <span className="card-social-slot card-social-slot-fill">
+                        <SocialIcon kind={social.icon} />
+                      </span>
+                    </span>
+                  </a>
+                ))}
+              </nav>
+
               <div className="card-activity">
                 <div className="card-activity-main">
                   {activity.icon ? (
