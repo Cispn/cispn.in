@@ -281,28 +281,6 @@ function useDiscordBanner(discordId: string) {
   return banner;
 }
 
-function GamepadIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.75}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <line x1="6" x2="10" y1="11" y2="11" />
-      <line x1="8" x2="8" y1="9" y2="13" />
-      <line x1="15" x2="15.01" y1="12" y2="12" />
-      <line x1="18" x2="18.01" y1="10" y2="10" />
-      <path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z" />
-    </svg>
-  );
-}
-
 function UserIcon() {
   return (
     <svg
@@ -1016,17 +994,6 @@ export default function App() {
             <stop offset="0%" stopColor="#b8b8bc" />
             <stop offset="100%" stopColor="#6e6e73" />
           </linearGradient>
-          <linearGradient
-            id="icon-silver-24"
-            gradientUnits="userSpaceOnUse"
-            x1="0"
-            y1="3"
-            x2="0"
-            y2="21"
-          >
-            <stop offset="0%" stopColor="#b8b8bc" />
-            <stop offset="100%" stopColor="#6e6e73" />
-          </linearGradient>
         </defs>
       </svg>
 
@@ -1144,9 +1111,6 @@ export default function App() {
                     rel="noreferrer"
                     aria-label={social.name}
                   >
-                    <span className="card-social-tooltip" aria-hidden="true">
-                      {social.name}
-                    </span>
                     <SocialIcon kind={social.icon} />
                   </a>
                 ))}
@@ -1169,8 +1133,11 @@ export default function App() {
                       </svg>
                     </span>
                   ) : (
-                    <span className="card-activity-fallback" aria-hidden="true">
-                      <GamepadIcon />
+                    <span
+                      className={`card-activity-fallback card-activity-discord${status !== 'offline' ? ' is-online' : ''}`}
+                      aria-hidden="true"
+                    >
+                      <SocialIcon kind="discord" />
                     </span>
                   )}
                   <div className="card-activity-info">
