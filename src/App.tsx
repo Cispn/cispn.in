@@ -355,37 +355,14 @@ function SocialIcon({ kind }: { kind: SocialKind }) {
       );
     case 'spotify':
       return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="10" />
-          <path d="M7.4 14.6c3-1.1 6.1-1.1 9.2 0" />
-          <path d="M6.7 11.4c3.5-1.3 7.1-1.3 10.6 0" />
-          <path d="M7.1 8.2c3-1.1 6.8-1.1 9.8 0" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.59 14.42a.62.62 0 0 1-.86.21c-2.36-1.44-5.33-1.77-8.83-.97a.62.62 0 1 1-.28-1.22c3.83-.87 7.11-.5 9.76 1.12a.62.62 0 0 1 .21.86zm1.22-2.72a.78.78 0 0 1-1.07.26c-2.7-1.66-6.82-2.14-10.02-1.17a.78.78 0 1 1-.45-1.49c3.65-1.11 8.19-.57 11.28 1.33.37.22.48.7.26 1.07zm.1-2.83C14.67 8.95 9.33 8.77 6.24 9.71a.93.93 0 1 1-.54-1.79c3.55-1.08 9.45-.87 13.18 1.34a.93.93 0 0 1-.97 1.61z" />
         </svg>
       );
     case 'youtube':
       return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17" />
-          <path d="m10 15 5-3-5-3z" />
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z" />
         </svg>
       );
     case 'tiktok':
@@ -396,7 +373,7 @@ function SocialIcon({ kind }: { kind: SocialKind }) {
       );
     case 'roblox':
       return (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d="M5.164 0L0 18.627 18.836 24 24 5.373 5.164 0zm8.613 13.704l-3.481-.995.995-3.482 3.482.996-.996 3.481z" />
         </svg>
       );
@@ -1156,30 +1133,29 @@ export default function App() {
                 <SceneIcon />
               </span>
             </button>
-            <div className="card-body">
-              <nav className="card-socials" aria-label="Socials">
-                {SOCIALS.map((social) => (
-                  <a
-                    key={social.name}
-                    className="card-social"
-                    href={social.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={social.name}
-                    style={{ '--tile-bg': social.bg } as CSSProperties}
-                  >
-                    <span className="card-social-window" aria-hidden="true">
-                      <span className="card-social-slot card-social-slot-base">
-                        <SocialIcon kind={social.icon} />
-                      </span>
-                      <span className="card-social-slot card-social-slot-fill">
-                        <SocialIcon kind={social.icon} />
-                      </span>
+            <nav className="card-socials" aria-label="Socials">
+              {SOCIALS.map((social) => (
+                <a
+                  key={social.name}
+                  className="card-social"
+                  href={social.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={social.name}
+                  style={{ '--tile-bg': social.bg } as CSSProperties}
+                >
+                  <span className="card-social-window" aria-hidden="true">
+                    <span className="card-social-slot card-social-slot-base">
+                      <SocialIcon kind={social.icon} />
                     </span>
-                  </a>
-                ))}
-              </nav>
-
+                    <span className="card-social-slot card-social-slot-fill">
+                      <SocialIcon kind={social.icon} />
+                    </span>
+                  </span>
+                </a>
+              ))}
+            </nav>
+            <div className="card-body">
               <div className="card-activity">
                 <div className="card-activity-main">
                   {activity.icon ? (
