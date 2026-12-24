@@ -629,7 +629,6 @@ export default function Studio() {
                   <div className="speed-hero">
                     <Field
                       compact
-                      suffix="×"
                       value={speedDraft ?? current.speed}
                       change={(v) => {
                         setSpeedDraft(null);
@@ -677,7 +676,6 @@ export default function Studio() {
                         }}
                       >
                         {v}
-                        <span className="unit">×</span>
                       </button>
                     ))}
                   </div>

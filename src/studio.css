@@ -431,17 +431,18 @@
   height: 14.5px;
 }
 .glass-slider.speed-slider {
-  --kw: 6px;
-  --kh: 22px;
-  --th: 36px;
-  --inset: 12px;
+  --kw: 18px;
+  --kh: 18px;
+  --th: 28px;
+  --inset: 11px;
   flex: none;
-  width: 100%;
-  height: 36px;
+  width: 78%;
+  align-self: flex-start;
+  height: 28px;
 }
 .glass-slider.speed-slider.dragging {
-  --kw: 8px;
-  --kh: 24px;
+  --kw: 22px;
+  --kh: 22px;
 }
 .rates-grid {
   display: grid;
@@ -1145,10 +1146,10 @@
   background: transparent;
   border: none;
 }
-/* Modern thick capsule slider with crisp vertical pill handle & step dots */
+/* Modern thick water capsule slider with glossy droplet pointer */
 .glass-slider {
   --r: 0;
-  --kw: 5px;
+  --kw: 14px;
   --kh: 14px;
   --th: 22px;
   --inset: 9px;
@@ -1169,7 +1170,7 @@
   width: 100%;
   height: var(--th);
   border-radius: 999px;
-  background: #2b2d32;
+  background: #23252b;
   overflow: hidden;
   pointer-events: none;
 }
@@ -1179,13 +1180,14 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.2);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .glass-fill {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   background: linear-gradient(
     90deg,
     #d4f4ff 0%,
@@ -1199,21 +1201,75 @@
   transition: clip-path 0.14s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: clip-path;
 }
+.glass-fill::before {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background:
+    radial-gradient(ellipse 32% 70% at 25% 65%, rgba(255, 255, 255, 0.42), transparent 65%),
+    radial-gradient(ellipse 26% 60% at 58% 35%, rgba(255, 255, 255, 0.32), transparent 65%),
+    radial-gradient(ellipse 30% 65% at 86% 60%, rgba(255, 255, 255, 0.36), transparent 65%);
+  animation: water-flow 4.2s linear infinite;
+  pointer-events: none;
+}
+.glass-fill::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 44%;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  animation: water-shimmer 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes water-flow {
+  0% {
+    transform: translateX(-18%) skewX(-12deg);
+  }
+  50% {
+    transform: translateX(18%) skewX(10deg);
+  }
+  100% {
+    transform: translateX(-18%) skewX(-12deg);
+  }
+}
+@keyframes water-shimmer {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(1px);
+  }
+}
 .glass-knob {
   position: absolute;
   top: 50%;
   left: var(--pos);
   width: var(--kw);
   height: var(--kh);
-  border-radius: 999px;
-  background: #ffffff;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 30%, #ffffff 0%, #eef5ff 48%, rgba(215, 232, 255, 0.88) 100%);
   border: none;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.18),
+    0 2px 8px rgba(0, 0, 0, 0.5);
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition:
     width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.16s ease,
     box-shadow 0.16s ease-out,
     left 0.14s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: left;
@@ -1223,18 +1279,34 @@
   transition:
     width 0.14s cubic-bezier(0.16, 1, 0.3, 1),
     height 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.14s ease,
     box-shadow 0.14s ease-out;
 }
 .glass-slider:hover .glass-knob {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 1),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.16),
+    0 3px 11px rgba(0, 217, 255, 0.32),
+    0 2px 8px rgba(0, 0, 0, 0.55);
 }
 .glass-slider.dragging {
-  --kw: 7px;
-  --kh: 16px;
+  --kw: 18px;
+  --kh: 18px;
   cursor: grabbing;
 }
 .glass-slider.dragging .glass-knob {
-  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.6);
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(255, 255, 255, 0.24) 60%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.78),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.2),
+    0 3px 12px rgba(0, 0, 0, 0.45);
 }
 .glass-slider:focus-visible {
   outline: none;
