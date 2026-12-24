@@ -69,22 +69,52 @@ function Field({
   compact?: boolean;
 }) {
   const [draft, set] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cancelledRef = useRef(false);
+  const commit = () => {
+    if (!cancelledRef.current && draft !== null) {
+      const cleaned = draft.trim().replace(/[x×]$/i, '');
+      if (cleaned !== '' && Number.isFinite(+cleaned)) change(+cleaned);
+    }
+    cancelledRef.current = false;
+    set(null);
+  };
   return (
-    <label className={compact ? 'field-chip' : undefined}>
+    <label
+      className={compact ? 'field-chip' : undefined}
+      onMouseDown={(e) => {
+        if (e.target !== inputRef.current) {
+          e.preventDefault();
+          inputRef.current?.focus();
+          inputRef.current?.select();
+        }
+      }}
+    >
       <input
-        type="number"
-        step="any"
+        ref={inputRef}
+        type="text"
+        inputMode="decimal"
         aria-label="Speed"
         value={draft ?? value}
+        onFocus={(e) => {
+          cancelledRef.current = false;
+          set(String(value));
+          const el = e.currentTarget;
+          requestAnimationFrame(() => el.select());
+        }}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur();
-          if (e.key === 'Escape') set(null);
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancelledRef.current = true;
+            set(null);
+            e.currentTarget.blur();
+          }
         }}
-        onBlur={() => {
-          if (draft && Number.isFinite(+draft)) change(+draft);
-          set(null);
-        }}
+        onBlur={commit}
       />
       {suffix && <em>{suffix}</em>}
     </label>
