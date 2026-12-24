@@ -46,6 +46,16 @@ import {
 } from './sequence';
 import Viewport from './Viewport';
 import Timeline from './Timeline';
+import KeybindDialog from './KeybindDialog';
+import {
+  eventToCombo,
+  findAction,
+  formatCombo,
+  loadKeybinds,
+  saveKeybinds,
+  type ActionId,
+  type KeybindMap,
+} from './keybinds';
 import './studio.css';
 
 type State = { parts: Segment[]; selected: number[]; time: number };
@@ -100,6 +110,13 @@ export default function Studio() {
   const [message, tell] = useState('');
   const [rig, setRig] = useState('Auto'),
     [fps, setFps] = useState(30);
+  const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
+  function updateBindings(next: KeybindMap) {
+    setBindings(next);
+    return saveKeybinds(next);
+  }
+  const hint = (id: ActionId, label: string) =>
+    bindings[id][0] ? `${label} · ${formatCombo(bindings[id][0])}` : label;
   const file = useRef<HTMLInputElement>(null),
     modal = useRef<HTMLDialogElement>(null),
     help = useRef<HTMLDialogElement>(null),
@@ -356,60 +373,59 @@ export default function Studio() {
         /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
       )
         return;
-      const actions: Record<string, () => void> = {
-        ' ': toggle,
-        j: () => shuttle(-1),
-        k: () => play(false),
-        l: () => shuttle(1),
-        home: () => seek(0),
-        end: () => seek(end),
-        arrowleft: () => step(-1),
-        arrowright: () => step(1),
-        'shift+arrowleft': () => step(-5),
-        'shift+arrowright': () => step(5),
-        'alt+j': () => jump(-1),
-        'alt+l': () => jump(1),
-        'alt+arrowleft': () => move(index, index - 1),
-        'alt+arrowright': () => move(index, index + 1),
-        'ctrl+b': () => split(),
-        'ctrl+shift+b': () => split(),
-        b: () => setBlade(true),
-        a: () => setBlade(false),
-        escape: () => setBlade(false),
-        q: () => trim(true),
-        w: () => trim(false),
-        delete: remove,
-        backspace: remove,
-        'ctrl+z': () => undo(),
-        'ctrl+shift+z': () => undo(false),
-        'ctrl+y': () => undo(false),
-        'ctrl+x': () => copy(true),
-        'ctrl+c': () => copy(),
-        'ctrl+d': duplicate,
-        'ctrl+a': () => select(rows.map((r) => r.i)),
-        'ctrl+i': () => file.current?.click(),
-        'ctrl+s': () => output('lua'),
-        'ctrl+e': () => output('lua'),
-        'ctrl+=': () => scale(Math.min(128, zoom * 2)),
-        'ctrl+-': () => scale(Math.max(1, zoom / 2)),
-        'shift+z': () => scale(1),
-        'shift+?': () => dialog(help.current),
-      };
-      const k = e.key.toLowerCase(),
-        plus = k === '+';
-      const combo =
-        (e.ctrlKey || e.metaKey ? 'ctrl+' : '') +
-        (e.altKey ? 'alt+' : '') +
-        (e.shiftKey && !plus ? 'shift+' : '') +
-        (plus ? '=' : k);
-      if (combo === 'ctrl+v' && buffer.current.length) {
-        e.preventDefault();
-        insert(buffer.current, after, false, true);
+      const combo = eventToCombo(e);
+      if (!combo) return;
+      const def = findAction(bindings, combo);
+      if (!def) {
+        if (combo === 'escape' && blade) {
+          e.preventDefault();
+          setBlade(false);
+        }
         return;
       }
-      if (!Object.hasOwn(actions, combo)) return;
+      if (def.id === 'paste') {
+        if (buffer.current.length) {
+          e.preventDefault();
+          insert(buffer.current, after, false, true);
+        }
+        return;
+      }
+      const handlers: Record<Exclude<ActionId, 'paste'>, () => void> = {
+        playPause: toggle,
+        shuttleBack: () => shuttle(-1),
+        shuttlePause: () => play(false),
+        shuttleForward: () => shuttle(1),
+        goStart: () => seek(0),
+        goEnd: () => seek(end),
+        stepBack: () => step(-1),
+        stepForward: () => step(1),
+        stepBack5: () => step(-5),
+        stepForward5: () => step(5),
+        prevCut: () => jump(-1),
+        nextCut: () => jump(1),
+        moveLeft: () => move(index, index - 1),
+        moveRight: () => move(index, index + 1),
+        split: () => split(),
+        bladeMode: () => setBlade(true),
+        selectMode: () => setBlade(false),
+        trimLeft: () => trim(true),
+        trimRight: () => trim(false),
+        delete: remove,
+        undo: () => undo(),
+        redo: () => undo(false),
+        cut: () => copy(true),
+        copy: () => copy(),
+        duplicate,
+        selectAll: () => select(rows.map((r) => r.i)),
+        import: () => file.current?.click(),
+        export: () => output('lua'),
+        zoomIn: () => scale(Math.min(128, zoom * 2)),
+        zoomOut: () => scale(Math.max(1, zoom / 2)),
+        zoomFit: () => scale(1),
+        shortcuts: () => dialog(help.current),
+      };
       e.preventDefault();
-      if (!e.repeat || k.startsWith('arrow')) actions[combo]();
+      if (!e.repeat || def.repeatable) handlers[def.id]();
     }
     function paste(e: ClipboardEvent) {
       if (
@@ -449,17 +465,24 @@ export default function Studio() {
     >
       <header>
         <div className="grow" />
-        <button title="Undo · Ctrl+Z" disabled={!past.current.length} onClick={() => undo()}>
+        <button
+          title={hint('undo', 'Undo')}
+          disabled={!past.current.length}
+          onClick={() => undo()}
+        >
           <Undo2 />
         </button>
         <button
-          title="Redo · Ctrl+Shift+Z"
+          title={hint('redo', 'Redo')}
           disabled={!future.current.length}
           onClick={() => undo(false)}
         >
           <Redo2 />
         </button>
-        <button title="Keyboard shortcuts · ?" onClick={() => dialog(help.current)}>
+        <button
+          title={hint('shortcuts', 'Keyboard shortcuts')}
+          onClick={() => dialog(help.current)}
+        >
           <Keyboard />
         </button>
         <input
@@ -518,24 +541,24 @@ export default function Studio() {
             <span>
               {stamp(time)} <small>/ {stamp(end)}</small>
             </span>
-            <button title="Previous cut" onClick={() => jump(-1)}>
+            <button title={hint('prevCut', 'Previous cut')} onClick={() => jump(-1)}>
               <SkipBack />
             </button>
-            <button title="Previous frame" onClick={() => step(-1)}>
+            <button title={hint('stepBack', 'Previous frame')} onClick={() => step(-1)}>
               <ChevronLeft />
             </button>
             <button
-              title="Play / pause · Space"
+              title={hint('playPause', 'Play / pause')}
               className="primary"
               disabled={!end}
               onClick={toggle}
             >
               {playing ? <Pause /> : <Play />}
             </button>
-            <button title="Next frame" onClick={() => step(1)}>
+            <button title={hint('stepForward', 'Next frame')} onClick={() => step(1)}>
               <ChevronRight />
             </button>
-            <button title="Next cut" onClick={() => jump(1)}>
+            <button title={hint('nextCut', 'Next cut')} onClick={() => jump(1)}>
               <SkipForward />
             </button>
             <button title="Loop" className={loop ? 'on' : ''} onClick={() => repeat(!loop)}>
@@ -704,43 +727,55 @@ export default function Studio() {
             Add clip
           </button>
           <span aria-hidden="true" className="divider" />
-          <button title="Select · A" className={!blade ? 'on' : ''} onClick={() => setBlade(false)}>
+          <button
+            title={hint('selectMode', 'Select')}
+            className={!blade ? 'on' : ''}
+            onClick={() => setBlade(false)}
+          >
             <MousePointer2 />
           </button>
           <button
-            title="Split mode · B"
+            title={hint('bladeMode', 'Split mode')}
             className={blade ? 'on' : ''}
             onClick={() => setBlade(true)}
           >
             <Scissors />
           </button>
           <span aria-hidden="true" className="divider" />
-          <button title="Split · Ctrl+B" disabled={!canSplit} onClick={() => split()}>
+          <button title={hint('split', 'Split')} disabled={!canSplit} onClick={() => split()}>
             <SplitSquareHorizontal /> Split
           </button>
-          <button title="Trim left · Q" disabled={!canSplit} onClick={() => trim(true)}>
+          <button
+            title={hint('trimLeft', 'Trim left')}
+            disabled={!canSplit}
+            onClick={() => trim(true)}
+          >
             <PanelLeftClose />
           </button>
-          <button title="Trim right · W" disabled={!canSplit} onClick={() => trim(false)}>
+          <button
+            title={hint('trimRight', 'Trim right')}
+            disabled={!canSplit}
+            onClick={() => trim(false)}
+          >
             <PanelRightClose />
           </button>
           <span aria-hidden="true" className="divider" />
-          <button title="Duplicate · Ctrl+D" disabled={!current} onClick={duplicate}>
+          <button title={hint('duplicate', 'Duplicate')} disabled={!current} onClick={duplicate}>
             <Copy />
           </button>
-          <button title="Delete · Del" disabled={!current} onClick={remove}>
+          <button title={hint('delete', 'Delete')} disabled={!current} onClick={remove}>
             <Trash2 />
           </button>
           <span aria-hidden="true" className="divider" />
           <button
-            title="Move earlier"
+            title={hint('moveLeft', 'Move earlier')}
             disabled={!single || index === 0}
             onClick={() => move(index, index - 1)}
           >
             <ArrowLeft />
           </button>
           <button
-            title="Move later"
+            title={hint('moveRight', 'Move later')}
             disabled={!single || index === parts.length - 1}
             onClick={() => move(index, index + 1)}
           >
@@ -761,7 +796,7 @@ export default function Studio() {
               </option>
             ))}
           </select>
-          <button title="Zoom out" onClick={() => scale(Math.max(1, zoom / 2))}>
+          <button title={hint('zoomOut', 'Zoom out')} onClick={() => scale(Math.max(1, zoom / 2))}>
             <Minus />
           </button>
           <input
@@ -773,10 +808,12 @@ export default function Studio() {
             value={Math.log2(zoom)}
             onChange={(e) => scale(2 ** +e.target.value)}
           />
-          <button title="Zoom in" onClick={() => scale(Math.min(128, zoom * 2))}>
+          <button title={hint('zoomIn', 'Zoom in')} onClick={() => scale(Math.min(128, zoom * 2))}>
             <Plus />
           </button>
-          <button onClick={() => scale(1)}>Fit</button>
+          <button title={hint('zoomFit', 'Fit timeline')} onClick={() => scale(1)}>
+            Fit
+          </button>
         </div>
         <Timeline
           preview={setEdgePose}
@@ -813,34 +850,7 @@ export default function Studio() {
           <button className="primary">Add clip</button>
         </form>
       </dialog>
-      <dialog ref={help}>
-        <div className="line">
-          <h3>Keyboard shortcuts</h3>
-          <button onClick={() => help.current?.close()}>Close</button>
-        </div>
-        {Object.entries({
-          'Play / pause': 'Space',
-          'Reverse · Pause · Forward': 'J / K / L',
-          'Step 1 or 5 frames': '← → / Shift + ← →',
-          'Start / End': 'Home / End',
-          'Previous / next cut': 'Alt + J / L',
-          Split: 'Ctrl + B',
-          'Split / select mode': 'B / A',
-          'Trim left / right': 'Q / W',
-          'Cut / copy / paste clips': 'Ctrl + X / C / V',
-          'Duplicate / select all': 'Ctrl + D / A',
-          Delete: 'Delete / Backspace',
-          'Move clip': 'Alt + ← →',
-          'Undo / redo': 'Ctrl + Z / Ctrl + Shift + Z',
-          'Zoom / fit': 'Ctrl + Plus or Minus / Shift + Z',
-          'Import / export': 'Ctrl + I / E',
-        }).map(([label, k]) => (
-          <label key={label}>
-            {label}
-            <kbd>{k}</kbd>
-          </label>
-        ))}
-      </dialog>
+      <KeybindDialog dialogRef={help} bindings={bindings} onChange={updateBindings} />
       {message && <output onClick={() => tell('')}>{message}</output>}
     </main>
   );
