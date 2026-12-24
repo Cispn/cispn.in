@@ -134,6 +134,7 @@ export default function Studio() {
   const [library, store] = useState<Clip[]>([sampleClip]);
   const [panel, tab] = useState<'clip' | 'library'>('clip');
   const [playing, play] = useState(false),
+    [playEpoch, bumpPlay] = useState(0),
     [direction, dir] = useState(1),
     [loop, repeat] = useState(true);
   const [blade, setBlade] = useState(false),
@@ -195,22 +196,31 @@ export default function Studio() {
         : [i],
     );
   }
-  function restore(s: State) {
+  function restore(s: State, nextTab?: 'clip' | 'library') {
     play(false);
     setParts(s.parts);
     select(s.selected);
     clock(s.time);
-    tab(s.parts.length ? 'clip' : 'library');
+    tab(nextTab ?? (s.parts.length ? 'clip' : 'library'));
   }
-  function commit(list: Segment[], i: number, t?: number, selection = [i]) {
+  function commit(
+    list: Segment[],
+    i: number,
+    t?: number,
+    selection = [i],
+    nextTab?: 'clip' | 'library',
+  ) {
     const next = layout(list);
     past.current = [...past.current.slice(-59), state];
     future.current = [];
-    restore({
-      parts: list,
-      selected: list.length ? selection : [],
-      time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, totalEnd(list)))),
-    });
+    restore(
+      {
+        parts: list,
+        selected: list.length ? selection : [],
+        time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, totalEnd(list)))),
+      },
+      nextTab,
+    );
   }
   function undo(back = true) {
     const [a, b] = back ? [past.current, future.current] : [future.current, past.current];
@@ -220,14 +230,20 @@ export default function Studio() {
       restore(prev);
     }
   }
-  function insert(items: Segment[], pos = parts.length, replace = false, group = false) {
+  function insert(
+    items: Segment[],
+    pos = parts.length,
+    replace = false,
+    group = false,
+    nextTab?: 'clip' | 'library',
+  ) {
     if (!items.length) return;
     const list = replace ? [] : [...parts];
     const i = Math.min(list.length, pos);
     list.splice(i, 0, ...items);
-    commit(list, i, undefined, group ? items.map((_, n) => i + n) : [i]);
+    commit(list, i, undefined, group ? items.map((_, n) => i + n) : [i], nextTab);
   }
-  function add(clips: Clip[]) {
+  function add(clips: Clip[], opts?: { autoPlay?: boolean; stayInLibrary?: boolean }) {
     if (!clips.length) return;
     scale(1);
     setBlade(false);
@@ -235,9 +251,20 @@ export default function Studio() {
     const baseTrack = parts.length ? (pendingTrack.current ?? trackCount(parts)) : 0;
     pendingTrack.current = null;
     const items = clips.map((c, n) => segment(c, baseTrack + n, 0));
-    insert(items, parts.length, false, items.length > 1);
+    insert(
+      items,
+      parts.length,
+      false,
+      items.length > 1,
+      opts?.stayInLibrary ? 'library' : undefined,
+    );
+    if (opts?.autoPlay) {
+      dir(1);
+      bumpPlay((n) => n + 1);
+      play(true);
+    }
   }
-  async function importFiles(files: File[], toLibraryOnly = false) {
+  async function importFiles(files: File[], mode: 'track' | 'library' | 'drop' = 'track') {
     if (busy || !files.length) return;
     play(false);
     loading(true);
@@ -255,15 +282,19 @@ export default function Studio() {
       }
     }
     if (clips.length) {
-      if (toLibraryOnly && pendingTrack.current === null) {
+      const c = clips[0];
+      const addedText =
+        clips.length === 1
+          ? `Added "${c.name}" · ${rigOf(c)} · ${c.keys.length} ${c.keys.length === 1 ? 'keyframe' : 'keyframes'}`
+          : `Added ${clips.length} clips to Media`;
+      if (mode === 'drop') {
+        pendingTrack.current = null;
+        add(clips, { autoPlay: true, stayInLibrary: true });
+        tell(addedText);
+      } else if (mode === 'library' && pendingTrack.current === null) {
         store((old) => [...old, ...clips]);
         tab('library');
-        const c = clips[0];
-        tell(
-          clips.length === 1
-            ? `Added "${c.name}" · ${rigOf(c)} · ${c.keys.length} ${c.keys.length === 1 ? 'keyframe' : 'keyframes'}`
-            : `Added ${clips.length} clips to Media`,
-        );
+        tell(addedText);
       } else {
         add(clips);
       }
@@ -410,7 +441,7 @@ export default function Studio() {
     }
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [playing, direction, end, loop]);
+  }, [playing, playEpoch, direction, end, loop]);
   useEffect(() => {
     if (!message) return;
     const id = setTimeout(() => tell(''), 4000);
@@ -504,7 +535,12 @@ export default function Studio() {
       const raw = e.clipboardData?.getData('text');
       if (raw)
         try {
-          add([parse(raw, 'Pasted take')]);
+          const clip = parse(raw, 'Pasted take');
+          pendingTrack.current = null;
+          add([clip], { autoPlay: true, stayInLibrary: true });
+          tell(
+            `Added "${clip.name}" · ${rigOf(clip)} · ${clip.keys.length} ${clip.keys.length === 1 ? 'keyframe' : 'keyframes'}`,
+          );
         } catch {
           tell('Paste Lua or JSON animation data.');
         }
@@ -544,7 +580,7 @@ export default function Studio() {
         dragDepth.current = 0;
         setDraggingOver(false);
         pendingTrack.current = null;
-        void importFiles([...e.dataTransfer.files], true);
+        void importFiles([...e.dataTransfer.files], 'drop');
       }}
       onFocusCapture={(e) => {
         if (e.target.tagName === 'INPUT') play(false);
@@ -587,7 +623,10 @@ export default function Studio() {
           hidden
           accept=".lua,.luau,.json,.txt,.dat"
           onChange={(e) => {
-            void importFiles([...e.target.files!], pendingTrack.current === null);
+            void importFiles(
+              [...e.target.files!],
+              pendingTrack.current === null ? 'library' : 'track',
+            );
             e.target.value = '';
           }}
         />

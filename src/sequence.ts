@@ -88,7 +88,7 @@ export function sampleLayers(parts: Segment[], time: number) {
   if (!rows.length) return {};
   const active = rows
     .filter((r) => time >= r.start && time <= r.end)
-    .sort((a, b) => b.track - a.track);
+    .sort((a, b) => a.track - b.track);
   if (!active.length) {
     const fallback = [...rows].sort((a, b) => Math.abs(time - a.end) - Math.abs(time - b.end))[0];
     return sample(fallback.part.source.keys, sourceTime(fallback.part, time - fallback.start));
