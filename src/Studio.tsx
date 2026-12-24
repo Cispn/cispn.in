@@ -95,6 +95,7 @@ function Field({
         ref={inputRef}
         type="text"
         inputMode="decimal"
+        size={Math.max(1, String(draft ?? value).length)}
         aria-label="Speed"
         value={draft ?? value}
         onFocus={(e) => {
@@ -625,25 +626,7 @@ export default function Studio() {
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
-                  <div className="speed-row">
-                    <GlassSlider
-                      className="speed-slider"
-                      label="Clip speed"
-                      min={-2}
-                      max={2}
-                      step={0.05}
-                      dots={[0.25, 0.5, 0.75]}
-                      value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
-                      onChange={(logVal) => {
-                        const raw = 2 ** logVal;
-                        setSpeedDraft(Math.round(raw * 20) / 20);
-                      }}
-                      onCommit={(logVal) => {
-                        const next = Math.round(2 ** logVal * 20) / 20;
-                        setSpeedDraft(null);
-                        if (next !== current.speed) replace(index, { ...current, speed: next });
-                      }}
-                    />
+                  <div className="speed-hero">
                     <Field
                       compact
                       suffix="×"
@@ -665,6 +648,24 @@ export default function Studio() {
                       <RotateCcw />
                     </button>
                   </div>
+                  <GlassSlider
+                    className="speed-slider"
+                    label="Clip speed"
+                    min={-2}
+                    max={2}
+                    step={0.05}
+                    dots={[0.25, 0.5, 0.75]}
+                    value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
+                    onChange={(logVal) => {
+                      const raw = 2 ** logVal;
+                      setSpeedDraft(Math.round(raw * 20) / 20);
+                    }}
+                    onCommit={(logVal) => {
+                      const next = Math.round(2 ** logVal * 20) / 20;
+                      setSpeedDraft(null);
+                      if (next !== current.speed) replace(index, { ...current, speed: next });
+                    }}
+                  />
                   <div className="rates-grid" role="group" aria-label="Speed presets">
                     {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
                       <button
