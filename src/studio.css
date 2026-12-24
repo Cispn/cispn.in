@@ -394,22 +394,25 @@
 .rates-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: #0f0f12;
 }
 .studio .rates-grid button {
   min-height: 36px;
   padding: 6px 8px;
-  border-radius: 999px;
-  background: #0f0f12;
-  color: #9a9aa8;
+  border-radius: 16px;
+  background: transparent;
+  color: #9696a2;
   font-size: 12.5px;
-  font-weight: 540;
+  font-weight: 530;
   font-variant-numeric: tabular-nums;
   transition: background 0.14s, color 0.14s;
 }
 .studio .rates-grid button:enabled:hover {
-  background: #1d1d24;
-  color: #e6e6ee;
+  background: #ffffff08;
+  color: #e4e4ec;
 }
 .studio .rates-grid button.on {
   background: #26262d;
