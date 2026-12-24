@@ -431,8 +431,8 @@
   height: 14.5px;
 }
 .glass-slider.speed-slider {
-  --kw: 14px;
-  --kh: 28px;
+  --kw: 18px;
+  --kh: 33px;
   --th: 28px;
   --inset: 11px;
   flex: none;
@@ -441,8 +441,8 @@
   height: 28px;
 }
 .glass-slider.speed-slider.dragging {
-  --kw: 16px;
-  --kh: 28px;
+  --kw: 20px;
+  --kh: 35px;
 }
 .rates-grid {
   display: grid;
@@ -1146,11 +1146,11 @@
   background: transparent;
   border: none;
 }
-/* Modern thick water capsule slider with smooth flush vertical pill pointer */
+/* Modern thick water capsule slider with smooth vertical pill pointer */
 .glass-slider {
   --r: 0;
-  --kw: 11px;
-  --kh: 22px;
+  --kw: 14px;
+  --kh: 26px;
   --th: 22px;
   --inset: 9px;
   --pos: calc(var(--inset) + (100% - var(--inset) * 2) * var(--r));
@@ -1281,8 +1281,8 @@
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 .glass-slider.dragging {
-  --kw: 13px;
-  --kh: 22px;
+  --kw: 16px;
+  --kh: 28px;
   cursor: grabbing;
 }
 .glass-slider.dragging .glass-knob {
