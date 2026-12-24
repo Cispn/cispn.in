@@ -58,7 +58,6 @@
 .rates,
 .transport,
 .rig,
-.kviews,
 .outputs,
 .piece {
   display: flex;
@@ -204,14 +203,10 @@
   left: 28%;
 }
 .rig,
-.kviews,
 .transport {
   position: absolute;
   top: 14px;
   gap: 3px;
-}
-.kviews {
-  right: 14px;
 }
 .rig {
   left: 14px;
@@ -311,8 +306,7 @@
 .studio nav,
 .rates,
 .kb-tabs,
-.rigModes,
-.kviews {
+.rigModes {
   display: flex;
   align-items: center;
   background: #0f0f12;
@@ -329,8 +323,7 @@
 .studio nav button,
 .rates button,
 .kb-tabs button,
-.rigModes button,
-.kviews button {
+.rigModes button {
   border-radius: 999px;
   border: none;
   background: transparent;
@@ -1077,9 +1070,6 @@
   .transport small {
     font-size: 11px;
   }
-  .kviews {
-    right: 6px;
-  }
   .rig {
     left: 6px;
   }
@@ -1138,7 +1128,6 @@
 }
 
 .rigModes,
-.kviews,
 .rig > button {
   background: rgba(10, 10, 14, 0.62);
   backdrop-filter: blur(18px) saturate(140%);
@@ -1149,12 +1138,10 @@
     inset 0 -1px 0 rgba(255, 255, 255, 0.04),
     0 10px 28px rgba(0, 0, 0, 0.5);
 }
-.rigModes,
-.kviews {
+.rigModes {
   padding: 3px;
 }
-.rigModes button,
-.kviews button {
+.rigModes button {
   min-height: 26px;
   padding: 3px 11px;
   transition:
@@ -1163,14 +1150,12 @@
     border-radius 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
     transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.rigModes button:not(.on):enabled:hover,
-.kviews button:enabled:hover {
+.rigModes button:not(.on):enabled:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #f5f5f8;
   border-radius: 22px 12px 24px 14px / 14px 22px 14px 22px;
 }
-.rigModes button:enabled:active,
-.kviews button:enabled:active {
+.rigModes button:enabled:active {
   transform: scale(1.04, 0.92);
 }
 .rigModes button.on {
@@ -1418,14 +1403,8 @@
   .rig > button svg {
     display: none;
   }
-  .rig > button,
-  .kviews button {
+  .rig > button {
     padding: 4px 7px;
-  }
-}
-@media (max-width: 385px) {
-  .kviews {
-    top: 53px;
   }
 }
 

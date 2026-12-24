@@ -136,7 +136,6 @@ type Props = { pose: Pose; r15: boolean; follow: boolean };
 export default function Viewport({ pose, r15, follow }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const update = useRef<(p: Pose, follow: boolean) => void>(() => {});
-  const cameraView = useRef<(v: string) => void>(() => {});
   const [failed, setFailed] = useState(false);
   useLayoutEffect(() => {
     const el = canvas.current!;
@@ -217,20 +216,9 @@ export default function Viewport({ pose, r15, follow }: Props) {
       controls.update();
       initialized = true;
     }
-    cameraView.current = (v) => {
-      controls.target.copy(focus);
-      cam.position
-        .copy(controls.target)
-        .add(
-          v === 'Front'
-            ? new Vector3(0, 0, -14)
-            : v === 'Side'
-              ? new Vector3(-14, 0, 0)
-              : new Vector3(5.25, 2.3, -13.35),
-        );
-      controls.update();
-    };
-    cameraView.current('Reset');
+    controls.target.copy(focus);
+    cam.position.copy(controls.target).add(new Vector3(5.25, 2.3, -13.35));
+    controls.update();
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -298,13 +286,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
   return (
     <div className="kv">
       <canvas ref={canvas} />
-      <div className="kviews">
-        {['Front', 'Side', 'Reset'].map((v) => (
-          <button key={v} onClick={() => cameraView.current(v)}>
-            {v}
-          </button>
-        ))}
-      </div>
       {failed && <small>Enable WebGL to see the preview</small>}
     </div>
   );
