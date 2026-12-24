@@ -21,7 +21,7 @@ import {
   RotateCcw,
   MousePointer2,
   Layers,
-  Film,
+  X,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -130,6 +130,7 @@ export default function Studio() {
     [selected, select] = useState([0]),
     [time, clock] = useState(0);
   const [busy, loading] = useState(false);
+  const [draggingOver, setDraggingOver] = useState(false);
   const [library, store] = useState<Clip[]>([sampleClip]);
   const [panel, tab] = useState<'clip' | 'library'>('clip');
   const [playing, play] = useState(false),
@@ -155,7 +156,8 @@ export default function Studio() {
   const past = useRef<State[]>([]),
     future = useRef<State[]>([]),
     buffer = useRef<Segment[]>([]),
-    pendingTrack = useRef<number | null>(null);
+    pendingTrack = useRef<number | null>(null),
+    dragDepth = useRef(0);
   const rows = layout(parts),
     end = totalEnd(parts);
   const index = selected[0],
@@ -235,8 +237,8 @@ export default function Studio() {
     const items = clips.map((c, n) => segment(c, baseTrack + n, 0));
     insert(items, parts.length, false, items.length > 1);
   }
-  async function importFiles(files: File[]) {
-    if (busy) return;
+  async function importFiles(files: File[], toLibraryOnly = false) {
+    if (busy || !files.length) return;
     play(false);
     loading(true);
     const clips: Clip[] = [],
@@ -252,7 +254,20 @@ export default function Studio() {
         errors.push(f.name + ' · ' + (e as Error).message);
       }
     }
-    add(clips);
+    if (clips.length) {
+      if (toLibraryOnly && pendingTrack.current === null) {
+        store((old) => [...old, ...clips]);
+        tab('library');
+        const c = clips[0];
+        tell(
+          clips.length === 1
+            ? `Added "${c.name}" · ${rigOf(c)} · ${c.keys.length} ${c.keys.length === 1 ? 'keyframe' : 'keyframes'}`
+            : `Added ${clips.length} clips to Media`,
+        );
+      } else {
+        add(clips);
+      }
+    }
     loading(false);
     if (errors.length) tell(errors[0]);
   }
@@ -466,7 +481,10 @@ export default function Studio() {
         copy: () => copy(),
         duplicate,
         selectAll: () => select(rows.map((r) => r.i)),
-        import: () => file.current?.click(),
+        import: () => {
+      pendingTrack.current = null;
+      file.current?.click();
+    },
         export: () => output('lua'),
         zoomIn: () => scale(Math.min(128, zoom * 2)),
         zoomOut: () => scale(Math.max(1, zoom / 2)),
@@ -503,15 +521,43 @@ export default function Studio() {
   return (
     <main
       className="studio"
-      onDragOver={(e) => e.preventDefault()}
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        dragDepth.current += 1;
+        setDraggingOver(true);
+      }}
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          dragDepth.current = 0;
+          setDraggingOver(false);
+          return;
+        }
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDraggingOver(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
-        void importFiles([...e.dataTransfer.files]);
+        dragDepth.current = 0;
+        setDraggingOver(false);
+        pendingTrack.current = null;
+        void importFiles([...e.dataTransfer.files], true);
       }}
       onFocusCapture={(e) => {
         if (e.target.tagName === 'INPUT') play(false);
       }}
     >
+      {draggingOver && (
+        <div className="drop-overlay" aria-hidden="true">
+          <div className="drop-pill">
+            <Plus />
+            <span>Drop animation files to add to Media</span>
+          </div>
+        </div>
+      )}
       <header>
         <div className="grow" />
         <button
@@ -541,7 +587,7 @@ export default function Studio() {
           hidden
           accept=".lua,.luau,.json,.txt,.dat"
           onChange={(e) => {
-            void importFiles([...e.target.files!]);
+            void importFiles([...e.target.files!], pendingTrack.current === null);
             e.target.value = '';
           }}
         />
@@ -622,31 +668,59 @@ export default function Studio() {
           </nav>
           <div className="inspector">
             {panel === 'library' ? (
-              <>
-                <button className="soft wide" onClick={() => file.current?.click()}>
+              <div className="media-list">
+                <button
+                  className="soft wide media-import"
+                  onClick={() => {
+                    pendingTrack.current = null;
+                    file.current?.click();
+                  }}
+                >
                   <Plus />
                   Import files
                 </button>
-                {library.map((c, i) => (
-                  <button
-                    className="media"
-                    key={i}
-                    onClick={() => {
-                      const nextTrack = parts.length ? trackCount(parts) : 0;
-                      insert([segment(c, nextTrack, 0)], parts.length, false);
-                    }}
-                  >
-                    <Film />
-                    <div>
-                      <b>{c.name}</b>
-                      <small>
-                        {rigOf(c)} · {limit(c).toFixed(2)}s
-                      </small>
+                {library.map((c, i) => {
+                  const rigType = rigOf(c);
+                  return (
+                    <div className="media-card" key={i}>
+                      <div className="media-card-head">
+                        <span className="media-name">
+                          <i className={`media-dot ${rigType.toLowerCase()}`} aria-hidden="true" />
+                          <b>{c.name}</b>
+                        </span>
+                        <span className="media-rig">{rigType}</span>
+                      </div>
+                      <div className="media-card-meta">
+                        <span>{limit(c).toFixed(2)}s</span>
+                        <span>
+                          {c.keys.length} {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
+                        </span>
+                      </div>
+                      <div className="media-card-actions">
+                        <button
+                          type="button"
+                          className="media-append"
+                          onClick={() => {
+                            const nextTrack = parts.length ? trackCount(parts) : 0;
+                            insert([segment(c, nextTrack, 0)], parts.length, false);
+                          }}
+                        >
+                          Append to timeline
+                        </button>
+                        <button
+                          type="button"
+                          className="media-remove"
+                          title={`Remove ${c.name}`}
+                          aria-label={`Remove ${c.name}`}
+                          onClick={() => store((old) => old.filter((_, idx) => idx !== i))}
+                        >
+                          <X />
+                        </button>
+                      </div>
                     </div>
-                    <Plus />
-                  </button>
-                ))}
-              </>
+                  );
+                })}
+              </div>
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
