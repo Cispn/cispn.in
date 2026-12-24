@@ -57,13 +57,13 @@
   border-radius: 999px;
 }
 .studio header .soft {
-  padding: 0 14px;
+  padding: 0 12px;
   min-height: 32px;
-  background: #202026;
-  color: #ececf2;
+  background: transparent;
+  color: #c6c6d0;
 }
 .studio header .soft:enabled:hover {
-  background: #2c2c35;
+  background: #ffffff0d;
   color: #fff;
 }
 .studio header .primary {

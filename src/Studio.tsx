@@ -22,7 +22,6 @@ import {
   MousePointer2,
   Layers,
   Film,
-  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -499,7 +498,7 @@ export default function Studio() {
         </button>
         <button className="primary" disabled={!end} onClick={() => output('lua')}>
           <Download />
-          Export Lua
+          Export
         </button>
       </header>
       {busy && <div className="busy">Importing clips…</div>}
@@ -565,7 +564,6 @@ export default function Studio() {
               Media
             </button>
             <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
-              <SlidersHorizontal />
               Clip
             </button>
           </nav>
