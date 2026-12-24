@@ -404,7 +404,7 @@
   min-width: 0;
   height: 30px;
 }
-.glass-slider.speed-slider:has(input:active) {
+.glass-slider.speed-slider.dragging {
   --kw: 8px;
   --kh: 22px;
 }
@@ -1076,12 +1076,17 @@
   --kh: 14px;
   --th: 22px;
   --inset: 9px;
+  --pos: calc(var(--inset) + (100% - var(--inset) * 2) * var(--r));
   position: relative;
   display: flex;
   align-items: center;
   width: 128px;
   height: var(--th);
   flex: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .glass-track {
   position: relative;
@@ -1090,18 +1095,16 @@
   border-radius: 999px;
   background: #2b2d32;
   overflow: hidden;
+  pointer-events: none;
 }
-.glass-track::before {
-  content: '';
+.glass-dot {
   position: absolute;
-  inset: 0;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px);
-  background-position: 28% 50%, 54% 50%, 80% 50%;
-  background-size: 8px 8px;
-  background-repeat: no-repeat;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 .glass-fill {
@@ -1116,13 +1119,14 @@
     #ff49b6 84%,
     #ffbe5c 100%
   );
-  clip-path: inset(0 calc((1 - var(--r)) * (100% - var(--inset) * 2) + var(--inset)) 0 0);
-  transition: clip-path 0.08s ease-out;
+  clip-path: inset(0 calc(100% - var(--pos)) 0 0);
+  transition: clip-path 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: clip-path;
 }
 .glass-knob {
   position: absolute;
   top: 50%;
-  left: calc(var(--r) * (100% - var(--inset) * 2) + var(--inset));
+  left: var(--pos);
   width: var(--kw);
   height: var(--kh);
   border-radius: 999px;
@@ -1135,30 +1139,28 @@
     width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.16s ease-out,
-    left 0.08s ease-out;
+    left 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: left;
 }
-.studio .glass-slider input[type='range'] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  opacity: 0;
-  cursor: pointer;
-  background: transparent;
+.glass-slider.dragging .glass-fill,
+.glass-slider.dragging .glass-knob {
+  transition:
+    width 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.14s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.14s ease-out;
 }
 .glass-slider:hover .glass-knob {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
-.glass-slider:has(input:active) {
+.glass-slider.dragging {
   --kw: 7px;
   --kh: 16px;
+  cursor: grabbing;
 }
-.glass-slider:has(input:active) .glass-knob {
+.glass-slider.dragging .glass-knob {
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.6);
 }
-.glass-slider:has(input:focus-visible) .glass-knob {
+.glass-slider:focus-visible {
   outline: none;
 }
 @media (max-width: 950px) {

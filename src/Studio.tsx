@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -40,6 +40,7 @@ import {
 import Viewport from './Viewport';
 import Timeline from './Timeline';
 import KeybindDialog from './KeybindDialog';
+import GlassSlider from './GlassSlider';
 import {
   eventToCombo,
   findAction,
@@ -625,53 +626,24 @@ export default function Studio() {
               <section key={index} className="clip-panel">
                 <div className="speed-card">
                   <div className="speed-row">
-                    <div
-                      className="glass-slider speed-slider"
-                      style={
-                        {
-                          '--r': Math.max(
-                            0,
-                            Math.min(1, (Math.log2(speedDraft ?? current.speed) + 2) / 4),
-                          ),
-                        } as CSSProperties
-                      }
-                    >
-                      <div className="glass-track" aria-hidden="true">
-                        <div className="glass-fill" />
-                      </div>
-                      <div className="glass-knob" aria-hidden="true" />
-                      <input
-                        aria-label="Clip speed"
-                        type="range"
-                        min={-2}
-                        max={2}
-                        step={0.05}
-                        value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
-                        onChange={(e) => {
-                          const raw = 2 ** +e.target.value;
-                          const snapped = Math.round(raw * 20) / 20;
-                          setSpeedDraft(snapped);
-                        }}
-                        onPointerUp={() => {
-                          if (speedDraft !== null && speedDraft !== current.speed) {
-                            replace(index, { ...current, speed: speedDraft });
-                          }
-                          setSpeedDraft(null);
-                        }}
-                        onKeyUp={() => {
-                          if (speedDraft !== null && speedDraft !== current.speed) {
-                            replace(index, { ...current, speed: speedDraft });
-                          }
-                          setSpeedDraft(null);
-                        }}
-                        onBlur={() => {
-                          if (speedDraft !== null && speedDraft !== current.speed) {
-                            replace(index, { ...current, speed: speedDraft });
-                          }
-                          setSpeedDraft(null);
-                        }}
-                      />
-                    </div>
+                    <GlassSlider
+                      className="speed-slider"
+                      label="Clip speed"
+                      min={-2}
+                      max={2}
+                      step={0.05}
+                      dots={[0.25, 0.5, 0.75]}
+                      value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
+                      onChange={(logVal) => {
+                        const raw = 2 ** logVal;
+                        setSpeedDraft(Math.round(raw * 20) / 20);
+                      }}
+                      onCommit={(logVal) => {
+                        const next = Math.round(2 ** logVal * 20) / 20;
+                        setSpeedDraft(null);
+                        if (next !== current.speed) replace(index, { ...current, speed: next });
+                      }}
+                    />
                     <Field
                       compact
                       suffix="×"
@@ -813,24 +785,15 @@ export default function Studio() {
           <div className="grow" />
           <div className="bar-meta">
             <div className="zoom-group" role="group" aria-label="Timeline zoom">
-              <div
-                className="glass-slider"
-                style={{ '--r': Math.log2(zoom) / 7 } as CSSProperties}
-              >
-                <div className="glass-track" aria-hidden="true">
-                  <div className="glass-fill" />
-                </div>
-                <div className="glass-knob" aria-hidden="true" />
-                <input
-                  aria-label="Timeline zoom"
-                  type="range"
-                  min={0}
-                  max={7}
-                  step={0.05}
-                  value={Math.log2(zoom)}
-                  onChange={(e) => scale(2 ** +e.target.value)}
-                />
-              </div>
+              <GlassSlider
+                label="Timeline zoom"
+                min={0}
+                max={7}
+                step={0.05}
+                dots={[0.25, 0.5, 0.75]}
+                value={Math.log2(zoom)}
+                onChange={(logZoom) => scale(2 ** logZoom)}
+              />
             </div>
           </div>
         </div>
