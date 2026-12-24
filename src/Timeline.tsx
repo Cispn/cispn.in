@@ -1,7 +1,14 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Plus, GripVertical } from './Icons';
-import { layout, trimEdge, type Segment } from './sequence';
+import { layout, totalEnd, trackCount, trimEdge, type Segment } from './sequence';
 import { round } from './motion';
+
+const RULER_H = 30;
+const ROW_H = 54;
+const ROW_GAP = 6;
+const PAD_TOP = 6;
+const PAD_BOTTOM = 10;
+const GUTTER = 34;
 
 type Props = {
   preview: (v: { s: Segment; left: boolean } | null) => void;
@@ -13,17 +20,21 @@ type Props = {
   seek: (t: number) => void;
   choose: (index: number, t: number, extend: boolean) => void;
   split: (t: number) => void;
-  move: (i: number, to: number) => void;
+  place: (i: number, track: number, at: number) => void;
   trim: (i: number, part: Segment) => void;
-  add: () => void;
+  add: (targetTrack?: number) => void;
 };
 type Drag = {
   x: number;
+  y: number;
   i: number;
   mode: 'start' | 'end' | 'move' | 'seek';
   px: number;
   scroll: number;
+  startAt: number;
+  startTrack: number;
 };
+
 export default function Timeline({
   preview,
   parts,
@@ -34,55 +45,69 @@ export default function Timeline({
   seek,
   choose,
   split,
-  move,
+  place,
   trim,
   add,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const drag = useRef<Drag | null>(null);
-  const [target, setTarget] = useState<number | null>(null);
   const [draft, setDraft] = useState<{ i: number; part: Segment } | null>(null);
-  const rows = layout(draft ? parts.map((p, i) => (i === draft.i ? draft.part : p)) : parts);
-  const duration = rows.at(-1)?.end ?? 0;
-  const px = drag.current?.px ?? (Math.max(1, width - 70) * zoom) / (duration || 5);
+  const [hoverTrack, setHoverTrack] = useState<number | null>(null);
+
+  const previewParts = draft ? parts.map((p, i) => (i === draft.i ? draft.part : p)) : parts;
+  const rows = layout(previewParts);
+  const duration = totalEnd(previewParts);
+  const usedTracks = trackCount(previewParts);
+  const visibleTracks = Math.max(2, usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0));
+  const laneHeight = RULER_H + PAD_TOP + visibleTracks * ROW_H + (visibleTracks - 1) * ROW_GAP + PAD_BOTTOM;
+
+  const px = drag.current?.px ?? (Math.max(1, width - GUTTER - 56) * zoom) / (duration || 5);
   const interval = 10 ** Math.ceil(Math.log10(65 / px));
   const step = interval * px > 340 ? interval / 5 : interval * px > 160 ? interval / 2 : interval;
-  const x = (t: number) => 16 + t * px;
+  const x = (t: number) => GUTTER + 8 + t * px;
+  const rowTop = (track: number) => RULER_H + PAD_TOP + track * (ROW_H + ROW_GAP);
+
   useLayoutEffect(() => {
     const el = ref.current!;
     const observer = new ResizeObserver(() => setWidth(el.clientWidth));
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
   useLayoutEffect(() => {
     const el = ref.current!;
-    if (!drag.current && (x(time) < el.scrollLeft || x(time) > el.scrollLeft + width))
+    if (!drag.current && (x(time) < el.scrollLeft + GUTTER || x(time) > el.scrollLeft + width))
       el.scrollLeft = x(time) - width / 2;
   }, [time, zoom, width, duration]);
-  const at = (e: React.PointerEvent) =>
-    Math.max(
-      0,
-      Math.min(duration, (e.clientX - e.currentTarget.getBoundingClientRect().left - 16) / px),
-    );
+
+  const at = (e: React.PointerEvent, max?: number) => {
+    const raw = (e.clientX - e.currentTarget.getBoundingClientRect().left - GUTTER - 8) / px;
+    return Math.max(0, max !== undefined ? Math.min(max, raw) : raw);
+  };
+
   function cancel() {
     preview(null);
     drag.current = null;
-    setTarget(null);
     setDraft(null);
+    setHoverTrack(null);
   }
+
   return (
     <div className="rail" ref={ref}>
       <div
         className={'lane' + (blade ? ' blade' : '')}
-        style={{ width: Math.max(width, x(duration || 5) + 50) }}
+        style={{
+          width: Math.max(width, x(duration || 5) + 54),
+          height: laneHeight,
+        }}
         onPointerDown={(e) => {
           if (e.button !== 0 || !parts.length) return;
           const el = e.target as HTMLElement;
           if (el.closest('button')) return;
           const block = el.closest<HTMLElement>('[data-segment]');
-          const i = Number(block?.dataset.segment),
-            t = round(at(e));
+          const i = Number(block?.dataset.segment);
+          const t = round(at(e, duration));
           if (blade && block) {
             split(t);
             return;
@@ -95,7 +120,17 @@ export default function Timeline({
                 ? 'end'
                 : 'move';
           e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = { x: e.clientX, i, mode, px, scroll: ref.current!.scrollLeft };
+          const row = block ? rows[i] : null;
+          drag.current = {
+            x: e.clientX,
+            y: e.clientY,
+            i,
+            mode,
+            px,
+            scroll: ref.current!.scrollLeft,
+            startAt: row?.start ?? 0,
+            startTrack: row?.track ?? 0,
+          };
           if (!block) seek(t);
           else choose(i, t, e.shiftKey || e.ctrlKey || e.metaKey);
         }}
@@ -103,20 +138,27 @@ export default function Timeline({
           const d = drag.current;
           if (!d) return;
           if (d.mode === 'seek') {
-            seek(at(e));
+            seek(at(e, duration));
             return;
           }
           const scroller = ref.current!,
             box = scroller.getBoundingClientRect();
           if (e.clientX > box.right - 15) scroller.scrollLeft += 10;
           if (e.clientX < box.left + 15) scroller.scrollLeft -= 10;
-          const delta = e.clientX - d.x + scroller.scrollLeft - d.scroll;
+          const deltaX = e.clientX - d.x + scroller.scrollLeft - d.scroll;
           if (d.mode === 'move') {
-            if (Math.abs(delta) > 4)
-              setTarget(rows.find((r) => at(e) < (r.start + r.end) / 2)?.i ?? parts.length);
+            const laneRect = e.currentTarget.getBoundingClientRect();
+            const relY = e.clientY - laneRect.top - RULER_H - PAD_TOP;
+            const rawTrack = Math.max(0, Math.min(usedTracks, Math.floor(relY / (ROW_H + ROW_GAP))));
+            const nextAt = round(Math.max(0, d.startAt + deltaX / d.px));
+            if (Math.abs(deltaX) > 3 || rawTrack !== d.startTrack) {
+              setHoverTrack(rawTrack);
+              setDraft({ i: d.i, part: { ...parts[d.i], track: rawTrack, at: nextAt } });
+            }
           } else {
             const left = d.mode === 'start',
-              s = trimEdge(parts[d.i], left, delta / d.px);
+              base = parts[d.i].at !== undefined ? parts[d.i] : { ...parts[d.i], at: d.startAt, track: d.startTrack },
+              s = trimEdge(base, left, deltaX / d.px);
             setDraft({ i: d.i, part: s });
             preview({ s, left });
           }
@@ -124,12 +166,25 @@ export default function Timeline({
         onPointerCancel={cancel}
         onPointerUp={() => {
           const d = drag.current;
-          if (d && draft) trim(d.i, draft.part);
-          if (d && target !== null) move(d.i, target > d.i ? target - 1 : target);
+          if (d && draft) {
+            if (d.mode === 'move') {
+              place(d.i, draft.part.track ?? d.startTrack, draft.part.at ?? d.startAt);
+            } else {
+              trim(d.i, draft.part);
+            }
+          }
           cancel();
         }}
       >
-        <div className="ruler" style={{ backgroundSize: (step * px) / 5 + 'px 5px' }}>
+        <div
+          className="ruler"
+          style={{
+            height: RULER_H,
+            paddingLeft: GUTTER + 8,
+            backgroundPosition: `${GUTTER + 8}px bottom`,
+            backgroundSize: (step * px) / 5 + 'px 5px',
+          }}
+        >
           {Array.from(
             { length: Math.min(2500, Math.floor((duration || 5) / step) + 1) },
             (_, i) => (
@@ -139,12 +194,44 @@ export default function Timeline({
             ),
           )}
         </div>
-        {rows.map(({ part, i, start, end }) => (
+
+        {Array.from({ length: visibleTracks }, (_, t) => {
+          const hasClip = rows.some((r) => r.track === t);
+          return (
+            <div
+              key={t}
+              className={'track-row' + (hoverTrack === t ? ' target' : '') + (hasClip ? '' : ' empty')}
+              style={{ top: rowTop(t), height: ROW_H }}
+            >
+              <span className="track-badge" aria-hidden="true">
+                {t + 1}
+              </span>
+              {!hasClip && parts.length > 0 && (
+                <button
+                  type="button"
+                  className="track-add"
+                  title="Add keyframe layer"
+                  onClick={() => add(t)}
+                >
+                  <Plus />
+                  <span>Add layer</span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+
+        {rows.map(({ part, i, start, end, track }) => (
           <div
             data-segment={i}
             key={i}
             className={'piece' + (selected.includes(i) ? ' picked' : '')}
-            style={{ left: x(start), width: Math.max(1, (end - start) * px - 2) }}
+            style={{
+              left: x(start),
+              top: rowTop(track),
+              height: ROW_H,
+              width: Math.max(18, (end - start) * px - 2),
+            }}
             title={part.name + ' · ' + round(end - start) + 's · ' + part.speed + '×'}
           >
             <i data-edge="start" />
@@ -159,20 +246,9 @@ export default function Timeline({
             <i data-edge="end" />
           </div>
         ))}
-        {target !== null && (
-          <div className="dropLine" style={{ left: x(rows[target]?.start ?? duration) }} />
-        )}
-        {parts.length ? (
-          <button
-            className="append"
-            title="Add clip"
-            style={{ left: x(duration) + 7 }}
-            onClick={add}
-          >
-            <Plus />
-          </button>
-        ) : (
-          <button className="drop" onClick={add}>
+
+        {!parts.length && (
+          <button className="drop" onClick={() => add(0)}>
             <Plus /> Drop animation files here or click to import
           </button>
         )}

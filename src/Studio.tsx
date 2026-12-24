@@ -33,8 +33,11 @@ import {
   limit,
   renderSequence,
   rigOf,
+  sampleLayers,
   segment,
   sourceTime,
+  totalEnd,
+  trackCount,
   type Segment,
 } from './sequence';
 import Viewport from './Viewport';
@@ -151,21 +154,25 @@ export default function Studio() {
     text = useRef<HTMLTextAreaElement>(null);
   const past = useRef<State[]>([]),
     future = useRef<State[]>([]),
-    buffer = useRef<Segment[]>([]);
+    buffer = useRef<Segment[]>([]),
+    pendingTrack = useRef<number | null>(null);
   const rows = layout(parts),
-    end = rows.at(-1)?.end ?? 0;
+    end = totalEnd(parts);
   const index = selected[0],
     current = parts[index];
   const [edgePose, setEdgePose] = useState<{ s: Segment; left: boolean } | null>(null);
-  const active = rows.find((r) => time < r.end) ?? rows.at(-1);
+  const covering = rows.filter((r) => time >= r.start && time < r.end);
+  const active =
+    covering.find((r) => r.i === index) ??
+    covering.sort((a, b) => a.track - b.track)[0] ??
+    rows.find((r) => r.i === index) ??
+    rows.at(-1);
   const pose = edgePose
     ? sample(
         edgePose.s.source.keys,
         sourceTime(edgePose.s, edgePose.left ? 0 : lengthOf(edgePose.s)),
       )
-    : active
-      ? sample(active.part.source.keys, sourceTime(active.part, time - active.start))
-      : {};
+    : sampleLayers(parts, time);
   const auto = active ? rigOf(active.part.source) : 'R6';
   const state = { parts, selected, time };
   const pristine = parts.length === 1 && parts[0] === initial && past.current.length === 0;
@@ -201,7 +208,7 @@ export default function Studio() {
     restore({
       parts: list,
       selected: list.length ? selection : [],
-      time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, next.at(-1)?.end ?? 0))),
+      time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, totalEnd(list)))),
     });
   }
   function undo(back = true) {
@@ -224,7 +231,10 @@ export default function Studio() {
     scale(1);
     setBlade(false);
     store((old) => [...old, ...clips]);
-    insert(clips.map(segment), parts.length, pristine);
+    const baseTrack = pristine ? 0 : (pendingTrack.current ?? trackCount(parts));
+    pendingTrack.current = null;
+    const items = clips.map((c, n) => segment(c, baseTrack + n, 0));
+    insert(items, parts.length, pristine, items.length > 1);
   }
   async function importFiles(files: File[]) {
     if (busy) return;
@@ -248,9 +258,12 @@ export default function Studio() {
     if (errors.length) tell(errors[0]);
   }
   function split(t = time) {
-    const r = rows.find((r) => r.start < t && r.end > t);
+    const r =
+      rows.find((r) => r.i === index && r.start < t && r.end > t) ??
+      rows.find((r) => r.start < t && r.end > t);
     if (!r) return;
-    const pair = divide(r.part, t - r.start);
+    const pinned = r.part.at !== undefined ? r.part : { ...r.part, track: r.track, at: r.start };
+    const pair = divide(pinned, t - r.start);
     if (!pair) return;
     const list = [...parts];
     list.splice(r.i, 1, ...pair);
@@ -279,6 +292,15 @@ export default function Studio() {
     const list = parts.filter((_, i) => !selected.includes(i));
     commit(list, Math.max(0, Math.min(index, list.length - 1)));
   }
+  function place(i: number, targetTrack: number, targetAt: number) {
+    if (!parts[i]) return;
+    const pinned = rows.map((r) =>
+      r.i === i
+        ? { ...r.part, track: Math.max(0, targetTrack), at: round(Math.max(0, targetAt)) }
+        : { ...r.part, track: r.track, at: r.start },
+    );
+    commit(pinned, i, Math.max(0, Math.min(time, totalEnd(pinned))));
+  }
   function move(i: number, to: number) {
     if (!parts[i] || i === to || to < 0 || to >= parts.length) return;
     const list = [...parts];
@@ -294,12 +316,12 @@ export default function Studio() {
   }
   const after = (selected.at(-1) ?? parts.length - 1) + 1;
   function duplicate() {
-    insert(
-      selected.map((i) => ({ ...parts[i] })),
-      after,
-      false,
-      true,
-    );
+    const nextTrack = trackCount(parts);
+    const copies = selected.map((i, n) => {
+      const r = rows[i];
+      return { ...parts[i], track: nextTrack + n, at: r?.start ?? 0 };
+    });
+    insert(copies, parts.length, false, true);
   }
   async function output(kind: 'lua' | 'json' | 'copy') {
     if (!parts.length) return;
@@ -342,7 +364,7 @@ export default function Studio() {
     seek(time + n / 60);
   }
   function jump(sign: number) {
-    const cuts = rows.map((r) => r.start);
+    const cuts = [...new Set(rows.map((r) => r.start))].sort((a, b) => a - b);
     seek(
       sign < 0
         ? (cuts.filter((t) => t < time - 0.00001).at(-1) ?? 0)
@@ -610,7 +632,11 @@ export default function Studio() {
                   <button
                     className="media"
                     key={i}
-                    onClick={() => insert([segment(c)], parts.length, pristine && c !== sampleClip)}
+                    onClick={() => {
+                      const replaceSample = pristine && c !== sampleClip;
+                      const nextTrack = replaceSample ? 0 : trackCount(parts);
+                      insert([segment(c, nextTrack, 0)], parts.length, replaceSample);
+                    }}
                   >
                     <Film />
                     <div>
@@ -799,9 +825,12 @@ export default function Studio() {
         <Timeline
           preview={setEdgePose}
           seek={scrub}
-          {...{ parts, time, selected, zoom, blade, choose, split, move }}
+          {...{ parts, time, selected, zoom, blade, choose, split, place }}
           trim={replace}
-          add={() => file.current?.click()}
+          add={(targetTrack) => {
+            pendingTrack.current = targetTrack ?? null;
+            file.current?.click();
+          }}
         />
       </footer>
       <dialog ref={modal}>
