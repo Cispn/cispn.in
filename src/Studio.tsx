@@ -29,7 +29,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Check,
-} from 'lucide-react';
+} from './Icons';
 import { lua, parse, round, sample, sampleClip, type Clip } from './motion';
 import {
   divide,

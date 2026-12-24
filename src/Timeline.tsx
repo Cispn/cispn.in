@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Plus, GripVertical } from 'lucide-react';
+import { Plus, GripVertical } from './Icons';
 import { layout, trimEdge, type Segment } from './sequence';
 import { round } from './motion';
 

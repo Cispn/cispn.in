@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Check, Keyboard, RotateCcw, Search, X } from 'lucide-react';
+import { Check, Keyboard, RotateCcw, Search, X } from './Icons';
 import {
   comboTokens,
   defaultKeybinds,
