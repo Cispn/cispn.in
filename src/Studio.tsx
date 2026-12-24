@@ -675,7 +675,8 @@ export default function Studio() {
                           replace(index, { ...current, speed: v });
                         }}
                       >
-                        {v}×
+                        {v}
+                        <span className="unit">×</span>
                       </button>
                     ))}
                   </div>
