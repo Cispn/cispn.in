@@ -599,6 +599,15 @@ export default function Studio() {
                   <div className="speed-head">
                     <b>Speed</b>
                     <div className="speed-right">
+                      <Field
+                        compact
+                        suffix="×"
+                        value={speedDraft ?? current.speed}
+                        change={(v) => {
+                          setSpeedDraft(null);
+                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
+                        }}
+                      />
                       <button
                         className={`speed-reset${current.speed !== 1 ? ' show' : ''}`}
                         title="Reset speed"
@@ -610,15 +619,6 @@ export default function Studio() {
                       >
                         <RotateCcw />
                       </button>
-                      <Field
-                        compact
-                        suffix="×"
-                        value={speedDraft ?? current.speed}
-                        change={(v) => {
-                          setSpeedDraft(null);
-                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
-                        }}
-                      />
                     </div>
                   </div>
                   <div
