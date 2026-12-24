@@ -343,29 +343,19 @@
     transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.22s ease;
 }
-.rigModes button:enabled:hover,
-.kviews button:enabled:hover {
-  background: #ffffff08;
-  color: #e4e4ec;
-}
 .studio nav button:not(.on):enabled:hover,
 .rates button:not(.on):enabled:hover,
 .kb-tabs button:not(.on):enabled:hover,
 .studio .direction-tabs button:not(.on):enabled:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.055);
   color: #f0f0f5;
+  border-radius: 22px 12px 24px 14px / 14px 22px 14px 22px;
 }
 .studio nav button:enabled:active,
 .rates button:enabled:active,
 .kb-tabs button:enabled:active,
 .studio .direction-tabs button:enabled:active {
-  transform: scale(0.96);
-}
-.rigModes button.on {
-  background: #26262d;
-  color: #f5f5f8;
-  box-shadow: 0 1px 3px #0006;
-  font-weight: 560;
+  transform: scale(1.04, 0.92);
 }
 .studio nav button.on,
 .rates button.on,
@@ -374,8 +364,11 @@
   background: #25252d;
   color: #ffffff;
   font-weight: 560;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
-  animation: slime-drop 0.38s cubic-bezier(0.22, 1.24, 0.36, 1) both;
+  border-radius: 22px 13px 23px 15px / 16px 22px 14px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  animation:
+    slime-drop 0.42s cubic-bezier(0.22, 1.24, 0.36, 1) both,
+    slime-morph 6s ease-in-out 0.42s infinite;
 }
 .studio nav button {
   min-height: 32px;
@@ -1105,15 +1098,31 @@
 .kviews button {
   min-height: 26px;
   padding: 3px 11px;
+  transition:
+    background 0.18s ease,
+    color 0.16s ease,
+    border-radius 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.rigModes button:not(.on):enabled:hover,
+.kviews button:enabled:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f5f5f8;
+  border-radius: 22px 12px 24px 14px / 14px 22px 14px 22px;
+}
+.rigModes button:enabled:active,
+.kviews button:enabled:active {
+  transform: scale(1.04, 0.92);
 }
 .rigModes button.on {
   background: rgba(255, 255, 255, 0.14);
-  color: #f5f5f8;
-  box-shadow: none;
-}
-.kviews button:enabled:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f5f5f8;
+  color: #ffffff;
+  font-weight: 560;
+  border-radius: 22px 13px 23px 15px / 16px 22px 14px 20px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  animation:
+    slime-drop 0.42s cubic-bezier(0.22, 1.24, 0.36, 1) both,
+    slime-morph 6s ease-in-out 0.42s infinite;
 }
 .rig {
   gap: 8px;
