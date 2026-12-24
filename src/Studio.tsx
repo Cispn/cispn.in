@@ -720,11 +720,6 @@ export default function Studio() {
       </section>
       <footer>
         <div className="bar">
-          <button className="soft" onClick={() => tab('library')}>
-            <Plus />
-            Add clip
-          </button>
-          <span aria-hidden="true" className="divider" />
           <button
             title={hint('selectMode', 'Select')}
             className={!blade ? 'on' : ''}

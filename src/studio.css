@@ -744,9 +744,6 @@
 .bar button:not(.soft):has(> svg:only-child) {
   min-width: 34px;
 }
-.studio .bar .soft {
-  padding-inline: 13px;
-}
 .studio .line button {
   min-height: 28px;
   padding: 6px;
