@@ -730,45 +730,70 @@
   transform: translateY(-50%);
 }
 .piece {
-  height: calc(100% - 67px);
+  height: calc(100% - 64px);
   background: linear-gradient(
-    125deg,
-    rgba(0, 217, 255, 0.24) 0%,
-    rgba(47, 107, 255, 0.26) 34%,
-    rgba(148, 56, 255, 0.26) 64%,
-    rgba(255, 69, 181, 0.22) 86%,
-    rgba(255, 183, 94, 0.18) 100%
+    120deg,
+    rgba(0, 217, 255, 0.16) 0%,
+    rgba(47, 107, 255, 0.18) 34%,
+    rgba(148, 56, 255, 0.18) 64%,
+    rgba(255, 69, 181, 0.15) 86%,
+    rgba(255, 183, 94, 0.12) 100%
   );
   border: none;
   overflow: hidden;
-  border-radius: 11px;
+  border-radius: 16px;
   cursor: grab;
-  color: #eef6ff;
+  color: #edf4ff;
   white-space: nowrap;
+  transition:
+    box-shadow 0.2s ease,
+    filter 0.18s ease,
+    transform 0.16s ease;
 }
 .piece:nth-child(odd) {
   background: linear-gradient(
-    305deg,
-    rgba(0, 217, 255, 0.22) 0%,
-    rgba(47, 107, 255, 0.25) 36%,
-    rgba(148, 56, 255, 0.25) 66%,
-    rgba(255, 69, 181, 0.21) 86%,
-    rgba(255, 183, 94, 0.16) 100%
+    300deg,
+    rgba(0, 217, 255, 0.15) 0%,
+    rgba(47, 107, 255, 0.17) 36%,
+    rgba(148, 56, 255, 0.17) 66%,
+    rgba(255, 69, 181, 0.14) 86%,
+    rgba(255, 183, 94, 0.11) 100%
   );
+}
+.piece:hover {
+  filter: brightness(1.08);
 }
 .piece.picked {
   border: none;
-  box-shadow: 0 4px 18px rgba(47, 107, 255, 0.25), 0 4px 18px rgba(255, 69, 181, 0.18);
+  box-shadow:
+    0 6px 24px rgba(47, 107, 255, 0.28),
+    0 6px 24px rgba(255, 69, 181, 0.2);
   background: linear-gradient(
-    125deg,
-    rgba(0, 217, 255, 0.62) 0%,
-    rgba(47, 107, 255, 0.66) 34%,
-    rgba(148, 56, 255, 0.66) 64%,
-    rgba(255, 69, 181, 0.6) 86%,
-    rgba(255, 183, 94, 0.54) 100%
+    120deg,
+    rgba(0, 206, 248, 0.88) 0%,
+    rgba(47, 107, 255, 0.88) 32%,
+    rgba(148, 56, 255, 0.88) 62%,
+    rgba(255, 69, 181, 0.86) 84%,
+    rgba(255, 183, 94, 0.82) 100%
   );
-  color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+}
+.piece.picked::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  pointer-events: none;
+}
+.piece > * {
+  position: relative;
+  z-index: 1;
 }
 .piece div {
   min-width: 0;
@@ -779,23 +804,32 @@
   text-overflow: ellipsis;
   overflow: hidden;
 }
+.piece b {
+  font-size: 13px;
+  font-weight: 590;
+  letter-spacing: -0.01em;
+}
 .piece small {
-  color: rgba(240, 245, 255, 0.82);
+  color: rgba(255, 255, 255, 0.78);
   font-size: 11px;
-  margin-top: 3px;
+  font-weight: 480;
+  margin-top: 2px;
 }
 .piece svg {
-  opacity: 0.58;
+  opacity: 0.48;
+  width: 14px;
+  height: 14px;
 }
 .piece i {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: min(25%, 11px);
+  width: min(25%, 16px);
   cursor: ew-resize;
   display: grid;
   place-items: center;
-  background: #ffffff08;
+  background: transparent;
+  transition: background 0.16s ease;
 }
 .piece i:first-child {
   left: 0;
@@ -805,16 +839,25 @@
 }
 .piece i:after {
   content: '';
-  width: 2px;
-  height: 15px;
-  background: #ffffff77;
-  border-radius: 3px;
+  width: 3px;
+  height: 22px;
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  transition: background 0.16s ease, height 0.16s ease, opacity 0.16s ease;
+}
+.piece i:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.piece i:hover:after {
+  height: 28px;
+  background: rgba(255, 255, 255, 0.95);
 }
 .picked i {
-  background: rgba(255, 255, 255, 0.88);
+  background: transparent;
 }
 .picked i:after {
-  background: rgba(16, 18, 28, 0.55);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
 }
 .blade .piece,
 .blade .piece i {
@@ -1002,10 +1045,10 @@
   min-width: 0;
 }
 .piece > svg {
-  margin-left: 13px;
+  margin-left: 18px;
 }
 .piece > div {
-  margin-right: 12px;
+  margin-right: 18px;
 }
 @media (max-width: 790px) {
   .studio {
@@ -1109,8 +1152,8 @@
   padding: 6px;
 }
 .studio .piece small {
-  font-size: 12px;
-  letter-spacing: 0;
+  font-size: 11px;
+  letter-spacing: 0.01em;
 }
 .studio .switch {
   padding: 3px;
