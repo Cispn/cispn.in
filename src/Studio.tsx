@@ -107,6 +107,7 @@ export default function Studio() {
     [follow, track] = useState(true);
   const [message, tell] = useState('');
   const [rig, setRig] = useState('Auto');
+  const [speedDraft, setSpeedDraft] = useState<number | null>(null);
   const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
   function updateBindings(next: KeybindMap) {
     setBindings(next);
@@ -595,50 +596,105 @@ export default function Studio() {
               </>
             ) : single ? (
               <section key={index} className="clip-panel">
-                <div className="panel-group">
-                  <div className="line">
+                <div className="speed-card">
+                  <div className="speed-head">
                     <b>Speed</b>
-                    <div className="line-tools">
-                      <Field
-                        compact
-                        suffix="×"
-                        value={current.speed}
-                        change={(v) =>
-                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) })
-                        }
-                      />
+                    <div className="speed-right">
                       <button
+                        className={`speed-reset${current.speed !== 1 ? ' show' : ''}`}
                         title="Reset speed"
                         disabled={current.speed === 1}
-                        onClick={() => replace(index, { ...current, speed: 1 })}
+                        onClick={() => {
+                          setSpeedDraft(null);
+                          replace(index, { ...current, speed: 1 });
+                        }}
                       >
                         <RotateCcw />
                       </button>
+                      <Field
+                        compact
+                        suffix="×"
+                        value={speedDraft ?? current.speed}
+                        change={(v) => {
+                          setSpeedDraft(null);
+                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
+                        }}
+                      />
                     </div>
                   </div>
+                  <div
+                    className="glass-slider speed-slider"
+                    style={
+                      {
+                        '--r': Math.max(
+                          0,
+                          Math.min(1, (Math.log2(speedDraft ?? current.speed) + 2) / 4),
+                        ),
+                      } as CSSProperties
+                    }
+                  >
+                    <div className="glass-track" aria-hidden="true">
+                      <div className="glass-fill" />
+                    </div>
+                    <div className="glass-knob" aria-hidden="true" />
+                    <input
+                      aria-label="Clip speed"
+                      type="range"
+                      min={-2}
+                      max={2}
+                      step={0.05}
+                      value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
+                      onChange={(e) => {
+                        const raw = 2 ** +e.target.value;
+                        const snapped = Math.round(raw * 20) / 20;
+                        setSpeedDraft(snapped);
+                      }}
+                      onPointerUp={() => {
+                        if (speedDraft !== null && speedDraft !== current.speed) {
+                          replace(index, { ...current, speed: speedDraft });
+                        }
+                        setSpeedDraft(null);
+                      }}
+                      onKeyUp={() => {
+                        if (speedDraft !== null && speedDraft !== current.speed) {
+                          replace(index, { ...current, speed: speedDraft });
+                        }
+                        setSpeedDraft(null);
+                      }}
+                      onBlur={() => {
+                        if (speedDraft !== null && speedDraft !== current.speed) {
+                          replace(index, { ...current, speed: speedDraft });
+                        }
+                        setSpeedDraft(null);
+                      }}
+                    />
+                  </div>
                   <div className="rates">
-                    {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
+                    {[0.25, 0.5, 1, 2, 4].map((v) => (
                       <button
                         key={v}
-                        className={current.speed === v ? 'on' : ''}
-                        onClick={() => replace(index, { ...current, speed: v })}
+                        className={(speedDraft ?? current.speed) === v ? 'on' : ''}
+                        onClick={() => {
+                          setSpeedDraft(null);
+                          replace(index, { ...current, speed: v });
+                        }}
                       >
                         {v}×
                       </button>
                     ))}
                   </div>
-                  <label className="toggle-row">
-                    Reverse
-                    <button
-                      role="switch"
-                      aria-checked={current.reverse}
-                      className="switch"
-                      onClick={() => replace(index, { ...current, reverse: !current.reverse })}
-                    >
-                      {current.reverse && <Check />}
-                    </button>
-                  </label>
                 </div>
+                <label className="toggle-card">
+                  <span>Reverse</span>
+                  <button
+                    role="switch"
+                    aria-checked={current.reverse}
+                    className="switch"
+                    onClick={() => replace(index, { ...current, reverse: !current.reverse })}
+                  >
+                    {current.reverse && <Check />}
+                  </button>
+                </label>
               </section>
             ) : (
               <div className="multi">
