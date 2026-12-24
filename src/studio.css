@@ -36,7 +36,6 @@
 }
 .studio header,
 .studio button,
-.studio a,
 .bar,
 .line,
 .studio label,
@@ -55,13 +54,7 @@
   height: 56px;
   padding-top: 8px;
 }
-.studio strong {
-  font-size: 17px;
-  letter-spacing: -0.6px;
-  margin-right: 12px;
-}
 .studio button,
-.studio a,
 .studio select,
 .studio input,
 .studio textarea {
@@ -74,7 +67,6 @@
   min-width: 0;
 }
 .studio button,
-.studio a,
 .studio select {
   cursor: pointer;
   justify-content: center;
@@ -83,16 +75,11 @@
   transition: background 0.13s;
   font-weight: 530;
 }
-.studio button,
-.studio a {
-  min-height: 34px;
-}
-.studio a,
 .studio button {
+  min-height: 34px;
   color: #c6c6d0;
 }
 .studio button:enabled:hover,
-.studio a:hover,
 .studio select:hover {
   background: #34343a;
   color: white;
@@ -131,13 +118,6 @@
 }
 .studio .primary:enabled:hover {
   background: var(--accent);
-}
-.studio .project {
-  width: 190px;
-  color: #bebec7;
-  border-left: 1px solid #333338;
-  border-radius: 0;
-  padding: 4px 14px;
 }
 .studio input:hover,
 .studio input:focus {
@@ -569,9 +549,6 @@
   color: var(--accent);
 }
 @media (max-width: 950px) {
-  .studio .project {
-    width: 130px;
-  }
   .bar small {
     display: none;
   }
@@ -592,9 +569,6 @@
     height: auto;
     flex-wrap: wrap;
     padding: 0;
-  }
-  .studio .project {
-    display: none;
   }
   .workspace {
     display: contents;

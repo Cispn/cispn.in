@@ -97,8 +97,7 @@ export default function Studio() {
   const [blade, setBlade] = useState(false),
     [zoom, scale] = useState(1),
     [follow, track] = useState(true);
-  const [name, title] = useState('Untitled sequence'),
-    [message, tell] = useState('');
+  const [message, tell] = useState('');
   const [rig, setRig] = useState('Auto'),
     [fps, setFps] = useState(30);
   const file = useRef<HTMLInputElement>(null),
@@ -263,7 +262,7 @@ export default function Studio() {
       tell('Use one rig type per export. This sequence contains R6 and R15 clips.');
       return;
     }
-    const result = renderSequence(parts, name.trim() || 'Sequence');
+    const result = renderSequence(parts, 'Sequence');
     const body =
       kind === 'json'
         ? JSON.stringify(result.keys.map((k) => ({ Time: k.t, Data: k.p })))
@@ -449,16 +448,6 @@ export default function Studio() {
       }}
     >
       <header>
-        <a href="/" title="Back to profile">
-          <ArrowLeft />
-        </a>
-        <strong>Keyframe</strong>
-        <input
-          className="project"
-          aria-label="Sequence name"
-          value={name}
-          onChange={(e) => title(e.target.value)}
-        />
         <div className="grow" />
         <button title="Undo · Ctrl+Z" disabled={!past.current.length} onClick={() => undo()}>
           <Undo2 />
