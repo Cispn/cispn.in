@@ -20,7 +20,6 @@ import {
   PanelRightClose,
   PanelLeftClose,
   SplitSquareHorizontal,
-  Focus,
   RotateCcw,
   MousePointer2,
   Layers,
@@ -531,7 +530,6 @@ export default function Studio() {
               className={follow ? 'on' : ''}
               onClick={() => track(!follow)}
             >
-              <Focus />
               Follow
             </button>
           </div>
@@ -776,10 +774,6 @@ export default function Studio() {
           </button>
           <div className="grow" />
           <div className="bar-meta">
-            <span className="clip-count">
-              {parts.length} {parts.length === 1 ? 'clip' : 'clips'}
-            </span>
-            <span aria-hidden="true" className="zoom-sep" />
             <div className="zoom-group" role="group" aria-label="Timeline zoom">
               <div
                 className="glass-slider"
@@ -799,15 +793,6 @@ export default function Studio() {
                   onChange={(e) => scale(2 ** +e.target.value)}
                 />
               </div>
-              <span aria-hidden="true" className="zoom-sep" />
-              <button
-                className={`zoom-fit${zoom > 1 ? ' active' : ''}`}
-                title={hint('zoomFit', 'Fit timeline')}
-                disabled={zoom <= 1}
-                onClick={() => scale(1)}
-              >
-                Fit
-              </button>
             </div>
           </div>
         </div>

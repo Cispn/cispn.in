@@ -222,7 +222,8 @@
 .studio nav,
 .rates,
 .kb-tabs,
-.rigModes {
+.rigModes,
+.kviews {
   display: flex;
   align-items: center;
   background: #0f0f12;
@@ -239,7 +240,8 @@
 .studio nav button,
 .rates button,
 .kb-tabs button,
-.rigModes button {
+.rigModes button,
+.kviews button {
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
@@ -250,7 +252,8 @@
 .studio nav button:enabled:hover,
 .rates button:enabled:hover,
 .kb-tabs button:enabled:hover,
-.rigModes button:enabled:hover {
+.rigModes button:enabled:hover,
+.kviews button:enabled:hover {
   background: #ffffff06;
   color: #e4e4ec;
 }
@@ -703,23 +706,31 @@
   z-index: 10;
 }
 
-.rigModes {
+.rigModes,
+.kviews {
   padding: 3px;
   background: #0f0f12e6;
 }
-.rigModes button {
+.rigModes button,
+.kviews button {
   min-height: 26px;
   padding: 3px 11px;
+}
+.kviews button:enabled:hover {
+  background: #26262de6;
+  border-color: #ffffff10;
+  color: #f5f5f8;
 }
 .rig {
   gap: 8px;
 }
-.rig > button svg,
 .line button svg {
   width: 14px;
   height: 14px;
 }
 .rig > button {
+  min-height: 34px;
+  padding: 4px 13px;
   border-radius: 999px;
   background: #0f0f12e6;
   border: 1px solid #ffffff0c;
@@ -730,9 +741,6 @@
   border-color: #ffffff14;
   box-shadow: inset 0 1px 0 #ffffff10, 0 1px 2px #0006;
   color: #f5f5f8;
-}
-.rig > button.on svg {
-  color: #c5b9ff;
 }
 .bar .divider {
   height: 18px;
@@ -776,40 +784,15 @@
 .bar-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex: none;
-  padding-right: 4px;
-}
-.clip-count {
-  font-size: 12px;
-  font-weight: 500;
-  color: #7d7d8a;
-  font-variant-numeric: tabular-nums;
+  padding-right: 6px;
 }
 .zoom-group {
   display: flex;
   align-items: center;
-  gap: 8px;
   height: 28px;
   background: transparent;
   border: none;
-}
-.studio .bar .zoom-group button {
-  min-height: 24px;
-  height: 24px;
-  border-radius: 7px;
-  background: transparent;
-  color: #9393a1;
-  font-size: 12px;
-  font-weight: 540;
-  transition: color 0.13s, background 0.13s;
-}
-.studio .bar .zoom-group button:enabled:hover {
-  background: #ffffff0a;
-  color: #f5f5f8;
-}
-.studio .bar .zoom-group button:disabled {
-  opacity: 0.3;
 }
 /* Glass slider (inspired by novoline glassSlider + BrightSlider glow) */
 .glass-slider {
@@ -893,27 +876,9 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.zoom-sep {
-  width: 1px;
-  height: 14px;
-  background: #ffffff14;
-  margin: 0 2px;
-  flex: none;
-}
-.studio .bar .zoom-group .zoom-fit {
-  padding: 0 7px;
-  min-width: 0;
-}
-.studio .bar .zoom-group .zoom-fit.active {
-  color: #e2dbff;
-}
 @media (max-width: 950px) {
   .bar .divider {
     margin: 0 2px;
-  }
-  .clip-count,
-  .bar-meta > .zoom-sep {
-    display: none;
   }
 }
 @media (max-width: 790px) {
