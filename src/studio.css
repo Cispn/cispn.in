@@ -846,17 +846,33 @@
 }
 
 .rigModes,
+.kviews,
+.rig > button {
+  background: rgba(10, 10, 14, 0.62);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.rigModes,
 .kviews {
   padding: 3px;
-  background: #0f0f12e6;
 }
 .rigModes button,
 .kviews button {
   min-height: 26px;
   padding: 3px 11px;
 }
+.rigModes button.on {
+  background: rgba(255, 255, 255, 0.14);
+  color: #f5f5f8;
+  box-shadow: none;
+}
 .kviews button:enabled:hover {
-  background: #26262de6;
+  background: rgba(255, 255, 255, 0.1);
   color: #f5f5f8;
 }
 .rig {
@@ -867,15 +883,18 @@
   height: 14px;
 }
 .rig > button {
-  min-height: 34px;
+  min-height: 32px;
   padding: 4px 13px;
   border-radius: 999px;
-  background: #0f0f12e6;
   color: #a6a6b2;
+  transition: background 0.14s, color 0.14s;
+}
+.rig > button:enabled:hover {
+  background: rgba(24, 24, 30, 0.72);
+  color: #f5f5f8;
 }
 .rig > button.on {
-  background: #26262de6;
-  box-shadow: 0 1px 3px #0006;
+  background: rgba(255, 255, 255, 0.14);
   color: #f5f5f8;
 }
 .bar .divider {
