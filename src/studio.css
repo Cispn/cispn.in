@@ -31,12 +31,6 @@
   scrollbar-color: #49494f transparent;
 }
 .studio :focus-visible {
-  outline: 1px solid #ffffff30;
-  outline-offset: 0;
-}
-.studio input:focus-visible,
-.studio textarea:focus-visible,
-.studio select:focus-visible {
   outline: none;
 }
 .studio header,
@@ -66,13 +60,10 @@
   padding: 0 14px;
   min-height: 32px;
   background: #202026;
-  border: 1px solid #ffffff12;
-  box-shadow: inset 0 1px 0 #ffffff0d;
   color: #ececf2;
 }
 .studio header .soft:enabled:hover {
-  background: #2a2a32;
-  border-color: #ffffff1d;
+  background: #2c2c35;
   color: #fff;
 }
 .studio header .primary {
@@ -215,17 +206,15 @@
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(10, 10, 14, 0.56);
+  background: rgba(10, 10, 14, 0.62);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: none;
   padding: 6px 8px 6px 16px;
   border-radius: 999px;
   gap: 4px;
   white-space: nowrap;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.09),
-    0 14px 36px rgba(0, 0, 0, 0.58);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
 }
 .transport span {
   font-weight: 560;
@@ -254,8 +243,7 @@
   color: #fff;
 }
 .transport button.on {
-  background: rgba(255, 255, 255, 0.13);
-  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.14);
   color: #fff;
 }
 .transport .primary {
@@ -296,7 +284,6 @@
   display: flex;
   align-items: center;
   background: #0f0f12;
-  border: 1px solid #ffffff08;
   padding: 4px;
   border-radius: 999px;
   gap: 2px;
@@ -312,18 +299,18 @@
 .rigModes button,
 .kviews button {
   border-radius: 999px;
-  border: 1px solid transparent;
+  border: none;
   background: transparent;
   color: #9696a2;
   font-weight: 520;
-  transition: background 0.14s, color 0.14s, border-color 0.14s;
+  transition: background 0.14s, color 0.14s;
 }
 .studio nav button:enabled:hover,
 .rates button:enabled:hover,
 .kb-tabs button:enabled:hover,
 .rigModes button:enabled:hover,
 .kviews button:enabled:hover {
-  background: #ffffff06;
+  background: #ffffff08;
   color: #e4e4ec;
 }
 .studio nav button.on,
@@ -332,8 +319,7 @@
 .rigModes button.on {
   background: #26262d;
   color: #f5f5f8;
-  border-color: #ffffff12;
-  box-shadow: inset 0 1px 0 #ffffff10, 0 1px 2px #0006;
+  box-shadow: 0 1px 3px #0006;
   font-weight: 560;
 }
 .studio nav button {
@@ -624,10 +610,8 @@
   background: rgba(14, 14, 18, 0.88);
   backdrop-filter: blur(20px) saturate(135%);
   -webkit-backdrop-filter: blur(20px) saturate(135%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    0 24px 64px rgba(0, 0, 0, 0.65);
+  border: none;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68);
   color: white;
   padding: 18px;
   border-radius: 18px;
@@ -658,8 +642,7 @@
   gap: 8px;
 }
 .studio dialog .soft {
-  background: #202026;
-  border: 1px solid #ffffff12;
+  background: #222229;
   color: #e4e4ec;
   padding: 0 14px;
   min-height: 32px;
@@ -670,19 +653,18 @@
 }
 .studio textarea {
   width: 100%;
-  background: rgba(8, 8, 11, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(8, 8, 11, 0.84);
+  border: none;
   border-radius: 12px;
   padding: 12px 14px;
   height: 220px;
   margin: 14px 0;
   resize: none;
   font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  transition: border-color 0.14s, background 0.14s;
+  transition: background 0.14s;
 }
 .studio textarea:focus {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(10, 10, 14, 0.94);
+  background: rgba(11, 11, 15, 0.96);
   outline: none;
 }
 .studio kbd {
@@ -822,7 +804,6 @@
 }
 .kviews button:enabled:hover {
   background: #26262de6;
-  border-color: #ffffff10;
   color: #f5f5f8;
 }
 .rig {
@@ -837,13 +818,11 @@
   padding: 4px 13px;
   border-radius: 999px;
   background: #0f0f12e6;
-  border: 1px solid #ffffff0c;
   color: #a6a6b2;
 }
 .rig > button.on {
   background: #26262de6;
-  border-color: #ffffff14;
-  box-shadow: inset 0 1px 0 #ffffff10, 0 1px 2px #0006;
+  box-shadow: 0 1px 3px #0006;
   color: #f5f5f8;
 }
 .bar .divider {
@@ -977,8 +956,7 @@
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .glass-slider:has(input:focus-visible) .glass-knob {
-  outline: 1px solid #ffffff45;
-  outline-offset: 2px;
+  outline: none;
 }
 @media (max-width: 950px) {
   .bar .divider {
@@ -1013,7 +991,7 @@
   max-height: min(84dvh, 720px);
   padding: 0;
   background: #1a1a1e;
-  border: 1px solid #ffffff16;
+  border: none;
   border-radius: 18px;
   box-shadow: 0 28px 80px #000b;
   overflow: hidden;
@@ -1055,7 +1033,6 @@
   border-radius: 9px;
   background: #272530;
   color: var(--accent);
-  border: 1px solid #bdb0ff26;
   flex: none;
 }
 .kb-title h3 {
@@ -1090,14 +1067,13 @@
   min-width: 190px;
   height: 34px;
   background: #0f0f12;
-  border: 1px solid #ffffff0a;
   border-radius: 999px;
   padding: 0 6px 0 12px;
   gap: 7px;
-  transition: border-color 0.14s;
+  transition: background 0.14s;
 }
 .kb-search:focus-within {
-  border-color: #ffffff28;
+  background: #141418;
 }
 .kb-search svg {
   width: 14px;
@@ -1176,20 +1152,16 @@
   padding: 5px 7px 5px 11px;
   border-radius: 10px;
   background: #212126;
-  border: 1px solid #ffffff08;
-  transition: background 0.12s, border-color 0.12s;
+  transition: background 0.12s;
 }
 .kb-row:hover {
-  background: #26262c;
-  border-color: #ffffff14;
+  background: #28282f;
 }
 .kb-row.modified {
-  border-color: #ffffff1f;
+  background: #25252d;
 }
 .kb-row.recording {
-  background: #26262e;
-  border-color: #ffffff40;
-  box-shadow: 0 0 0 2px #ffffff12;
+  background: #2e2e38;
 }
 .kb-label {
   display: flex;
@@ -1255,11 +1227,9 @@
   padding: 0 6px;
   font: 600 11px/1 'Studio Inter', 'Segoe UI', system-ui, sans-serif;
   color: #e9e6ff;
-  background: #2c2c34;
-  border: 1px solid #ffffff1a;
-  border-bottom-color: #00000080;
+  background: #2f2f38;
   border-radius: 6px;
-  box-shadow: 0 1px 0 #0008, inset 0 1px 0 #ffffff0d;
+  box-shadow: 0 1px 2px #0006;
   white-space: nowrap;
 }
 .kb-unbound {
