@@ -21,7 +21,7 @@ import {
   RotateCcw,
   MousePointer2,
   Layers,
-  X,
+  Film,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -668,9 +668,9 @@ export default function Studio() {
           </nav>
           <div className="inspector">
             {panel === 'library' ? (
-              <div className="media-list">
+              <>
                 <button
-                  className="soft wide media-import"
+                  className="soft wide"
                   onClick={() => {
                     pendingTrack.current = null;
                     file.current?.click();
@@ -679,48 +679,26 @@ export default function Studio() {
                   <Plus />
                   Import files
                 </button>
-                {library.map((c, i) => {
-                  const rigType = rigOf(c);
-                  return (
-                    <div className="media-card" key={i}>
-                      <div className="media-card-head">
-                        <span className="media-name">
-                          <i className={`media-dot ${rigType.toLowerCase()}`} aria-hidden="true" />
-                          <b>{c.name}</b>
-                        </span>
-                        <span className="media-rig">{rigType}</span>
-                      </div>
-                      <div className="media-card-meta">
-                        <span>{limit(c).toFixed(2)}s</span>
-                        <span>
-                          {c.keys.length} {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                        </span>
-                      </div>
-                      <div className="media-card-actions">
-                        <button
-                          type="button"
-                          className="media-append"
-                          onClick={() => {
-                            const nextTrack = parts.length ? trackCount(parts) : 0;
-                            insert([segment(c, nextTrack, 0)], parts.length, false);
-                          }}
-                        >
-                          Append to timeline
-                        </button>
-                        <button
-                          type="button"
-                          className="media-remove"
-                          title={`Remove ${c.name}`}
-                          aria-label={`Remove ${c.name}`}
-                          onClick={() => store((old) => old.filter((_, idx) => idx !== i))}
-                        >
-                          <X />
-                        </button>
-                      </div>
+                {library.map((c, i) => (
+                  <button
+                    className="media"
+                    key={i}
+                    onClick={() => {
+                      const nextTrack = parts.length ? trackCount(parts) : 0;
+                      insert([segment(c, nextTrack, 0)], parts.length, false);
+                    }}
+                  >
+                    <Film />
+                    <div>
+                      <b>{c.name}</b>
+                      <small>
+                        {rigOf(c)} · {limit(c).toFixed(2)}s
+                      </small>
                     </div>
-                  );
-                })}
-              </div>
+                    <Plus />
+                  </button>
+                ))}
+              </>
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
