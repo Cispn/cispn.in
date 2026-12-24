@@ -8,7 +8,7 @@ if (legacy) history.replaceState(null, '', '/editor');
 const editor = legacy || /^\/editor\/?$/.test(location.pathname);
 const Studio = lazy(() => import('./Studio'));
 if (editor) {
-  document.title = 'Cispn Studio';
+  document.title = 'Cispn Studio & / editor';
   document.documentElement.style.background = '#0c0c0e';
   document.body.style.background = '#0c0c0e';
   let icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
