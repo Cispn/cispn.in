@@ -343,40 +343,13 @@
 .clip-panel {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding-top: 2px;
-}
-.clip-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.studio .clipname {
-  flex: 1;
-  font-size: 16px;
-  letter-spacing: -0.02em;
-  font-weight: 620;
-  padding: 4px 6px;
-  margin-left: -6px;
-  border-radius: 8px;
-  color: #f4f4f8;
-}
-.clip-dur {
-  font-size: 11.5px;
-  font-weight: 540;
-  color: #9696a4;
-  background: #0f0f12;
-  padding: 4px 9px;
-  border-radius: 999px;
-  font-variant-numeric: tabular-nums;
-  flex: none;
+  gap: 10px;
+  padding-top: 4px;
 }
 .panel-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
-  border-top: 1px solid #ffffff09;
+  gap: 10px;
 }
 .line {
   margin-top: 0;
@@ -453,11 +426,6 @@
   width: 66px;
   height: 26px;
   padding: 0 9px;
-}
-.trim-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
 }
 .studio label.toggle-row {
   padding: 0 2px;
