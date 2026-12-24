@@ -496,19 +496,11 @@
   display: none;
 }
 .outputs {
-  gap: 8px;
-  padding-top: 10px;
+  border-top: 1px solid #303034;
+  padding-top: 7px;
 }
-.studio .outputs button {
-  min-height: 32px;
-  border-radius: 999px;
-  background: #202026;
-  color: #e4e4ec;
+.outputs button {
   font-size: 12px;
-}
-.studio .outputs button:enabled:hover {
-  background: #2c2c35;
-  color: #fff;
 }
 .studio .media,
 .wide {
