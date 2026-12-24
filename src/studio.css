@@ -759,18 +759,18 @@
 .piece.picked {
   border: none;
   box-shadow:
-    0 6px 24px rgba(47, 107, 255, 0.28),
-    0 6px 24px rgba(255, 69, 181, 0.2);
+    0 4px 16px rgba(47, 107, 255, 0.14),
+    0 4px 16px rgba(255, 69, 181, 0.1);
   background: linear-gradient(
     120deg,
-    rgba(0, 206, 248, 0.88) 0%,
-    rgba(47, 107, 255, 0.88) 32%,
-    rgba(148, 56, 255, 0.88) 62%,
-    rgba(255, 69, 181, 0.86) 84%,
-    rgba(255, 183, 94, 0.82) 100%
+    rgba(0, 178, 224, 0.46) 0%,
+    rgba(38, 86, 224, 0.48) 32%,
+    rgba(126, 48, 228, 0.48) 62%,
+    rgba(220, 52, 158, 0.44) 84%,
+    rgba(228, 150, 74, 0.4) 100%
   );
-  color: #ffffff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.28);
+  color: #f4f7ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 .piece.picked::before {
   content: '';
@@ -778,9 +778,9 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.04) 48%,
-    rgba(0, 0, 0, 0.12) 100%
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.02) 48%,
+    rgba(0, 0, 0, 0.18) 100%
   );
   pointer-events: none;
 }
