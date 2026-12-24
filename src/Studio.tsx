@@ -692,7 +692,8 @@ export default function Studio() {
                     <div>
                       <b>{c.name}</b>
                       <small>
-                        {rigOf(c)} · {limit(c).toFixed(2)}s
+                        {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
+                        {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
                       </small>
                     </div>
                     <Plus />
