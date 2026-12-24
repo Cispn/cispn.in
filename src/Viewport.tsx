@@ -11,8 +11,9 @@ import {
   GridHelper,
   Fog,
   Box3,
-  LatheGeometry,
-  Vector2,
+  Float32BufferAttribute,
+  Color,
+  TextureLoader,
   CanvasTexture,
   SRGBColorSpace,
   BufferGeometry,
@@ -21,132 +22,115 @@ import {
   PlaneGeometry,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { zero, type Pose } from './motion';
+import data from './previewData.json';
 
-function rig(r15: boolean) {
+// BlockBuddy Free 1.2 by In This Blox World, adapted for this animation preview.
+// https://bylineco4u.itch.io/blockbuddy-free-blocky-character-rig
+// Blender bind positions are stored in Y-up space at 1/10000 unit precision.
+const scale = 2.26;
+type PartName = Exclude<keyof typeof data, 'face_eyes' | 'face_mouth'>;
+const palette = [0xd9dae4, 0x85889e, 0x515367, 0x64667c].map((c) => new Color(c));
+function bodyGeometry(name: PartName, pivot: Vector3) {
+  const [count, encoded] = data[name] as [number, string];
+  // Each 10-byte vertex stores 3 int16 positions, 3 int8 normals and a palette index.
+  const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
+  const view = new DataView(bytes.buffer);
+  const positions: number[] = [],
+    normals: number[] = [],
+    colors: number[] = [],
+    triangles: number[] = [];
+  for (let i = 0; i < count * 10; i += 10) {
+    positions.push(
+      view.getInt16(i, true) / 10000 - pivot.x,
+      view.getInt16(i + 2, true) / 10000 - pivot.y,
+      view.getInt16(i + 4, true) / 10000 - pivot.z,
+    );
+    normals.push(view.getInt8(i + 6) / 127, view.getInt8(i + 7) / 127, view.getInt8(i + 8) / 127);
+    const tint = palette[view.getUint8(i + 9)];
+    colors.push(tint.r, tint.g, tint.b);
+  }
+  // The Y/Z axis swap reverses winding.
+  for (let i = count * 10; i < bytes.length; i += 6)
+    triangles.push(
+      view.getUint16(i, true),
+      view.getUint16(i + 4, true),
+      view.getUint16(i + 2, true),
+    );
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  geometry.setIndex(triangles);
+  return geometry;
+}
+
+function rig(r15: boolean, redraw: () => void) {
   const root = new Group();
-  root.position.y = 3;
-  const parts = new Map<string, Group>();
-  parts.set('HumanoidRootPart', root);
-  const boxes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
-  function part(
-    parent: Group,
-    name: string,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    d: number,
-    offset: number,
-  ) {
-    const pivot = new Group();
-    pivot.position.set(x, y, 0);
-    parent.add(pivot);
+  const parts = new Map<string, Group>([['HumanoidRootPart', root]]);
+  const meshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
+  const rest = new Map<Group, Vector3>([[root, new Vector3(0, 1.22, 0)]]);
+  root.scale.setScalar(scale);
+  function part(parent: Group, name: PartName, x: number, y: number) {
+    const pivot = new Vector3(x, y, 0);
+    const mount = new Group();
+    mount.position.copy(pivot).sub(rest.get(parent)!);
+    parent.add(mount);
     const joint = new Group();
-    pivot.add(joint);
+    rest.set(joint, pivot);
     parts.set(name, joint);
-    const bend = /UpperArm|LowerArm|UpperLeg|LowerLeg/.test(name);
-    const head = name === 'Head';
-    const geometry = head
-      ? new LatheGeometry(
-          [
-            [0, -0.6],
-            [0.31, -0.6],
-            [0.42, -0.585],
-            [0.51, -0.545],
-            [0.575, -0.46],
-            [0.6, -0.35],
-            [0.6, 0.29],
-            [0.586, 0.38],
-            [0.545, 0.466],
-            [0.478, 0.536],
-            [0.39, 0.58],
-            [0.29, 0.6],
-            [0, 0.6],
-          ].map(([r, y]) => new Vector2(r, y)),
-          64,
-        )
-      : new RoundedBoxGeometry(
-          w - 0.024,
-          h - (bend ? 0.002 : 0.024),
-          d - (name.includes('Arm') ? 0.032 : 0.018),
-          1,
-          bend ? 0.035 : Math.min(0.055, h * 0.15),
-        );
-    // Straight elbows and knees meet flush. Keep the outside end bevels.
-    if (bend) {
-      const { position } = geometry.attributes;
-      const side = name.includes('Upper') ? -1 : 1;
-      for (let i = 0; i < position.count; i++) {
-        if (position.getY(i) * side > h / 2 - 0.04) position.setY(i, side * (h / 2 - 0.001));
-      }
-      geometry.computeVertexNormals();
-    }
-    const color = name.includes('Torso') ? 0x77777e : /Leg|Foot/.test(name) ? 0x525259 : 0xb3b3ba;
-    // Only the distant floor grid should fade. Keep the body visible at every zoom.
-    const mat = new MeshStandardMaterial({ color, roughness: head ? 0.39 : 0.65, fog: false });
-    if (head) {
-      // Use the actual profile height so the cylindrical face stays undistorted.
-      const { position, uv } = geometry.attributes;
-      for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / 1.2 + 0.5);
-
-      const c = document.createElement('canvas');
-      c.width = 1024;
-      c.height = 512;
-      const ctx = c.getContext('2d')!;
-      ctx.fillStyle = 'white';
-      ctx.fillRect(0, 0, 1024, 512);
-      ctx.fillStyle = '#080809';
-      for (const x of [481, 543]) {
-        ctx.beginPath();
-        ctx.ellipse(x, 166, 10, 37, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.beginPath();
-      ctx.moveTo(453, 327);
-      ctx.quadraticCurveTo(512, 474, 571, 327);
-      ctx.lineWidth = 18;
-      ctx.lineCap = 'round';
-      ctx.stroke();
-      mat.map = new CanvasTexture(c);
-      mat.map.colorSpace = SRGBColorSpace;
-    }
-    const box = new Mesh(geometry, mat);
-    box.position.y = offset;
-    box.name = name;
-    boxes.push(box);
-    joint.add(box);
+    mount.add(joint);
+    const mesh = new Mesh(
+      bodyGeometry(name, pivot),
+      new MeshStandardMaterial({ vertexColors: true, fog: false, roughness: 0.76 }),
+    );
+    meshes.push(mesh);
+    joint.add(mesh);
     return joint;
   }
-  const lower = part(root, r15 ? 'LowerTorso' : 'Torso', 0, 0, 2, r15 ? 0.4 : 2, 1, r15 ? -0.8 : 0);
-  const chest = r15 ? part(lower, 'UpperTorso', 0, -0.6, 2, 1.6, 1, 0.8) : lower;
-  const top = r15 ? 1.6 : 1;
-  part(chest, 'Head', 0, top, 1.25, 1.18, 1.17, 0.6);
-  for (const [side, s] of [
+  // R15 splits the imported torso and limbs at their new articulation points.
+  const waist = part(root, r15 ? 'LowerTorso' : 'Torso', 0, r15 ? 0.8 : 1.22);
+  const chest = r15 ? part(waist, 'UpperTorso', 0, 0.98) : waist;
+  const head = part(chest, 'Head', 0, 1.68);
+  head.scale.set(0.755, 0.74, 0.755);
+  for (const [side, sign] of [
     ['Left', 1],
     ['Right', -1],
   ] as const) {
-    for (const arm of [true, false]) {
-      const limb = arm ? 'Arm' : 'Leg';
-      const y = arm ? top - 0.5 : -1;
-      const upper = part(
-        arm ? chest : lower,
-        side + (r15 ? 'Upper' : ' ') + limb,
-        s * (arm ? 1.5 : 0.5),
-        y,
-        1,
-        r15 ? 1 : 2,
-        1,
-        (arm ? 0.5 : 0) - (r15 ? 0.5 : 1),
-      );
-      if (r15) {
-        const mid = part(upper, side + 'Lower' + limb, 0, arm ? -0.5 : -1, 1, 0.76, 1, -0.38);
-        part(mid, side + (arm ? 'Hand' : 'Foot'), 0, -0.76, 1, 0.24, arm ? 1 : 1.08, -0.12);
-      }
+    const shoulder = sign * 0.69,
+      hip = sign * 0.235;
+    if (r15) {
+      const arm = part(chest, side === 'Left' ? 'LeftUpperArm' : 'RightUpperArm', shoulder, 1.48);
+      const elbow = part(arm, side === 'Left' ? 'LeftLowerArm' : 'RightLowerArm', shoulder, 1.165);
+      part(elbow, side === 'Left' ? 'LeftHand' : 'RightHand', shoulder, 0.93);
+      const leg = part(waist, side === 'Left' ? 'LeftUpperLeg' : 'RightUpperLeg', hip, 0.8);
+      const knee = part(leg, side === 'Left' ? 'LeftLowerLeg' : 'RightLowerLeg', hip, 0.46);
+      part(knee, side === 'Left' ? 'LeftFoot' : 'RightFoot', hip, 0.152);
+    } else {
+      part(chest, side === 'Left' ? 'Left Arm' : 'Right Arm', shoulder, 1.48);
+      part(waist, side === 'Left' ? 'Left Leg' : 'Right Leg', hip, 0.8);
     }
   }
-  return { root, parts, boxes };
+  // Use the default UV cell of each supplied face sheet.
+  const loader = new TextureLoader();
+  for (const [image, w, y] of [
+    [data.face_eyes, 0.78, 2.115],
+    [data.face_mouth, 0.54, 1.85],
+  ] as const) {
+    const map = loader.load(image, redraw);
+    map.colorSpace = SRGBColorSpace;
+    map.repeat.set(0.25, 0.5);
+    map.offset.set(0, 0.5);
+    const face = new Mesh(
+      new PlaneGeometry(w, w / 2),
+      new MeshStandardMaterial({ map, transparent: true, depthWrite: false, fog: false }),
+    );
+    face.rotation.y = Math.PI;
+    face.position.set(0, y - 1.68, -0.394);
+    meshes.push(face);
+    head.add(face);
+  }
+  return { root, parts, meshes };
 }
 type Props = { pose: Pose; r15: boolean; follow: boolean };
 export default function Viewport({ pose, r15, follow }: Props) {
@@ -169,7 +153,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
     const controls = new OrbitControls(cam, el);
     controls.minDistance = 2;
     controls.maxDistance = 70;
-    const { root, boxes, parts } = rig(r15);
+
     scene.fog = new Fog(0x151517, 16, 42);
     const grid = new GridHelper(80, 64, 0x48484e, 0x3a3a40);
     grid.material.transparent = true;
@@ -189,9 +173,12 @@ export default function Viewport({ pose, r15, follow }: Props) {
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.005;
-    const light = new DirectionalLight(0xffffff, 2.85);
-    light.position.set(-2, 9, -2);
-    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0xaaaab3, 1.92), light);
+    const light = new DirectionalLight(0xffffff, 2.32);
+    light.position.set(-3, 8, -4);
+    const rim = new DirectionalLight(0xc9d6ff, 1.25);
+    rim.position.set(4, 4, 5);
+    scene.add(rim);
+
     let renderFrame = 0;
     const draw = () => {
       if (renderFrame) return;
@@ -200,6 +187,11 @@ export default function Viewport({ pose, r15, follow }: Props) {
         renderer.render(scene, cam);
       });
     };
+    let disposed = false;
+    const { root, parts, meshes } = rig(r15, () => {
+      if (!disposed) draw();
+    });
+    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0xaaaab3, 1.92), light);
     controls.addEventListener('change', draw);
     const focus = new Vector3(0, 2.6, 0);
     const bounds = new Box3(),
@@ -266,7 +258,8 @@ export default function Viewport({ pose, r15, follow }: Props) {
     update.current = (p, track) => {
       for (const [name, g] of parts) {
         const a = p[name] ?? p[aliases[name]] ?? zero;
-        g.position.set(a[0], a[1] + (g === root ? 3 : 0), a[2]);
+        if (g === root) g.position.set(a[0], a[1] + 1.22 * scale, a[2]);
+        else g.position.set(a[0], a[1], a[2]).divideScalar(scale);
         g.rotation.set((a[3] * Math.PI) / 180, (a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180);
       }
       bounds.setFromObject(root);
@@ -288,12 +281,13 @@ export default function Viewport({ pose, r15, follow }: Props) {
     };
     return () => {
       cancelAnimationFrame(frame);
+      disposed = true;
       cancelAnimationFrame(renderFrame);
       observer.disconnect();
       controls.dispose();
       tex.dispose();
-      for (const b of boxes) b.material.map?.dispose();
-      for (const b of [...boxes, grid, ring]) {
+      for (const b of meshes) b.material.map?.dispose();
+      for (const b of [...meshes, grid, ring]) {
         b.geometry.dispose();
         b.material.dispose();
       }
