@@ -1,3 +1,9 @@
+@font-face {
+  font-family: 'Studio Inter';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+}
 .studio {
   --panel: #18181b;
   --soft: #262629;
@@ -11,9 +17,11 @@
   padding: 0 14px 14px;
   color: #efeff3;
   font:
-    13px/1.4 'Segoe UI',
+    13px/1.45 'Studio Inter',
+    'Segoe UI',
     system-ui,
     sans-serif;
+  letter-spacing: -0.012em;
   font-variant-numeric: tabular-nums;
   overflow: auto;
   color-scheme: dark;
@@ -73,7 +81,7 @@
   white-space: nowrap;
   flex-shrink: 0;
   transition: background 0.13s;
-  font-weight: 500;
+  font-weight: 530;
 }
 .studio button,
 .studio a {
@@ -94,6 +102,7 @@
   cursor: default;
 }
 .studio svg {
+  stroke-width: 1.8;
   width: 16px;
   height: 16px;
   flex: none;
@@ -209,8 +218,9 @@
   box-shadow: 0 5px 24px #0002;
 }
 .transport span {
-  font-weight: 500;
+  font-weight: 530;
   margin-right: 8px;
+  font-size: 12px;
 }
 .transport button {
   padding: 8px;
@@ -258,8 +268,8 @@
   margin-top: 8px;
 }
 .line small:first-child {
-  letter-spacing: 1.2px;
-  font-size: 10px;
+  letter-spacing: 0.01em;
+  font-size: 12px;
   font-weight: 600;
 }
 .studio .clipname {
@@ -407,9 +417,9 @@
 }
 .ruler span {
   position: absolute;
-  top: 7px;
+  top: 3px;
   font-size: 11px;
-  color: #9999a3;
+  color: #aaaab5;
   transform: translateX(-30%);
 }
 .piece,
@@ -501,7 +511,7 @@
 .dropLine {
   position: absolute;
   width: 2px;
-  top: 18px;
+  top: 26px;
   bottom: 5px;
   background: white;
   pointer-events: none;
@@ -684,4 +694,96 @@
   place-items: center;
   background: #111a;
   z-index: 10;
+}
+
+.rigModes {
+  display: flex;
+  padding: 3px;
+  background: #242427ed;
+  border-radius: 24px;
+}
+.rigModes button {
+  background: transparent;
+  min-height: 28px;
+  padding: 4px 11px;
+}
+.rig {
+  gap: 8px;
+}
+.rig > button svg,
+.line button svg {
+  width: 14px;
+  height: 14px;
+}
+.rig > button.on {
+  background: #303036;
+  color: white;
+}
+.rig > button.on svg {
+  color: #c5b9ff;
+}
+.bar .divider {
+  height: 18px;
+  width: 1px;
+  flex: none;
+  background: #343439;
+  margin: 0 4px;
+}
+.bar button:not(.soft):has(> svg:only-child) {
+  min-width: 34px;
+}
+.studio .bar .soft {
+  padding-inline: 13px;
+}
+.studio .line button {
+  min-height: 28px;
+  padding: 6px;
+}
+.studio .piece small {
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.studio .switch {
+  padding: 3px;
+}
+.studio .bar input[type='range'] {
+  appearance: none;
+  background: #46464e;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.bar input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f5f5f8;
+}
+.studio .inspector label {
+  font-size: 12.5px;
+}
+@media (max-width: 950px) {
+  .bar .divider {
+    margin: 0 2px;
+  }
+}
+@media (max-width: 790px) {
+  .rigModes button {
+    padding: 3px 7px;
+  }
+  .rig {
+    gap: 3px;
+  }
+  .rig > button svg {
+    display: none;
+  }
+  .rig > button,
+  .kviews button {
+    padding: 4px 7px;
+  }
+}
+@media (max-width: 385px) {
+  .kviews {
+    top: 53px;
+  }
 }

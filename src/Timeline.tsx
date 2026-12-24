@@ -130,11 +130,14 @@ export default function Timeline({
         }}
       >
         <div className="ruler" style={{ backgroundSize: (step * px) / 5 + 'px 5px' }}>
-          {Array.from({ length: Math.min(2500, Math.ceil((duration || 5) / step) + 1) }, (_, i) => (
-            <span key={i} style={{ left: x(i * step) }}>
-              {round(i * step)}s
-            </span>
-          ))}
+          {Array.from(
+            { length: Math.min(2500, Math.floor((duration || 5) / step) + 1) },
+            (_, i) => (
+              <span key={i} style={{ left: x(i * step) }}>
+                {round(i * step)}s
+              </span>
+            ),
+          )}
         </div>
         {rows.map(({ part, i, start, end }) => (
           <div
@@ -149,7 +152,7 @@ export default function Timeline({
             <div>
               <b>{part.name}</b>
               <small>
-                {(end - start).toFixed(2)}s　{part.reverse ? '↶ ' : ''}
+                {(end - start).toFixed(2)}s · {part.reverse ? '↶ ' : ''}
                 {part.speed}×
               </small>
             </div>

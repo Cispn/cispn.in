@@ -10,6 +10,7 @@ import {
   DirectionalLight,
   GridHelper,
   Fog,
+  Box3,
   LatheGeometry,
   Vector2,
   CanvasTexture,
@@ -45,37 +46,50 @@ function rig(r15: boolean) {
     const joint = new Group();
     pivot.add(joint);
     parts.set(name, joint);
+    const bend = /UpperArm|LowerArm|UpperLeg|LowerLeg/.test(name);
     const head = name === 'Head';
     const geometry = head
       ? new LatheGeometry(
           [
-            [0, -0.55],
-            [0.37, -0.55],
-            [0.47, -0.53],
-            [0.54, -0.47],
-            [0.59, -0.36],
-            [0.59, 0.32],
-            [0.57, 0.4],
-            [0.52, 0.48],
-            [0.45, 0.53],
-            [0.35, 0.55],
-            [0, 0.55],
+            [0, -0.6],
+            [0.31, -0.6],
+            [0.42, -0.585],
+            [0.51, -0.545],
+            [0.575, -0.46],
+            [0.6, -0.35],
+            [0.6, 0.29],
+            [0.586, 0.38],
+            [0.545, 0.466],
+            [0.478, 0.536],
+            [0.39, 0.58],
+            [0.29, 0.6],
+            [0, 0.6],
           ].map(([r, y]) => new Vector2(r, y)),
           64,
         )
       : new RoundedBoxGeometry(
-          w - 0.018,
-          h - 0.018,
+          w - 0.024,
+          h - (bend ? 0.002 : 0.024),
           d - (name.includes('Arm') ? 0.032 : 0.018),
-          2,
-          0.034,
+          1,
+          bend ? 0.035 : Math.min(0.055, h * 0.15),
         );
-    const color = name.includes('Torso') ? 0x83828b : /Leg|Foot/.test(name) ? 0x575762 : 0xc6c6ce;
-    const mat = new MeshStandardMaterial({ color, roughness: 0.59 });
+    // Straight elbows and knees meet flush. Keep the outside end bevels.
+    if (bend) {
+      const { position } = geometry.attributes;
+      const side = name.includes('Upper') ? -1 : 1;
+      for (let i = 0; i < position.count; i++) {
+        if (position.getY(i) * side > h / 2 - 0.04) position.setY(i, side * (h / 2 - 0.001));
+      }
+      geometry.computeVertexNormals();
+    }
+    const color = name.includes('Torso') ? 0x77777e : /Leg|Foot/.test(name) ? 0x525259 : 0xb3b3ba;
+    // Only the distant floor grid should fade. Keep the body visible at every zoom.
+    const mat = new MeshStandardMaterial({ color, roughness: head ? 0.39 : 0.65, fog: false });
     if (head) {
       // Use the actual profile height so the cylindrical face stays undistorted.
       const { position, uv } = geometry.attributes;
-      for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / 1.1 + 0.5);
+      for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / 1.2 + 0.5);
 
       const c = document.createElement('canvas');
       c.width = 1024;
@@ -84,14 +98,14 @@ function rig(r15: boolean) {
       ctx.fillStyle = 'white';
       ctx.fillRect(0, 0, 1024, 512);
       ctx.fillStyle = '#080809';
-      for (const x of [478, 546]) {
+      for (const x of [481, 543]) {
         ctx.beginPath();
-        ctx.ellipse(x, 183, 10, 33, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, 166, 10, 37, 0, 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.beginPath();
-      ctx.moveTo(449, 309);
-      ctx.quadraticCurveTo(512, 460, 575, 309);
+      ctx.moveTo(453, 327);
+      ctx.quadraticCurveTo(512, 474, 571, 327);
       ctx.lineWidth = 18;
       ctx.lineCap = 'round';
       ctx.stroke();
@@ -105,48 +119,30 @@ function rig(r15: boolean) {
     joint.add(box);
     return joint;
   }
-  const lower = part(
-    root,
-    r15 ? 'LowerTorso' : 'Torso',
-    0,
-    0,
-    2,
-    r15 ? 0.65 : 2,
-    1,
-    r15 ? -0.675 : 0,
-  );
-  const chest = r15 ? part(lower, 'UpperTorso', 0, -0.35, 2, 1.35, 1, 0.675) : lower;
-  const top = r15 ? 1.35 : 1;
-  part(chest, 'Head', 0, top, 1.25, 1.18, 1.17, 0.55);
+  const lower = part(root, r15 ? 'LowerTorso' : 'Torso', 0, 0, 2, r15 ? 0.4 : 2, 1, r15 ? -0.8 : 0);
+  const chest = r15 ? part(lower, 'UpperTorso', 0, -0.6, 2, 1.6, 1, 0.8) : lower;
+  const top = r15 ? 1.6 : 1;
+  part(chest, 'Head', 0, top, 1.25, 1.18, 1.17, 0.6);
   for (const [side, s] of [
     ['Left', 1],
     ['Right', -1],
   ] as const) {
     for (const arm of [true, false]) {
       const limb = arm ? 'Arm' : 'Leg';
-      const y = arm ? top - 0.45 : -1;
+      const y = arm ? top - 0.5 : -1;
       const upper = part(
         arm ? chest : lower,
         side + (r15 ? 'Upper' : ' ') + limb,
         s * (arm ? 1.5 : 0.5),
         y,
         1,
-        r15 ? 0.9 : 2,
+        r15 ? 1 : 2,
         1,
-        (arm ? 0.45 : 0) - (r15 ? 0.45 : 1),
+        (arm ? 0.5 : 0) - (r15 ? 0.5 : 1),
       );
       if (r15) {
-        const mid = part(
-          upper,
-          side + 'Lower' + limb,
-          0,
-          arm ? -0.45 : -0.9,
-          0.94,
-          0.78,
-          0.94,
-          -0.39,
-        );
-        part(mid, side + (arm ? 'Hand' : 'Foot'), 0, -0.78, 0.94, 0.32, arm ? 0.94 : 1.12, -0.16);
+        const mid = part(upper, side + 'Lower' + limb, 0, arm ? -0.5 : -1, 1, 0.76, 1, -0.38);
+        part(mid, side + (arm ? 'Hand' : 'Foot'), 0, -0.76, 1, 0.24, arm ? 1 : 1.08, -0.12);
       }
     }
   }
@@ -174,7 +170,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
     controls.minDistance = 2;
     controls.maxDistance = 70;
     const { root, boxes, parts } = rig(r15);
-    scene.fog = new Fog(0x151517, 13, 30);
+    scene.fog = new Fog(0x151517, 16, 42);
     const grid = new GridHelper(80, 64, 0x48484e, 0x3a3a40);
     grid.material.transparent = true;
     grid.material.opacity = 0.58;
@@ -189,26 +185,56 @@ export default function Viewport({ pose, r15, follow }: Props) {
     const tex = new CanvasTexture(shadow);
     const ring = new Mesh(
       new PlaneGeometry(5, 3),
-      new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+      new MeshBasicMaterial({ map: tex, fog: false, transparent: true, depthWrite: false }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.005;
-    const light = new DirectionalLight(0xfffaff, 2.3);
-    light.position.set(4, 9, -3);
-    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0x95959c, 1.55), light);
-    const draw = () => renderer.render(scene, cam);
+    const light = new DirectionalLight(0xffffff, 2.85);
+    light.position.set(-2, 9, -2);
+    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0xaaaab3, 1.92), light);
+    let renderFrame = 0;
+    const draw = () => {
+      if (renderFrame) return;
+      renderFrame = requestAnimationFrame(() => {
+        renderFrame = 0;
+        renderer.render(scene, cam);
+      });
+    };
     controls.addEventListener('change', draw);
-    const last = new Vector3();
+    const focus = new Vector3(0, 2.6, 0);
+    const bounds = new Box3(),
+      shift = new Vector3();
+    let frame = 0,
+      lastTick = 0,
+      initialized = false;
+    // Damp camera translation independently from the pose and preserve the user's orbit.
+    function followFrame(now: number) {
+      frame = 0;
+      const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      shift.subVectors(focus, controls.target);
+      const distance = shift.length();
+      const limit = controls.getDistance() * 0.06 * Math.min(1, cam.aspect);
+      if (distance > 0.001 && initialized) {
+        // Bound lag on fast moves so jumps and cuts never push the rig out of shot.
+        shift.multiplyScalar(Math.max(1 - Math.exp(-12 * dt), 1 - limit / distance));
+        frame = requestAnimationFrame(followFrame);
+      }
+      cam.position.add(shift);
+      controls.target.add(shift);
+      controls.update();
+      initialized = true;
+    }
     cameraView.current = (v) => {
-      controls.target.set(0, 2.35, 0).add(last);
+      controls.target.copy(focus);
       cam.position
         .copy(controls.target)
         .add(
           v === 'Front'
-            ? new Vector3(0, 0, -12)
+            ? new Vector3(0, 0, -14)
             : v === 'Side'
-              ? new Vector3(-12, 0, 0)
-              : new Vector3(5, 2.65, -12.7),
+              ? new Vector3(-14, 0, 0)
+              : new Vector3(5.25, 2.3, -13.35),
         );
       controls.update();
     };
@@ -219,32 +245,50 @@ export default function Viewport({ pose, r15, follow }: Props) {
       if (w && h) {
         renderer.setSize(w, h, false);
         cam.aspect = w / h;
+        cam.setViewOffset(w, h, 0, -Math.min(8, h * 0.02), w, h);
         cam.updateProjectionMatrix();
         draw();
       }
     });
     observer.observe(el);
 
+    // Preserve the main motion channels when previewing a take on the other rig.
+    const equivalent: Record<string, string> = {
+      Torso: 'LowerTorso',
+      'Left Arm': 'LeftUpperArm',
+      'Right Arm': 'RightUpperArm',
+      'Left Leg': 'LeftUpperLeg',
+      'Right Leg': 'RightUpperLeg',
+    };
+    const aliases = r15
+      ? Object.fromEntries(Object.entries(equivalent).map(([a, b]) => [b, a]))
+      : equivalent;
     update.current = (p, track) => {
       for (const [name, g] of parts) {
-        const a = p[name] ?? zero;
+        const a = p[name] ?? p[aliases[name]] ?? zero;
         g.position.set(a[0], a[1] + (g === root ? 3 : 0), a[2]);
         g.rotation.set((a[3] * Math.PI) / 180, (a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180);
       }
-      const pos = (parts.get(r15 ? 'LowerTorso' : 'Torso') ?? root).getWorldPosition(new Vector3());
-      pos.y = 0;
-      ring.position.x = pos.x;
-      ring.position.z = pos.z;
-      if (track) {
-        const shift = pos.clone().sub(last);
-        controls.target.add(shift);
-        cam.position.add(shift);
-        controls.update();
+      bounds.setFromObject(root);
+      bounds.getCenter(focus);
+      ring.position.x = focus.x;
+      ring.position.z = focus.z;
+      grid.position.set(Math.round(focus.x / 1.25) * 1.25, 0, Math.round(focus.z / 1.25) * 1.25);
+      controls.enablePan = !track;
+      if (!track) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else if (!frame) {
+        lastTick = performance.now();
+        if (!initialized) followFrame(lastTick);
+        else if (controls.target.distanceToSquared(focus) > 1e-8)
+          frame = requestAnimationFrame(followFrame);
       }
-      if (track) last.copy(pos);
       draw();
     };
     return () => {
+      cancelAnimationFrame(frame);
+      cancelAnimationFrame(renderFrame);
       observer.disconnect();
       controls.dispose();
       tex.dispose();

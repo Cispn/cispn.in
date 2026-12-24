@@ -18,8 +18,10 @@ import {
   Plus,
   Minus,
   Keyboard,
-  ChevronsLeft,
-  ChevronsRight,
+  PanelRightClose,
+  PanelLeftClose,
+  SplitSquareHorizontal,
+  Focus,
   RotateCcw,
   MousePointer2,
   Layers,
@@ -500,12 +502,26 @@ export default function Studio() {
         <div className="stage">
           <Viewport pose={pose} r15={(rig === 'Auto' ? auto : rig) === 'R15'} follow={follow} />
           <div className="rig">
-            <select aria-label="Preview rig" value={rig} onChange={(e) => setRig(e.target.value)}>
-              <option value="Auto">Auto · {auto}</option>
-              <option>R6</option>
-              <option>R15</option>
-            </select>
-            <button className={follow ? 'on' : ''} onClick={() => track(!follow)}>
+            <div className="rigModes" role="group" aria-label="Preview rig">
+              {['Auto', 'R6', 'R15'].map((mode) => (
+                <button
+                  key={mode}
+                  title={mode === 'Auto' ? 'Auto · ' + auto : mode}
+                  aria-pressed={mode === rig}
+                  className={mode === rig ? 'on' : ''}
+                  onClick={() => setRig(mode)}
+                >
+                  {mode}
+                </button>
+              ))}
+            </div>
+            <button
+              aria-pressed={follow}
+              title="Follow body movement"
+              className={follow ? 'on' : ''}
+              onClick={() => track(!follow)}
+            >
+              <Focus />
               Follow
             </button>
           </div>
@@ -576,7 +592,7 @@ export default function Studio() {
             ) : single ? (
               <section key={index}>
                 <div className="line">
-                  <small>CLIP {String(index + 1).padStart(2, '0')}</small>
+                  <small>Clip {String(index + 1).padStart(2, '0')}</small>
                   <small>{lengthOf(current).toFixed(2)} s</small>
                 </div>
                 <input
@@ -611,7 +627,7 @@ export default function Studio() {
                   ))}
                 </div>
                 <Field
-                  label="Custom speed ×"
+                  label="Custom speed"
                   value={current.speed}
                   change={(v) =>
                     replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) })
@@ -698,6 +714,7 @@ export default function Studio() {
             <Plus />
             Add clip
           </button>
+          <span aria-hidden="true" className="divider" />
           <button title="Select · A" className={!blade ? 'on' : ''} onClick={() => setBlade(false)}>
             <MousePointer2 />
           </button>
@@ -708,21 +725,24 @@ export default function Studio() {
           >
             <Scissors />
           </button>
+          <span aria-hidden="true" className="divider" />
           <button title="Split · Ctrl+B" disabled={!canSplit} onClick={() => split()}>
-            Split
+            <SplitSquareHorizontal /> Split
           </button>
           <button title="Trim left · Q" disabled={!canSplit} onClick={() => trim(true)}>
-            <ChevronsRight />
+            <PanelLeftClose />
           </button>
           <button title="Trim right · W" disabled={!canSplit} onClick={() => trim(false)}>
-            <ChevronsLeft />
+            <PanelRightClose />
           </button>
+          <span aria-hidden="true" className="divider" />
           <button title="Duplicate · Ctrl+D" disabled={!current} onClick={duplicate}>
             <Copy />
           </button>
           <button title="Delete · Del" disabled={!current} onClick={remove}>
             <Trash2 />
           </button>
+          <span aria-hidden="true" className="divider" />
           <button
             title="Move earlier"
             disabled={!single || index === 0}
