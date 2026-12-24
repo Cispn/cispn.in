@@ -8,7 +8,23 @@
   --panel: #18181b;
   --soft: #262629;
   --muted: #a5a5af;
-  --accent: #bdb0ff;
+  --accent: #47d4ff;
+  --brand-grad: linear-gradient(
+    125deg,
+    #00d9ff 0%,
+    #2f6bff 34%,
+    #9438ff 64%,
+    #ff45b5 86%,
+    #ffb75e 100%
+  );
+  --brand-grad-soft: linear-gradient(
+    125deg,
+    rgba(0, 217, 255, 0.22) 0%,
+    rgba(47, 107, 255, 0.22) 34%,
+    rgba(148, 56, 255, 0.22) 64%,
+    rgba(255, 69, 181, 0.22) 86%,
+    rgba(255, 183, 94, 0.2) 100%
+  );
   background: #0c0c0e;
   height: 100dvh;
   display: grid;
@@ -133,7 +149,9 @@
   padding-inline: 16px;
 }
 .studio .primary:enabled:hover {
-  background: var(--accent);
+  background: var(--brand-grad);
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 .studio input:hover,
 .studio input:focus {
@@ -432,8 +450,8 @@
   opacity: 0.72;
 }
 .bar .on {
-  background: #39334c;
-  color: #d6caff;
+  background: var(--brand-grad-soft);
+  color: #ffffff;
 }
 .studio label {
   min-height: 32px;
@@ -637,23 +655,44 @@
 }
 .piece {
   height: calc(100% - 67px);
-  background: #37334b;
-  border: 1px solid #5e567b;
+  background: linear-gradient(
+    125deg,
+    rgba(0, 217, 255, 0.24) 0%,
+    rgba(47, 107, 255, 0.26) 34%,
+    rgba(148, 56, 255, 0.26) 64%,
+    rgba(255, 69, 181, 0.22) 86%,
+    rgba(255, 183, 94, 0.18) 100%
+  );
+  border: none;
   overflow: hidden;
-  border-radius: 9px;
+  border-radius: 11px;
   cursor: grab;
-  color: #e1dbff;
+  color: #eef6ff;
   white-space: nowrap;
 }
 .piece:nth-child(odd) {
-  background: #2c3046;
-  border-color: #484e6c;
+  background: linear-gradient(
+    305deg,
+    rgba(0, 217, 255, 0.22) 0%,
+    rgba(47, 107, 255, 0.25) 36%,
+    rgba(148, 56, 255, 0.25) 66%,
+    rgba(255, 69, 181, 0.21) 86%,
+    rgba(255, 183, 94, 0.16) 100%
+  );
 }
 .piece.picked {
-  border: 1px solid #d4caff;
-  box-shadow: inset 0 0 0 1px #d4caff;
-  background: #534983;
+  border: none;
+  box-shadow: 0 4px 18px rgba(47, 107, 255, 0.25), 0 4px 18px rgba(255, 69, 181, 0.18);
+  background: linear-gradient(
+    125deg,
+    rgba(0, 217, 255, 0.62) 0%,
+    rgba(47, 107, 255, 0.66) 34%,
+    rgba(148, 56, 255, 0.66) 64%,
+    rgba(255, 69, 181, 0.6) 86%,
+    rgba(255, 183, 94, 0.54) 100%
+  );
   color: white;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 .piece div {
   min-width: 0;
@@ -665,7 +704,7 @@
   overflow: hidden;
 }
 .piece small {
-  color: #d3cff0;
+  color: rgba(240, 245, 255, 0.82);
   font-size: 11px;
   margin-top: 3px;
 }
@@ -696,10 +735,10 @@
   border-radius: 3px;
 }
 .picked i {
-  background: #d4caff;
+  background: rgba(255, 255, 255, 0.88);
 }
 .picked i:after {
-  background: #4a416d;
+  background: rgba(16, 18, 28, 0.55);
 }
 .blade .piece,
 .blade .piece i {
@@ -1056,12 +1095,10 @@
   inset: 0 auto 0 0;
   width: calc(var(--r) * (100% - var(--kw)) + var(--kw) * 0.5);
   border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    rgba(189, 176, 255, 0.24) 0%,
-    rgba(222, 214, 255, 0.95) 100%
-  );
-  box-shadow: 0 0 10px rgba(189, 176, 255, 0.25);
+  background: var(--brand-grad);
+  box-shadow:
+    0 0 12px rgba(47, 107, 255, 0.35),
+    0 0 10px rgba(255, 69, 181, 0.25);
   transition: width 0.08s ease-out;
 }
 .glass-knob {
@@ -1096,7 +1133,7 @@
   background: transparent;
 }
 .glass-slider:hover .glass-knob {
-  box-shadow: 0 2px 10px rgba(189, 176, 255, 0.32), 0 2px 7px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 2px 12px rgba(0, 217, 255, 0.28), 0 2px 12px rgba(255, 69, 181, 0.22), 0 2px 7px rgba(0, 0, 0, 0.55);
 }
 .glass-slider:has(input:active) {
   --kw: 25px;
@@ -1185,8 +1222,8 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: #272530;
-  color: var(--accent);
+  background: var(--brand-grad);
+  color: #ffffff;
   flex: none;
 }
 .kb-title h3 {
@@ -1332,7 +1369,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--brand-grad);
   flex: none;
 }
 .kb-controls {
@@ -1380,7 +1417,7 @@
   height: 22px;
   padding: 0 6px;
   font: 600 11px/1 'Studio Inter', 'Segoe UI', system-ui, sans-serif;
-  color: #e9e6ff;
+  color: #eef5ff;
   background: #2f2f38;
   border-radius: 6px;
   box-shadow: 0 1px 2px #0006;

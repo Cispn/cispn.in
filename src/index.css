@@ -1188,4 +1188,7 @@ body {
   font-size: 14px;
   font-weight: 600;
 }
-.keyframe-tab:hover { background: #40395c; }
+.keyframe-tab:hover {
+  background: linear-gradient(125deg, #00d9ff 0%, #2f6bff 34%, #9438ff 64%, #ff45b5 86%, #ffb75e 100%);
+  border-color: transparent;
+}
