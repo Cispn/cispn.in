@@ -64,18 +64,23 @@ function Field({
   label,
   value,
   change,
+  suffix,
+  compact,
 }: {
-  label: string;
+  label?: string;
   value: number;
   change: (v: number) => void;
+  suffix?: string;
+  compact?: boolean;
 }) {
   const [draft, set] = useState<string | null>(null);
   return (
-    <label>
-      {label}
+    <label className={compact ? 'field-chip' : undefined}>
+      {label && <span>{label}</span>}
       <input
         type="number"
         step="any"
+        aria-label={label ?? 'Speed'}
         value={draft ?? value}
         onChange={(e) => set(e.target.value)}
         onKeyDown={(e) => {
@@ -87,6 +92,7 @@ function Field({
           set(null);
         }}
       />
+      {suffix && <em>{suffix}</em>}
     </label>
   );
 }
@@ -592,99 +598,111 @@ export default function Studio() {
                 ))}
               </>
             ) : single ? (
-              <section key={index}>
-                <div className="line">
-                  <small>Clip {String(index + 1).padStart(2, '0')}</small>
-                  <small>{lengthOf(current).toFixed(2)} s</small>
+              <section key={index} className="clip-panel">
+                <div className="clip-head">
+                  <input
+                    key={current.name}
+                    className="clipname"
+                    aria-label="Clip name"
+                    defaultValue={current.name}
+                    onBlur={(e) => {
+                      const v = e.target.value.trim();
+                      if (v && v !== current.name) replace(index, { ...current, name: v });
+                      else e.target.value = current.name;
+                    }}
+                  />
+                  <span className="clip-dur">{lengthOf(current).toFixed(2)}s</span>
                 </div>
-                <input
-                  key={current.name}
-                  className="clipname"
-                  aria-label="Clip name"
-                  defaultValue={current.name}
-                  onBlur={(e) => {
-                    const v = e.target.value.trim();
-                    if (v && v !== current.name) replace(index, { ...current, name: v });
-                    else e.target.value = current.name;
-                  }}
-                />
-                <div className="line">
-                  <b>Speed</b>
-                  <button
-                    title="Reset speed"
-                    onClick={() => replace(index, { ...current, speed: 1 })}
-                  >
-                    <RotateCcw />
-                  </button>
-                </div>
-                <div className="rates">
-                  {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
+                <div className="panel-group">
+                  <div className="line">
+                    <b>Speed</b>
+                    <div className="line-tools">
+                      <Field
+                        compact
+                        suffix="×"
+                        value={current.speed}
+                        change={(v) =>
+                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) })
+                        }
+                      />
+                      <button
+                        title="Reset speed"
+                        disabled={current.speed === 1}
+                        onClick={() => replace(index, { ...current, speed: 1 })}
+                      >
+                        <RotateCcw />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="rates">
+                    {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
+                      <button
+                        key={v}
+                        className={current.speed === v ? 'on' : ''}
+                        onClick={() => replace(index, { ...current, speed: v })}
+                      >
+                        {v}×
+                      </button>
+                    ))}
+                  </div>
+                  <label className="toggle-row">
+                    Reverse
                     <button
-                      key={v}
-                      className={current.speed === v ? 'on' : ''}
-                      onClick={() => replace(index, { ...current, speed: v })}
+                      role="switch"
+                      aria-checked={current.reverse}
+                      className="switch"
+                      onClick={() => replace(index, { ...current, reverse: !current.reverse })}
                     >
-                      {v}×
+                      {current.reverse && <Check />}
                     </button>
-                  ))}
+                  </label>
                 </div>
-                <Field
-                  label="Custom speed"
-                  value={current.speed}
-                  change={(v) =>
-                    replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) })
-                  }
-                />
-                <label>
-                  Reverse
-                  <button
-                    role="switch"
-                    aria-checked={current.reverse}
-                    className="switch"
-                    onClick={() => replace(index, { ...current, reverse: !current.reverse })}
-                  >
-                    {current.reverse && <Check />}
-                  </button>
-                </label>
-                <div className="line">
-                  <b>Source range</b>
-                  <button
-                    title="Restore full clip"
-                    onClick={() =>
-                      replace(index, { ...current, low: 0, high: limit(current.source) })
-                    }
-                  >
-                    <RotateCcw />
-                  </button>
+                <div className="panel-group">
+                  <div className="line">
+                    <b>Trim</b>
+                    <button
+                      title="Restore full clip"
+                      disabled={current.low === 0 && current.high === limit(current.source)}
+                      onClick={() =>
+                        replace(index, { ...current, low: 0, high: limit(current.source) })
+                      }
+                    >
+                      <RotateCcw />
+                    </button>
+                  </div>
+                  <div className="trim-grid">
+                    <Field
+                      compact
+                      label="In"
+                      value={current.low}
+                      change={(v) =>
+                        replace(
+                          index,
+                          trimEdge(
+                            current,
+                            !current.reverse,
+                            (v - current.low) / (current.reverse ? -current.speed : current.speed),
+                          ),
+                        )
+                      }
+                    />
+                    <Field
+                      compact
+                      label="Out"
+                      value={current.high}
+                      change={(v) =>
+                        replace(
+                          index,
+                          trimEdge(
+                            current,
+                            current.reverse,
+                            (v - current.high) / (current.reverse ? -current.speed : current.speed),
+                          ),
+                        )
+                      }
+                    />
+                  </div>
                 </div>
-                <Field
-                  label="In (s)"
-                  value={current.low}
-                  change={(v) =>
-                    replace(
-                      index,
-                      trimEdge(
-                        current,
-                        !current.reverse,
-                        (v - current.low) / (current.reverse ? -current.speed : current.speed),
-                      ),
-                    )
-                  }
-                />
-                <Field
-                  label="Out (s)"
-                  value={current.high}
-                  change={(v) =>
-                    replace(
-                      index,
-                      trimEdge(
-                        current,
-                        current.reverse,
-                        (v - current.high) / (current.reverse ? -current.speed : current.speed),
-                      ),
-                    )
-                  }
-                />
               </section>
             ) : (
               <div className="multi">
