@@ -789,49 +789,10 @@
   color: #7d7d8a;
   font-variant-numeric: tabular-nums;
 }
-.studio label.fps-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 0;
-  height: 28px;
-  border-radius: 7px;
-  background: transparent;
-  border: none;
-  transition: color 0.13s, background 0.13s;
-}
-.studio label.fps-select:hover {
-  background: #ffffff08;
-}
-.studio .bar .fps-select select {
-  appearance: none;
-  -webkit-appearance: none;
-  height: 100%;
-  min-height: 0;
-  padding: 0 20px 0 7px;
-  font-size: 12px;
-  font-weight: 550;
-  color: #d4d4df;
-  background: transparent;
-  border-radius: 7px;
-  cursor: pointer;
-}
-.studio .bar .fps-select select:hover {
-  background: transparent;
-  color: #fff;
-}
-.fps-select > svg {
-  position: absolute;
-  right: 5px;
-  width: 12px;
-  height: 12px;
-  color: #848492;
-  pointer-events: none;
-}
 .zoom-group {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   height: 28px;
   background: transparent;
   border: none;
@@ -845,15 +806,6 @@
   font-size: 12px;
   font-weight: 540;
   transition: color 0.13s, background 0.13s;
-}
-.studio .bar .zoom-group button:not(.zoom-fit) {
-  min-width: 24px;
-  width: 24px;
-  padding: 0;
-}
-.studio .bar .zoom-group button svg {
-  width: 13.5px;
-  height: 13.5px;
 }
 .studio .bar .zoom-group button:enabled:hover {
   background: #ffffff0a;
@@ -870,7 +822,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  width: 96px;
+  width: 112px;
   height: 26px;
   flex: none;
 }

@@ -16,7 +16,6 @@ import {
   SkipBack,
   SkipForward,
   Plus,
-  Minus,
   Keyboard,
   PanelRightClose,
   PanelLeftClose,
@@ -27,7 +26,6 @@ import {
   Layers,
   Film,
   SlidersHorizontal,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -109,8 +107,7 @@ export default function Studio() {
     [zoom, scale] = useState(1),
     [follow, track] = useState(true);
   const [message, tell] = useState('');
-  const [rig, setRig] = useState('Auto'),
-    [fps, setFps] = useState(30);
+  const [rig, setRig] = useState('Auto');
   const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
   function updateBindings(next: KeybindMap) {
     setBindings(next);
@@ -312,7 +309,7 @@ export default function Studio() {
     else shuttle(1);
   }
   function step(n: number) {
-    seek(time + n / fps);
+    seek(time + n / 60);
   }
   function jump(sign: number) {
     const cuts = rows.map((r) => r.start);
@@ -788,24 +785,7 @@ export default function Studio() {
               {parts.length} {parts.length === 1 ? 'clip' : 'clips'}
             </span>
             <span aria-hidden="true" className="zoom-sep" />
-            <label className="fps-select" aria-label="Frame stepping rate">
-              <select value={fps} onChange={(e) => setFps(+e.target.value)}>
-                {[24, 25, 30, 50, 60].map((n) => (
-                  <option key={n} value={n}>
-                    {n} fps
-                  </option>
-                ))}
-              </select>
-              <ChevronDown aria-hidden="true" />
-            </label>
             <div className="zoom-group" role="group" aria-label="Timeline zoom">
-              <button
-                title={hint('zoomOut', 'Zoom out')}
-                disabled={zoom <= 1}
-                onClick={() => scale(Math.max(1, zoom / 2))}
-              >
-                <Minus />
-              </button>
               <div
                 className="glass-slider"
                 style={{ '--r': Math.log2(zoom) / 7 } as CSSProperties}
@@ -824,13 +804,6 @@ export default function Studio() {
                   onChange={(e) => scale(2 ** +e.target.value)}
                 />
               </div>
-              <button
-                title={hint('zoomIn', 'Zoom in')}
-                disabled={zoom >= 128}
-                onClick={() => scale(Math.min(128, zoom * 2))}
-              >
-                <Plus />
-              </button>
               <span aria-hidden="true" className="zoom-sep" />
               <button
                 className={`zoom-fit${zoom > 1 ? ' active' : ''}`}
