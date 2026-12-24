@@ -787,6 +787,7 @@ export default function Studio() {
             <span className="clip-count">
               {parts.length} {parts.length === 1 ? 'clip' : 'clips'}
             </span>
+            <span aria-hidden="true" className="zoom-sep" />
             <label className="fps-select" aria-label="Frame stepping rate">
               <select value={fps} onChange={(e) => setFps(+e.target.value)}>
                 {[24, 25, 30, 50, 60].map((n) => (
@@ -805,16 +806,24 @@ export default function Studio() {
               >
                 <Minus />
               </button>
-              <input
-                aria-label="Timeline zoom"
-                type="range"
-                min={0}
-                max={7}
-                step={0.05}
-                value={Math.log2(zoom)}
-                style={{ '--pct': `${(Math.log2(zoom) / 7) * 100}%` } as CSSProperties}
-                onChange={(e) => scale(2 ** +e.target.value)}
-              />
+              <div
+                className="glass-slider"
+                style={{ '--r': Math.log2(zoom) / 7 } as CSSProperties}
+              >
+                <div className="glass-track" aria-hidden="true">
+                  <div className="glass-fill" />
+                </div>
+                <div className="glass-knob" aria-hidden="true" />
+                <input
+                  aria-label="Timeline zoom"
+                  type="range"
+                  min={0}
+                  max={7}
+                  step={0.05}
+                  value={Math.log2(zoom)}
+                  onChange={(e) => scale(2 ** +e.target.value)}
+                />
+              </div>
               <button
                 title={hint('zoomIn', 'Zoom in')}
                 disabled={zoom >= 128}
