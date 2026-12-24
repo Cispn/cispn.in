@@ -102,7 +102,7 @@ export function loadKeybinds(): KeybindMap {
     const record = parsed as Record<string, unknown>;
     for (const def of KEYBIND_DEFS) {
       const value = record[def.id];
-      if (Array.isArray(value) && value.every((v) => typeof v === 'string')) {
+      if (Array.isArray(value) && value.every((v): v is string => typeof v === 'string')) {
         base[def.id] = value
           .map((v) => v.trim().toLowerCase())
           .filter((v, i, arr) => v.length > 0 && arr.indexOf(v) === i);

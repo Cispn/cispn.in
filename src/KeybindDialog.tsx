@@ -62,6 +62,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
 
   useEffect(() => {
     if (!recording) return;
+    const actionId = recording;
     function capture(e: KeyboardEvent) {
       e.preventDefault();
       e.stopPropagation();
@@ -72,20 +73,20 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
       const combo = eventToCombo(e);
       if (!combo) return;
 
-      const targetDef = KEYBIND_DEFS.find((d) => d.id === recording)!;
+      const targetDef = KEYBIND_DEFS.find((d) => d.id === actionId)!;
       const next: KeybindMap = Object.fromEntries(
         KEYBIND_DEFS.map((d) => [d.id, [...bindings[d.id]]]),
       ) as KeybindMap;
 
       const replaced: string[] = [];
       for (const def of KEYBIND_DEFS) {
-        if (def.id === recording) continue;
+        if (def.id === actionId) continue;
         if (next[def.id].includes(combo)) {
           next[def.id] = next[def.id].filter((c) => c !== combo);
           replaced.push(def.label);
         }
       }
-      next[recording] = [combo];
+      next[actionId] = [combo];
       const saved = onChange(next);
       setRecording(null);
 
