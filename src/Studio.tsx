@@ -25,7 +25,6 @@ import {
   SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
-  Check,
 } from './Icons';
 import { lua, parse, round, sample, sampleClip, type Clip } from './motion';
 import {
@@ -684,17 +683,29 @@ export default function Studio() {
                     ))}
                   </div>
                 </div>
-                <label className="toggle-card">
-                  <span>Reverse</span>
-                  <button
-                    role="switch"
-                    aria-checked={current.reverse}
-                    className="switch"
-                    onClick={() => replace(index, { ...current, reverse: !current.reverse })}
-                  >
-                    {current.reverse && <Check />}
-                  </button>
-                </label>
+                <div className="direction-card" role="group" aria-label="Playback direction">
+                  <b>Direction</b>
+                  <div className="direction-tabs">
+                    <button
+                      type="button"
+                      className={!current.reverse ? 'on' : ''}
+                      onClick={() => {
+                        if (current.reverse) replace(index, { ...current, reverse: false });
+                      }}
+                    >
+                      Forward
+                    </button>
+                    <button
+                      type="button"
+                      className={current.reverse ? 'on' : ''}
+                      onClick={() => {
+                        if (!current.reverse) replace(index, { ...current, reverse: true });
+                      }}
+                    >
+                      Reverse
+                    </button>
+                  </div>
+                </div>
               </section>
             ) : (
               <div className="multi">

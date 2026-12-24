@@ -343,15 +343,15 @@
 .clip-panel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 2px;
+  gap: 10px;
+  padding-top: 4px;
 }
 .speed-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 13px 13px 12px;
-  border-radius: 16px;
+  gap: 16px;
+  padding: 18px 16px 15px;
+  border-radius: 18px;
   background: #121216;
 }
 .speed-head {
@@ -360,20 +360,21 @@
   justify-content: space-between;
   gap: 8px;
 }
-.speed-head b {
-  font-size: 12.5px;
+.speed-head b,
+.direction-card b {
+  font-size: 13px;
   font-weight: 600;
-  color: #dcdce6;
+  color: #e4e4ee;
 }
 .speed-right {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 .studio .speed-reset {
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
   padding: 0;
   border-radius: 50%;
   color: #8f8f9e;
@@ -386,22 +387,31 @@
   pointer-events: auto;
 }
 .studio .speed-reset svg {
-  width: 13px;
-  height: 13px;
+  width: 13.5px;
+  height: 13.5px;
 }
 .glass-slider.speed-slider {
+  --kw: 26px;
+  --kh: 15px;
   width: 100%;
-  height: 22px;
+  height: 26px;
+}
+.glass-slider.speed-slider .glass-track {
+  height: 8px;
+}
+.glass-slider.speed-slider:has(input:active) {
+  --kw: 32px;
+  --kh: 18px;
 }
 .rates {
   margin: 0;
-  padding: 3px;
-  background: #0b0b0e;
+  padding: 4px;
+  background: #0a0a0d;
 }
 .rates button {
   padding: 4px 2px;
-  font-size: 11.5px;
-  min-height: 26px;
+  font-size: 12px;
+  min-height: 30px;
 }
 .bar .on {
   background: #39334c;
@@ -415,14 +425,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 1px;
   min-height: 0;
-  height: 26px;
-  padding: 0 9px;
+  height: 28px;
+  padding: 0 11px;
   border-radius: 999px;
-  background: #1d1d24;
+  background: #1c1c23;
   color: #8f8f9e;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 560;
   transition: background 0.13s;
 }
@@ -434,13 +444,13 @@
   color: #8a8a98;
 }
 .studio label.field-chip input {
-  width: 34px;
-  min-width: 24px;
+  width: 30px;
+  min-width: 22px;
   background: transparent;
   color: #f4f4f8;
   padding: 0;
   text-align: right;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   appearance: textfield;
@@ -449,18 +459,42 @@
 .studio label.field-chip input:focus {
   background: transparent;
 }
-.studio label.toggle-card {
+.direction-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: #121216;
+}
+.direction-tabs {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  padding: 0 13px;
-  border-radius: 16px;
-  background: #121216;
-  font-size: 12.5px;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #0a0a0d;
+}
+.studio .direction-tabs button {
+  flex: 1;
+  min-height: 32px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: transparent;
+  color: #9696a2;
+  font-size: 12px;
+  font-weight: 530;
+  transition: background 0.14s, color 0.14s;
+}
+.studio .direction-tabs button:enabled:hover {
+  background: #ffffff08;
+  color: #e4e4ec;
+}
+.studio .direction-tabs button.on {
+  background: #26262d;
+  color: #f5f5f8;
+  box-shadow: 0 1px 3px #0006;
   font-weight: 560;
-  color: #dcdce6;
-  cursor: pointer;
 }
 .studio input::-webkit-inner-spin-button {
   appearance: none;
@@ -1033,7 +1067,7 @@
     box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
     left 0.08s ease-out;
 }
-.studio .bar .glass-slider input[type='range'] {
+.studio .glass-slider input[type='range'] {
   position: absolute;
   inset: 0;
   width: 100%;
