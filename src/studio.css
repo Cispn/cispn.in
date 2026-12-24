@@ -692,7 +692,7 @@
 }
 .lane {
   position: relative;
-  min-height: 156px;
+  min-height: 134px;
   user-select: none;
   touch-action: none;
 }
@@ -770,8 +770,15 @@
   background: rgba(255, 255, 255, 0.05);
 }
 .piece,
+.append,
 .drop {
   position: absolute;
+}
+.studio .append {
+  z-index: 3;
+  background: #252529;
+  padding: 7px;
+  border-radius: 12px;
 }
 .piece {
   z-index: 2;

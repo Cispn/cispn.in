@@ -4,11 +4,11 @@ import { layout, totalEnd, trackCount, trimEdge, type Segment } from './sequence
 import { round } from './motion';
 
 const RULER_H = 30;
+const SINGLE_ROW_H = 82;
 const ROW_H = 54;
 const ROW_GAP = 6;
-const PAD_TOP = 6;
-const PAD_BOTTOM = 10;
-const GUTTER = 34;
+const PAD_TOP = 10;
+const PAD_BOTTOM = 12;
 
 type Props = {
   preview: (v: { s: Segment; left: boolean } | null) => void;
@@ -59,14 +59,18 @@ export default function Timeline({
   const rows = layout(previewParts);
   const duration = totalEnd(previewParts);
   const usedTracks = trackCount(previewParts);
-  const visibleTracks = Math.max(2, usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0));
-  const laneHeight = RULER_H + PAD_TOP + visibleTracks * ROW_H + (visibleTracks - 1) * ROW_GAP + PAD_BOTTOM;
+  const isMulti = usedTracks > 1 || (hoverTrack !== null && hoverTrack >= 1);
+  const visibleTracks = Math.max(1, usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0));
+  const rowH = isMulti ? ROW_H : SINGLE_ROW_H;
+  const gutter = isMulti ? 34 : 10;
+  const laneHeight =
+    RULER_H + PAD_TOP + visibleTracks * rowH + (visibleTracks - 1) * ROW_GAP + PAD_BOTTOM;
 
-  const px = drag.current?.px ?? (Math.max(1, width - GUTTER - 56) * zoom) / (duration || 5);
+  const px = drag.current?.px ?? (Math.max(1, width - gutter - 56) * zoom) / (duration || 5);
   const interval = 10 ** Math.ceil(Math.log10(65 / px));
   const step = interval * px > 340 ? interval / 5 : interval * px > 160 ? interval / 2 : interval;
-  const x = (t: number) => GUTTER + 8 + t * px;
-  const rowTop = (track: number) => RULER_H + PAD_TOP + track * (ROW_H + ROW_GAP);
+  const x = (t: number) => gutter + 6 + t * px;
+  const rowTop = (track: number) => RULER_H + PAD_TOP + track * (rowH + ROW_GAP);
 
   useLayoutEffect(() => {
     const el = ref.current!;
@@ -77,12 +81,12 @@ export default function Timeline({
 
   useLayoutEffect(() => {
     const el = ref.current!;
-    if (!drag.current && (x(time) < el.scrollLeft + GUTTER || x(time) > el.scrollLeft + width))
+    if (!drag.current && (x(time) < el.scrollLeft + gutter || x(time) > el.scrollLeft + width))
       el.scrollLeft = x(time) - width / 2;
-  }, [time, zoom, width, duration]);
+  }, [time, zoom, width, duration, gutter]);
 
   const at = (e: React.PointerEvent, max?: number) => {
-    const raw = (e.clientX - e.currentTarget.getBoundingClientRect().left - GUTTER - 8) / px;
+    const raw = (e.clientX - e.currentTarget.getBoundingClientRect().left - gutter - 6) / px;
     return Math.max(0, max !== undefined ? Math.min(max, raw) : raw);
   };
 
@@ -98,7 +102,7 @@ export default function Timeline({
       <div
         className={'lane' + (blade ? ' blade' : '')}
         style={{
-          width: Math.max(width, x(duration || 5) + 54),
+          width: Math.max(width, x(duration || 5) + 52),
           height: laneHeight,
         }}
         onPointerDown={(e) => {
@@ -149,7 +153,7 @@ export default function Timeline({
           if (d.mode === 'move') {
             const laneRect = e.currentTarget.getBoundingClientRect();
             const relY = e.clientY - laneRect.top - RULER_H - PAD_TOP;
-            const rawTrack = Math.max(0, Math.min(usedTracks, Math.floor(relY / (ROW_H + ROW_GAP))));
+            const rawTrack = Math.max(0, Math.min(usedTracks, Math.floor(relY / (rowH + ROW_GAP))));
             const nextAt = round(Math.max(0, d.startAt + deltaX / d.px));
             if (Math.abs(deltaX) > 3 || rawTrack !== d.startTrack) {
               setHoverTrack(rawTrack);
@@ -157,7 +161,10 @@ export default function Timeline({
             }
           } else {
             const left = d.mode === 'start',
-              base = parts[d.i].at !== undefined ? parts[d.i] : { ...parts[d.i], at: d.startAt, track: d.startTrack },
+              base =
+                parts[d.i].at !== undefined
+                  ? parts[d.i]
+                  : { ...parts[d.i], at: d.startAt, track: d.startTrack },
               s = trimEdge(base, left, deltaX / d.px);
             setDraft({ i: d.i, part: s });
             preview({ s, left });
@@ -180,8 +187,7 @@ export default function Timeline({
           className="ruler"
           style={{
             height: RULER_H,
-            paddingLeft: GUTTER + 8,
-            backgroundPosition: `${GUTTER + 8}px bottom`,
+            backgroundPosition: `${gutter + 6}px bottom`,
             backgroundSize: (step * px) / 5 + 'px 5px',
           }}
         >
@@ -195,31 +201,18 @@ export default function Timeline({
           )}
         </div>
 
-        {Array.from({ length: visibleTracks }, (_, t) => {
-          const hasClip = rows.some((r) => r.track === t);
-          return (
+        {isMulti &&
+          Array.from({ length: visibleTracks }, (_, t) => (
             <div
               key={t}
-              className={'track-row' + (hoverTrack === t ? ' target' : '') + (hasClip ? '' : ' empty')}
-              style={{ top: rowTop(t), height: ROW_H }}
+              className={'track-row' + (hoverTrack === t ? ' target' : '')}
+              style={{ top: rowTop(t), height: rowH }}
             >
               <span className="track-badge" aria-hidden="true">
                 {t + 1}
               </span>
-              {!hasClip && parts.length > 0 && (
-                <button
-                  type="button"
-                  className="track-add"
-                  title="Add keyframe layer"
-                  onClick={() => add(t)}
-                >
-                  <Plus />
-                  <span>Add layer</span>
-                </button>
-              )}
             </div>
-          );
-        })}
+          ))}
 
         {rows.map(({ part, i, start, end, track }) => (
           <div
@@ -229,7 +222,7 @@ export default function Timeline({
             style={{
               left: x(start),
               top: rowTop(track),
-              height: ROW_H,
+              height: rowH,
               width: Math.max(18, (end - start) * px - 2),
             }}
             title={part.name + ' · ' + round(end - start) + 's · ' + part.speed + '×'}
@@ -247,7 +240,21 @@ export default function Timeline({
           </div>
         ))}
 
-        {!parts.length && (
+        {parts.length ? (
+          <button
+            type="button"
+            className="append"
+            title="Add keyframe layer"
+            style={{
+              left: x(duration) + 8,
+              top: rowTop(0) + rowH / 2,
+              transform: 'translateY(-50%)',
+            }}
+            onClick={() => add(usedTracks)}
+          >
+            <Plus />
+          </button>
+        ) : (
           <button className="drop" onClick={() => add(0)}>
             <Plus /> Drop animation files here or click to import
           </button>
