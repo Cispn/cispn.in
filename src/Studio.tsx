@@ -596,80 +596,77 @@ export default function Studio() {
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
-                  <div className="speed-head">
-                    <b>Speed</b>
-                    <div className="speed-right">
-                      <Field
-                        compact
-                        suffix="×"
-                        value={speedDraft ?? current.speed}
-                        change={(v) => {
+                  <div className="speed-row">
+                    <div
+                      className="glass-slider speed-slider"
+                      style={
+                        {
+                          '--r': Math.max(
+                            0,
+                            Math.min(1, (Math.log2(speedDraft ?? current.speed) + 2) / 4),
+                          ),
+                        } as CSSProperties
+                      }
+                    >
+                      <div className="glass-track" aria-hidden="true">
+                        <div className="glass-fill" />
+                      </div>
+                      <div className="glass-knob" aria-hidden="true" />
+                      <input
+                        aria-label="Clip speed"
+                        type="range"
+                        min={-2}
+                        max={2}
+                        step={0.05}
+                        value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
+                        onChange={(e) => {
+                          const raw = 2 ** +e.target.value;
+                          const snapped = Math.round(raw * 20) / 20;
+                          setSpeedDraft(snapped);
+                        }}
+                        onPointerUp={() => {
+                          if (speedDraft !== null && speedDraft !== current.speed) {
+                            replace(index, { ...current, speed: speedDraft });
+                          }
                           setSpeedDraft(null);
-                          replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
+                        }}
+                        onKeyUp={() => {
+                          if (speedDraft !== null && speedDraft !== current.speed) {
+                            replace(index, { ...current, speed: speedDraft });
+                          }
+                          setSpeedDraft(null);
+                        }}
+                        onBlur={() => {
+                          if (speedDraft !== null && speedDraft !== current.speed) {
+                            replace(index, { ...current, speed: speedDraft });
+                          }
+                          setSpeedDraft(null);
                         }}
                       />
-                      <button
-                        className={`speed-reset${current.speed !== 1 ? ' show' : ''}`}
-                        title="Reset speed"
-                        disabled={current.speed === 1}
-                        onClick={() => {
-                          setSpeedDraft(null);
-                          replace(index, { ...current, speed: 1 });
-                        }}
-                      >
-                        <RotateCcw />
-                      </button>
                     </div>
-                  </div>
-                  <div
-                    className="glass-slider speed-slider"
-                    style={
-                      {
-                        '--r': Math.max(
-                          0,
-                          Math.min(1, (Math.log2(speedDraft ?? current.speed) + 2) / 4),
-                        ),
-                      } as CSSProperties
-                    }
-                  >
-                    <div className="glass-track" aria-hidden="true">
-                      <div className="glass-fill" />
-                    </div>
-                    <div className="glass-knob" aria-hidden="true" />
-                    <input
-                      aria-label="Clip speed"
-                      type="range"
-                      min={-2}
-                      max={2}
-                      step={0.05}
-                      value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? current.speed)))}
-                      onChange={(e) => {
-                        const raw = 2 ** +e.target.value;
-                        const snapped = Math.round(raw * 20) / 20;
-                        setSpeedDraft(snapped);
-                      }}
-                      onPointerUp={() => {
-                        if (speedDraft !== null && speedDraft !== current.speed) {
-                          replace(index, { ...current, speed: speedDraft });
-                        }
+                    <Field
+                      compact
+                      suffix="×"
+                      value={speedDraft ?? current.speed}
+                      change={(v) => {
                         setSpeedDraft(null);
-                      }}
-                      onKeyUp={() => {
-                        if (speedDraft !== null && speedDraft !== current.speed) {
-                          replace(index, { ...current, speed: speedDraft });
-                        }
-                        setSpeedDraft(null);
-                      }}
-                      onBlur={() => {
-                        if (speedDraft !== null && speedDraft !== current.speed) {
-                          replace(index, { ...current, speed: speedDraft });
-                        }
-                        setSpeedDraft(null);
+                        replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
                       }}
                     />
+                    <button
+                      className={`speed-reset${current.speed !== 1 ? ' show' : ''}`}
+                      title="Reset speed"
+                      disabled={current.speed === 1}
+                      onClick={() => {
+                        setSpeedDraft(null);
+                        replace(index, { ...current, speed: 1 });
+                      }}
+                    >
+                      <RotateCcw />
+                    </button>
                   </div>
-                  <div className="rates">
-                    {[0.25, 0.5, 1, 2, 4].map((v) => (
+                  <div className="rates-grid" role="group" aria-label="Speed presets">
+                    {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
                       <button
                         key={v}
                         className={(speedDraft ?? current.speed) === v ? 'on' : ''}
@@ -683,28 +680,25 @@ export default function Studio() {
                     ))}
                   </div>
                 </div>
-                <div className="direction-card" role="group" aria-label="Playback direction">
-                  <b>Direction</b>
-                  <div className="direction-tabs">
-                    <button
-                      type="button"
-                      className={!current.reverse ? 'on' : ''}
-                      onClick={() => {
-                        if (current.reverse) replace(index, { ...current, reverse: false });
-                      }}
-                    >
-                      Forward
-                    </button>
-                    <button
-                      type="button"
-                      className={current.reverse ? 'on' : ''}
-                      onClick={() => {
-                        if (!current.reverse) replace(index, { ...current, reverse: true });
-                      }}
-                    >
-                      Reverse
-                    </button>
-                  </div>
+                <div className="direction-tabs" role="group" aria-label="Playback direction">
+                  <button
+                    type="button"
+                    className={!current.reverse ? 'on' : ''}
+                    onClick={() => {
+                      if (current.reverse) replace(index, { ...current, reverse: false });
+                    }}
+                  >
+                    Forward
+                  </button>
+                  <button
+                    type="button"
+                    className={current.reverse ? 'on' : ''}
+                    onClick={() => {
+                      if (!current.reverse) replace(index, { ...current, reverse: true });
+                    }}
+                  >
+                    Reverse
+                  </button>
                 </div>
               </section>
             ) : (
