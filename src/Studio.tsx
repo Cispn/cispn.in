@@ -5,7 +5,6 @@ import {
   Undo2,
   Redo2,
   Download,
-  Upload,
   Copy,
   Scissors,
   Trash2,
@@ -496,10 +495,6 @@ export default function Studio() {
           <Copy />
           Paste
         </button>
-        <button className="soft" onClick={() => file.current?.click()}>
-          <Upload />
-          Import
-        </button>
         <button className="primary" disabled={!end} onClick={() => output('lua')}>
           <Download />
           Export Lua
@@ -824,10 +819,12 @@ export default function Studio() {
             onChange={(e) => e.target.setCustomValidity('')}
             placeholder="return { … }"
           />
-          <button type="button" onClick={() => modal.current?.close()}>
-            Cancel
-          </button>
-          <button className="primary">Add clip</button>
+          <div className="dialog-actions">
+            <button type="button" className="soft" onClick={() => modal.current?.close()}>
+              Cancel
+            </button>
+            <button className="primary">Add clip</button>
+          </div>
         </form>
       </dialog>
       <KeybindDialog dialogRef={help} bindings={bindings} onChange={updateBindings} />
