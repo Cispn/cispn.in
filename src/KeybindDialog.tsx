@@ -176,10 +176,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
             <span className="kb-icon">
               <Keyboard />
             </span>
-            <div>
-              <h3>Keyboard shortcuts</h3>
-              <p>Click any shortcut to rebind · saves automatically</p>
-            </div>
+            <h3>Keyboard shortcuts</h3>
           </div>
           <button type="button" className="kb-close" aria-label="Close" onClick={close}>
             <X />
@@ -314,7 +311,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
         <div className="kb-foot">
           <span className={`kb-status${notice ? ` ${notice.tone}` : ''}`}>
             {recording ? (
-              <>Press a key combination · Esc to cancel</>
+              <>Press keys · Esc to cancel</>
             ) : notice ? (
               <>
                 {notice.tone === 'ok' && <Check />}
@@ -322,11 +319,9 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
               </>
             ) : modifiedCount > 0 ? (
               <>
-                {modifiedCount} custom {modifiedCount === 1 ? 'binding' : 'bindings'} · Saved
+                {modifiedCount} custom · Saved
               </>
-            ) : (
-              <>Default bindings · Changes save automatically</>
-            )}
+            ) : null}
           </span>
           <div className="kb-foot-btns">
             <button
