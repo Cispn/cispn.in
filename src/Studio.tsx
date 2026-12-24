@@ -6,7 +6,6 @@ import {
   Redo2,
   Download,
   Upload,
-  Clipboard,
   Copy,
   Scissors,
   Trash2,
@@ -494,7 +493,7 @@ export default function Studio() {
           }}
         />
         <button className="soft" onClick={() => dialog(modal.current)}>
-          <Clipboard />
+          <Copy />
           Paste
         </button>
         <button className="soft" onClick={() => file.current?.click()}>

@@ -54,6 +54,26 @@
   height: 56px;
   padding-top: 8px;
 }
+.studio header button {
+  border-radius: 999px;
+}
+.studio header .soft {
+  padding: 0 14px;
+  min-height: 32px;
+  background: #202026;
+  border: 1px solid #ffffff12;
+  box-shadow: inset 0 1px 0 #ffffff0d;
+  color: #ececf2;
+}
+.studio header .soft:enabled:hover {
+  background: #2a2a32;
+  border-color: #ffffff1d;
+  color: #fff;
+}
+.studio header .primary {
+  min-height: 32px;
+  padding: 0 16px;
+}
 .studio button,
 .studio select,
 .studio input,
