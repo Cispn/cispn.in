@@ -33,6 +33,7 @@ type Drag = {
   scroll: number;
   startAt: number;
   startTrack: number;
+  startRowH: number;
 };
 
 export default function Timeline({
@@ -134,6 +135,7 @@ export default function Timeline({
             scroll: ref.current!.scrollLeft,
             startAt: row?.start ?? 0,
             startTrack: row?.track ?? 0,
+            startRowH: rowH,
           };
           if (!block) seek(t);
           else choose(i, t, e.shiftKey || e.ctrlKey || e.metaKey);
@@ -153,7 +155,10 @@ export default function Timeline({
           if (d.mode === 'move') {
             const laneRect = e.currentTarget.getBoundingClientRect();
             const relY = e.clientY - laneRect.top - RULER_H - PAD_TOP;
-            const rawTrack = Math.max(0, Math.min(usedTracks, Math.floor(relY / (rowH + ROW_GAP))));
+            const rawTrack = Math.max(
+              0,
+              Math.min(usedTracks, Math.floor(relY / (d.startRowH + ROW_GAP))),
+            );
             const nextAt = round(Math.max(0, d.startAt + deltaX / d.px));
             if (Math.abs(deltaX) > 3 || rawTrack !== d.startTrack) {
               setHoverTrack(rawTrack);

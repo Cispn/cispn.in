@@ -175,7 +175,6 @@ export default function Studio() {
     : sampleLayers(parts, time);
   const auto = active ? rigOf(active.part.source) : 'R6';
   const state = { parts, selected, time };
-  const pristine = parts.length === 1 && parts[0] === initial && past.current.length === 0;
   function seek(t: number) {
     play(false);
     clock(round(Math.min(end, Math.max(0, t))));
@@ -231,10 +230,10 @@ export default function Studio() {
     scale(1);
     setBlade(false);
     store((old) => [...old, ...clips]);
-    const baseTrack = pristine ? 0 : (pendingTrack.current ?? trackCount(parts));
+    const baseTrack = parts.length ? (pendingTrack.current ?? trackCount(parts)) : 0;
     pendingTrack.current = null;
     const items = clips.map((c, n) => segment(c, baseTrack + n, 0));
-    insert(items, parts.length, pristine, items.length > 1);
+    insert(items, parts.length, false, items.length > 1);
   }
   async function importFiles(files: File[]) {
     if (busy) return;
@@ -633,9 +632,8 @@ export default function Studio() {
                     className="media"
                     key={i}
                     onClick={() => {
-                      const replaceSample = pristine && c !== sampleClip;
-                      const nextTrack = replaceSample ? 0 : trackCount(parts);
-                      insert([segment(c, nextTrack, 0)], parts.length, replaceSample);
+                      const nextTrack = parts.length ? trackCount(parts) : 0;
+                      insert([segment(c, nextTrack, 0)], parts.length, false);
                     }}
                   >
                     <Film />
