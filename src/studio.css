@@ -395,19 +395,18 @@
   height: 14px;
 }
 .glass-slider.speed-slider {
-  --kw: 26px;
-  --kh: 15px;
+  --kw: 6px;
+  --kh: 20px;
+  --th: 30px;
+  --inset: 12px;
   flex: 1;
   width: auto;
   min-width: 0;
-  height: 28px;
-}
-.glass-slider.speed-slider .glass-track {
-  height: 8px;
+  height: 30px;
 }
 .glass-slider.speed-slider:has(input:active) {
-  --kw: 32px;
-  --kh: 18px;
+  --kw: 8px;
+  --kh: 22px;
 }
 .rates-grid {
   display: grid;
@@ -1070,55 +1069,72 @@
   background: transparent;
   border: none;
 }
-/* Glass slider (inspired by novoline glassSlider + BrightSlider glow) */
+/* Modern thick capsule slider with crisp vertical pill handle & step dots */
 .glass-slider {
   --r: 0;
-  --kw: 20px;
-  --kh: 12px;
+  --kw: 5px;
+  --kh: 14px;
+  --th: 22px;
+  --inset: 9px;
   position: relative;
   display: flex;
   align-items: center;
-  width: 112px;
-  height: 26px;
+  width: 128px;
+  height: var(--th);
   flex: none;
 }
 .glass-track {
   position: relative;
   width: 100%;
-  height: 6px;
+  height: var(--th);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.11);
+  background: #2b2d32;
   overflow: hidden;
+}
+.glass-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px),
+    radial-gradient(circle, rgba(255, 255, 255, 0.22) 2.5px, transparent 3px);
+  background-position: 28% 50%, 54% 50%, 80% 50%;
+  background-size: 8px 8px;
+  background-repeat: no-repeat;
+  pointer-events: none;
 }
 .glass-fill {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(var(--r) * (100% - var(--kw)) + var(--kw) * 0.5);
-  border-radius: 999px;
-  background: var(--brand-grad);
-  box-shadow:
-    0 0 12px rgba(47, 107, 255, 0.35),
-    0 0 10px rgba(255, 69, 181, 0.25);
-  transition: width 0.08s ease-out;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #d4f4ff 0%,
+    #2cd6ff 22%,
+    #3574ff 44%,
+    #9442ff 66%,
+    #ff49b6 84%,
+    #ffbe5c 100%
+  );
+  clip-path: inset(0 calc((1 - var(--r)) * (100% - var(--inset) * 2) + var(--inset)) 0 0);
+  transition: clip-path 0.08s ease-out;
 }
 .glass-knob {
   position: absolute;
   top: 50%;
-  left: calc(var(--r) * (100% - var(--kw)) + var(--kw) * 0.5);
+  left: calc(var(--r) * (100% - var(--inset) * 2) + var(--inset));
   width: var(--kw);
   height: var(--kh);
   border-radius: 999px;
   background: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0);
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.55);
+  border: none;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
   transform: translate(-50%, -50%);
   pointer-events: none;
   transition:
-    width 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.22s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.16s ease-out,
     left 0.08s ease-out;
 }
 .studio .glass-slider input[type='range'] {
@@ -1133,18 +1149,14 @@
   background: transparent;
 }
 .glass-slider:hover .glass-knob {
-  box-shadow: 0 2px 12px rgba(0, 217, 255, 0.28), 0 2px 12px rgba(255, 69, 181, 0.22), 0 2px 7px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
 }
 .glass-slider:has(input:active) {
-  --kw: 25px;
-  --kh: 14px;
+  --kw: 7px;
+  --kh: 16px;
 }
 .glass-slider:has(input:active) .glass-knob {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25), 0 2px 8px rgba(0, 0, 0, 0.6);
 }
 .glass-slider:has(input:focus-visible) .glass-knob {
   outline: none;
