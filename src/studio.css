@@ -63,7 +63,7 @@
   color: #c6c6d0;
 }
 .studio header .soft:enabled:hover {
-  background: #ffffff0d;
+  background: transparent;
   color: #fff;
 }
 .studio header .primary {
@@ -394,15 +394,15 @@
 .rates-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-  padding: 5px;
-  border-radius: 22px;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 26px;
   background: #0f0f12;
 }
 .studio .rates-grid button {
-  min-height: 44px;
-  padding: 8px;
-  border-radius: 17px;
+  min-height: 56px;
+  padding: 10px 8px;
+  border-radius: 19px;
   background: transparent;
   color: #8f8f9d;
   font-size: 13px;
