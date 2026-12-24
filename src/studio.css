@@ -81,6 +81,7 @@
 .studio header .soft:enabled:hover {
   background: transparent;
   color: #fff;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
 }
 .studio header .primary {
   min-height: 32px;
@@ -104,14 +105,20 @@
   justify-content: center;
   white-space: nowrap;
   flex-shrink: 0;
-  transition: background 0.13s;
+  transition: background 0.14s, color 0.14s, filter 0.14s;
   font-weight: 530;
 }
 .studio button {
   min-height: 34px;
   color: #c6c6d0;
 }
-.studio button:enabled:hover,
+.studio button:not(.on):not(.primary):enabled:hover {
+  background: transparent;
+  color: #fff;
+}
+.studio button:enabled:hover svg {
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.55));
+}
 .studio select:hover {
   background: #34343a;
   color: white;
@@ -261,8 +268,11 @@
   transition: background 0.14s, color 0.14s, transform 0.12s;
 }
 .transport button:enabled:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: transparent;
   color: #fff;
+}
+.transport button.on:enabled:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 .transport button.on {
   background: rgba(255, 255, 255, 0.14);
@@ -1486,7 +1496,7 @@
   height: 12.5px;
 }
 .studio .kb-mini:enabled:hover {
-  background: #383842;
+  background: transparent;
   color: #fff;
 }
 .kb-foot {
