@@ -1,25 +1,54 @@
-import { useMemo, useLayoutEffect, useRef, useState } from 'react';
-import type { Key } from './motion';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Plus, GripVertical } from 'lucide-react';
+import { layout, trimEdge, type Segment } from './sequence';
+import { round } from './motion';
+
 type Props = {
-  keys: Key[];
+  preview: (v: { s: Segment; left: boolean } | null) => void;
+  parts: Segment[];
   time: number;
-  joint: string;
+  selected: number[];
   zoom: number;
-  anchor: number | null;
-  seek: (t: number, extend?: boolean) => void;
-  split?: (t: number) => void;
-  move: (t: number) => void;
+  blade: boolean;
+  seek: (t: number) => void;
+  choose: (index: number, t: number, extend: boolean) => void;
+  split: (t: number) => void;
+  move: (i: number, to: number) => void;
+  trim: (i: number, part: Segment) => void;
+  add: () => void;
 };
-export default function Timeline({ keys, time, joint, zoom, anchor, seek, move, split }: Props) {
+type Drag = {
+  x: number;
+  i: number;
+  mode: 'start' | 'end' | 'move' | 'seek';
+  px: number;
+  scroll: number;
+};
+export default function Timeline({
+  preview,
+  parts,
+  time,
+  selected,
+  zoom,
+  blade,
+  seek,
+  choose,
+  split,
+  move,
+  trim,
+  add,
+}: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
-  const [drag, setDrag] = useState<number | null>(null);
-  const duration = keys.at(-1)!.t;
-  const scale = (Math.max(1, width - 36) * zoom) / Math.max(duration, 1);
-  const x = (t: number) => 18 + t * scale;
-  const interval = 10 ** Math.ceil(Math.log10(55 / scale));
-  const step =
-    interval * scale > 300 ? interval / 5 : interval * scale > 150 ? interval / 2 : interval;
+  const drag = useRef<Drag | null>(null);
+  const [target, setTarget] = useState<number | null>(null);
+  const [draft, setDraft] = useState<{ i: number; part: Segment } | null>(null);
+  const rows = layout(draft ? parts.map((p, i) => (i === draft.i ? draft.part : p)) : parts);
+  const duration = rows.at(-1)?.end ?? 0;
+  const px = drag.current?.px ?? (Math.max(1, width - 70) * zoom) / (duration || 5);
+  const interval = 10 ** Math.ceil(Math.log10(65 / px));
+  const step = interval * px > 340 ? interval / 5 : interval * px > 160 ? interval / 2 : interval;
+  const x = (t: number) => 16 + t * px;
   useLayoutEffect(() => {
     const el = ref.current!;
     const observer = new ResizeObserver(() => setWidth(el.clientWidth));
@@ -28,88 +57,123 @@ export default function Timeline({ keys, time, joint, zoom, anchor, seek, move, 
   }, []);
   useLayoutEffect(() => {
     const el = ref.current!;
-    if (x(time) < el.scrollLeft || x(time) > el.scrollLeft + width)
+    if (!drag.current && (x(time) < el.scrollLeft || x(time) > el.scrollLeft + width))
       el.scrollLeft = x(time) - width / 2;
   }, [time, zoom, width, duration]);
-  function at(e: React.PointerEvent<SVGSVGElement>) {
-    return Math.max(
+  const at = (e: React.PointerEvent) =>
+    Math.max(
       0,
-      Math.min(
-        Math.max(1, duration),
-        (e.clientX - e.currentTarget.getBoundingClientRect().left - 18) / scale,
-      ),
+      Math.min(duration, (e.clientX - e.currentTarget.getBoundingClientRect().left - 16) / px),
     );
+  function cancel() {
+    preview(null);
+    drag.current = null;
+    setTarget(null);
+    setDraft(null);
   }
-  const left = Math.min(anchor ?? time, time),
-    right = Math.max(anchor ?? time, time);
-  function diamond(k: Key) {
-    const pos = x(k.t);
-    return (
-      'M' + pos + ' 47l6 6 -6 6 -6 -6z' + (k.p[joint] ? 'M' + pos + ' 89l4 4 -4 4 -4 -4z' : '')
-    );
-  }
-  const track = useMemo(() => keys.map(diamond).join(' '), [keys, joint, scale]);
   return (
-    <div className="ktracks">
-      <div>
-        <span>Seconds</span>
-        <b>All keys</b>
-        <span>{joint}</span>
-      </div>
-      <div ref={ref}>
-        <svg
-          width={Math.max(width, width * zoom)}
-          height="114"
-          style={{ cursor: split ? 'crosshair' : 'default' }}
-          onPointerDown={(e) => {
-            if (e.button !== 0) return;
-            if (split) {
-              split(at(e));
-              return;
-            }
-            e.currentTarget.setPointerCapture(e.pointerId);
-            const t = at(e);
-            const near = keys.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));
-            if (e.nativeEvent.offsetY > 30 && Math.abs(t - near.t) * scale < 9) {
-              seek(near.t, e.shiftKey);
-              setDrag(near.t);
-            } else seek(t, e.shiftKey);
-          }}
-          onPointerMove={(e) => {
-            if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            if (drag !== null) setDrag(at(e));
-            else seek(at(e), e.shiftKey);
-          }}
-          onPointerCancel={() => setDrag(null)}
-          onPointerUp={() => {
-            if (drag !== null && drag !== time) move(drag);
-            setDrag(null);
-          }}
-        >
-          <rect y="38" x="18" width={duration * scale} height="30" rx="4" fill="#383355" />
-          {Array.from({ length: Math.ceil(Math.max(duration, 1) / step) }, (_, i) => (
-            <g key={i} transform={'translate(' + x(i * step) + ' 0)'}>
-              <path d="M0 23V114" stroke="#ffffff16" />
-              <text y="17" fill="#9799ac" fontSize="11">
-                {+(i * step).toFixed(4)}
-              </text>
-            </g>
+    <div className="rail" ref={ref}>
+      <div
+        className={'lane' + (blade ? ' blade' : '')}
+        style={{ width: Math.max(width, x(duration || 5) + 50) }}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !parts.length) return;
+          const el = e.target as HTMLElement;
+          if (el.closest('button')) return;
+          const block = el.closest<HTMLElement>('[data-segment]');
+          const i = Number(block?.dataset.segment),
+            t = round(at(e));
+          if (blade && block) {
+            split(t);
+            return;
+          }
+          const mode = !block
+            ? 'seek'
+            : el.dataset.edge === 'start'
+              ? 'start'
+              : el.dataset.edge === 'end'
+                ? 'end'
+                : 'move';
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, i, mode, px, scroll: ref.current!.scrollLeft };
+          if (!block) seek(t);
+          else choose(i, t, e.shiftKey || e.ctrlKey || e.metaKey);
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          if (d.mode === 'seek') {
+            seek(at(e));
+            return;
+          }
+          const scroller = ref.current!,
+            box = scroller.getBoundingClientRect();
+          if (e.clientX > box.right - 15) scroller.scrollLeft += 10;
+          if (e.clientX < box.left + 15) scroller.scrollLeft -= 10;
+          const delta = e.clientX - d.x + scroller.scrollLeft - d.scroll;
+          if (d.mode === 'move') {
+            if (Math.abs(delta) > 4)
+              setTarget(rows.find((r) => at(e) < (r.start + r.end) / 2)?.i ?? parts.length);
+          } else {
+            const left = d.mode === 'start',
+              s = trimEdge(parts[d.i], left, delta / d.px);
+            setDraft({ i: d.i, part: s });
+            preview({ s, left });
+          }
+        }}
+        onPointerCancel={cancel}
+        onPointerUp={() => {
+          const d = drag.current;
+          if (d && draft) trim(d.i, draft.part);
+          if (d && target !== null) move(d.i, target > d.i ? target - 1 : target);
+          cancel();
+        }}
+      >
+        <div className="ruler" style={{ backgroundSize: (step * px) / 5 + 'px 5px' }}>
+          {Array.from({ length: Math.min(2500, Math.ceil((duration || 5) / step) + 1) }, (_, i) => (
+            <span key={i} style={{ left: x(i * step) }}>
+              {round(i * step)}s
+            </span>
           ))}
-          <rect x={x(left)} width={scale * (right - left)} height="114" fill="#b7aaff30" />
-          <path fill="#b2a4ff" d={track} />
-          <path
-            fill="white"
-            d={keys
-              .filter((k) => k.t >= left && k.t <= right)
-              .map(diamond)
-              .join(' ')}
-          />
-          <path
-            transform={'translate(' + x(drag ?? time) + ' 0)'}
-            fill="#ffb16f"
-            d="M-6 22h12v9l-5 5v78h-2V36l-5 -5z"
-          />
-        </svg>
+        </div>
+        {rows.map(({ part, i, start, end }) => (
+          <div
+            data-segment={i}
+            key={i}
+            className={'piece' + (selected.includes(i) ? ' picked' : '')}
+            style={{ left: x(start), width: Math.max(1, (end - start) * px - 2) }}
+            title={part.name + ' · ' + round(end - start) + 's · ' + part.speed + '×'}
+          >
+            <i data-edge="start" />
+            <GripVertical />
+            <div>
+              <b>{part.name}</b>
+              <small>
+                {(end - start).toFixed(2)}s　{part.reverse ? '↶ ' : ''}
+                {part.speed}×
+              </small>
+            </div>
+            <i data-edge="end" />
+          </div>
+        ))}
+        {target !== null && (
+          <div className="dropLine" style={{ left: x(rows[target]?.start ?? duration) }} />
+        )}
+        {parts.length ? (
+          <button
+            className="append"
+            title="Add clip"
+            style={{ left: x(duration) + 7 }}
+            onClick={add}
+          >
+            <Plus />
+          </button>
+        ) : (
+          <button className="drop" onClick={add}>
+            <Plus /> Drop animation files here or click to import
+          </button>
+        )}
+        <div className="needle" style={{ left: x(time) }} />
       </div>
     </div>
   );

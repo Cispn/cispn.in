@@ -9,11 +9,15 @@ import {
   HemisphereLight,
   DirectionalLight,
   GridHelper,
-  Raycaster,
+  Fog,
+  LatheGeometry,
   Vector2,
+  CanvasTexture,
+  SRGBColorSpace,
+  BufferGeometry,
   Vector3,
   MeshBasicMaterial,
-  RingGeometry,
+  PlaneGeometry,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -24,7 +28,7 @@ function rig(r15: boolean) {
   root.position.y = 3;
   const parts = new Map<string, Group>();
   parts.set('HumanoidRootPart', root);
-  const boxes: Mesh<RoundedBoxGeometry, MeshStandardMaterial>[] = [];
+  const boxes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
   function part(
     parent: Group,
     name: string,
@@ -41,10 +45,60 @@ function rig(r15: boolean) {
     const joint = new Group();
     pivot.add(joint);
     parts.set(name, joint);
-    const box = new Mesh(
-      new RoundedBoxGeometry(w - 0.035, h - 0.035, d - 0.035, 3, name === 'Head' ? 0.2 : 0.073),
-      new MeshStandardMaterial({ roughness: 0.67 }),
-    );
+    const head = name === 'Head';
+    const geometry = head
+      ? new LatheGeometry(
+          [
+            [0, -0.55],
+            [0.37, -0.55],
+            [0.47, -0.53],
+            [0.54, -0.47],
+            [0.59, -0.36],
+            [0.59, 0.32],
+            [0.57, 0.4],
+            [0.52, 0.48],
+            [0.45, 0.53],
+            [0.35, 0.55],
+            [0, 0.55],
+          ].map(([r, y]) => new Vector2(r, y)),
+          64,
+        )
+      : new RoundedBoxGeometry(
+          w - 0.018,
+          h - 0.018,
+          d - (name.includes('Arm') ? 0.032 : 0.018),
+          2,
+          0.034,
+        );
+    const color = name.includes('Torso') ? 0x83828b : /Leg|Foot/.test(name) ? 0x575762 : 0xc6c6ce;
+    const mat = new MeshStandardMaterial({ color, roughness: 0.59 });
+    if (head) {
+      // Use the actual profile height so the cylindrical face stays undistorted.
+      const { position, uv } = geometry.attributes;
+      for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / 1.1 + 0.5);
+
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = 'white';
+      ctx.fillRect(0, 0, 1024, 512);
+      ctx.fillStyle = '#080809';
+      for (const x of [478, 546]) {
+        ctx.beginPath();
+        ctx.ellipse(x, 183, 10, 33, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.moveTo(449, 309);
+      ctx.quadraticCurveTo(512, 460, 575, 309);
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+      mat.map = new CanvasTexture(c);
+      mat.map.colorSpace = SRGBColorSpace;
+    }
+    const box = new Mesh(geometry, mat);
     box.position.y = offset;
     box.name = name;
     boxes.push(box);
@@ -63,7 +117,7 @@ function rig(r15: boolean) {
   );
   const chest = r15 ? part(lower, 'UpperTorso', 0, -0.35, 2, 1.35, 1, 0.675) : lower;
   const top = r15 ? 1.35 : 1;
-  part(chest, 'Head', 0, top, 1.25, 1.18, 1.17, 0.59);
+  part(chest, 'Head', 0, top, 1.25, 1.18, 1.17, 0.55);
   for (const [side, s] of [
     ['Left', 1],
     ['Right', -1],
@@ -98,10 +152,10 @@ function rig(r15: boolean) {
   }
   return { root, parts, boxes };
 }
-type Props = { pose: Pose; joint: string; select: (j: string) => void; r15: boolean };
-export default function Viewport({ pose, joint, select, r15 }: Props) {
+type Props = { pose: Pose; r15: boolean; follow: boolean };
+export default function Viewport({ pose, r15, follow }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const update = useRef<(p: Pose, j: string) => void>(() => {});
+  const update = useRef<(p: Pose, follow: boolean) => void>(() => {});
   const cameraView = useRef<(v: string) => void>(() => {});
   const [failed, setFailed] = useState(false);
   useLayoutEffect(() => {
@@ -120,21 +174,33 @@ export default function Viewport({ pose, joint, select, r15 }: Props) {
     controls.minDistance = 2;
     controls.maxDistance = 70;
     const { root, boxes, parts } = rig(r15);
-    const grid = new GridHelper(80, 80, 0x63707e, 0x393d46);
+    scene.fog = new Fog(0x151517, 13, 30);
+    const grid = new GridHelper(80, 64, 0x48484e, 0x3a3a40);
     grid.material.transparent = true;
     grid.material.opacity = 0.58;
+    const shadow = document.createElement('canvas');
+    shadow.width = shadow.height = 128;
+    const ctx = shadow.getContext('2d')!,
+      g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, '#000a');
+    g.addColorStop(1, '#0000');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    const tex = new CanvasTexture(shadow);
     const ring = new Mesh(
-      new RingGeometry(2.5, 2.52, 100),
-      new MeshBasicMaterial({ color: 0xa9a0ff, transparent: true, opacity: 0.48 }),
+      new PlaneGeometry(5, 3),
+      new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
     );
     ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.005;
     const light = new DirectionalLight(0xfffaff, 2.3);
-    light.position.set(4, 8, -6);
-    scene.add(root, grid, ring, new HemisphereLight(0xf2f6ff, 0x73768e, 1.65), light);
+    light.position.set(4, 9, -3);
+    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0x95959c, 1.55), light);
     const draw = () => renderer.render(scene, cam);
     controls.addEventListener('change', draw);
+    const last = new Vector3();
     cameraView.current = (v) => {
-      controls.target.set(0, 2.6, 0);
+      controls.target.set(0, 2.35, 0).add(last);
       cam.position
         .copy(controls.target)
         .add(
@@ -142,11 +208,11 @@ export default function Viewport({ pose, joint, select, r15 }: Props) {
             ? new Vector3(0, 0, -12)
             : v === 'Side'
               ? new Vector3(-12, 0, 0)
-              : new Vector3(-4, 2, -11),
+              : new Vector3(5, 2.65, -12.7),
         );
       controls.update();
     };
-    cameraView.current('Orbit');
+    cameraView.current('Reset');
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -158,66 +224,50 @@ export default function Viewport({ pose, joint, select, r15 }: Props) {
       }
     });
     observer.observe(el);
-    let start = new Vector2();
-    el.onpointerdown = (e) => {
-      start = new Vector2(e.clientX, e.clientY);
-    };
-    el.onclick = (e) => {
-      if (start.distanceTo(new Vector2(e.clientX, e.clientY)) > 4) return;
-      const ray = new Raycaster();
-      ray.setFromCamera(
-        new Vector2((e.offsetX / el.clientWidth) * 2 - 1, 1 - (e.offsetY / el.clientHeight) * 2),
-        cam,
-      );
-      const hit = ray.intersectObjects(boxes)[0];
-      if (hit) select(hit.object.name);
-    };
-    update.current = (p, j) => {
+
+    update.current = (p, track) => {
       for (const [name, g] of parts) {
         const a = p[name] ?? zero;
         g.position.set(a[0], a[1] + (g === root ? 3 : 0), a[2]);
         g.rotation.set((a[3] * Math.PI) / 180, (a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180);
       }
-      for (const b of boxes)
-        b.material.color.set(
-          b.name === j
-            ? 0xa395ff
-            : b.name.includes('Leg') || b.name.includes('Foot')
-              ? 0x8891ab
-              : 0xdce2f1,
-        );
+      const pos = (parts.get(r15 ? 'LowerTorso' : 'Torso') ?? root).getWorldPosition(new Vector3());
+      pos.y = 0;
+      ring.position.x = pos.x;
+      ring.position.z = pos.z;
+      if (track) {
+        const shift = pos.clone().sub(last);
+        controls.target.add(shift);
+        cam.position.add(shift);
+        controls.update();
+      }
+      if (track) last.copy(pos);
       draw();
     };
     return () => {
       observer.disconnect();
       controls.dispose();
-      el.onclick = el.onpointerdown = null;
+      tex.dispose();
+      for (const b of boxes) b.material.map?.dispose();
       for (const b of [...boxes, grid, ring]) {
         b.geometry.dispose();
         b.material.dispose();
       }
       renderer.dispose();
     };
-  }, [r15, select]);
-  useLayoutEffect(() => update.current(pose, joint), [pose, joint, r15]);
+  }, [r15]);
+  useLayoutEffect(() => update.current(pose, follow), [pose, follow, r15]);
   return (
     <div className="kv">
       <canvas ref={canvas} />
       <div className="kviews">
-        {['Front', 'Side', 'Orbit'].map((v) => (
+        {['Front', 'Side', 'Reset'].map((v) => (
           <button key={v} onClick={() => cameraView.current(v)}>
             {v}
           </button>
         ))}
       </div>
-      <span className="krig">
-        {r15 ? 'R15' : 'R6'}　/　{joint}
-      </span>
-      <small>
-        {failed
-          ? 'Enable WebGL to see the preview'
-          : 'Drag to orbit · Scroll to zoom · Click a joint'}
-      </small>
+      {failed && <small>Enable WebGL to see the preview</small>}
     </div>
   );
 }
