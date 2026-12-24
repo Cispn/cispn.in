@@ -431,8 +431,8 @@
   height: 14.5px;
 }
 .glass-slider.speed-slider {
-  --kw: 12px;
-  --kh: 12px;
+  --kw: 14px;
+  --kh: 28px;
   --th: 28px;
   --inset: 11px;
   flex: none;
@@ -441,8 +441,8 @@
   height: 28px;
 }
 .glass-slider.speed-slider.dragging {
-  --kw: 15px;
-  --kh: 15px;
+  --kw: 16px;
+  --kh: 28px;
 }
 .rates-grid {
   display: grid;
@@ -1146,11 +1146,11 @@
   background: transparent;
   border: none;
 }
-/* Modern thick water capsule slider with crystal diamond pointer */
+/* Modern thick water capsule slider with smooth flush vertical pill pointer */
 .glass-slider {
   --r: 0;
-  --kw: 10px;
-  --kh: 10px;
+  --kw: 11px;
+  --kh: 22px;
   --th: 22px;
   --inset: 9px;
   --pos: calc(var(--inset) + (100% - var(--inset) * 2) * var(--r));
@@ -1256,17 +1256,14 @@
   left: var(--pos);
   width: var(--kw);
   height: var(--kh);
-  border-radius: 3px;
-  background: linear-gradient(135deg, #ffffff 0%, #e4f4ff 100%);
+  border-radius: 999px;
+  background: #f4f4f6;
   border: none;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.95),
-    0 2px 8px rgba(0, 0, 0, 0.55);
-  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
   pointer-events: none;
   transition:
     width 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.16s cubic-bezier(0.16, 1, 0.3, 1),
     background 0.16s ease,
     box-shadow 0.16s ease-out,
     left 0.14s cubic-bezier(0.22, 1, 0.36, 1);
@@ -1276,33 +1273,21 @@
 .glass-slider.dragging .glass-knob {
   transition:
     width 0.14s cubic-bezier(0.16, 1, 0.3, 1),
-    height 0.14s cubic-bezier(0.16, 1, 0.3, 1),
     background 0.14s ease,
     box-shadow 0.14s ease-out;
 }
 .glass-slider:hover .glass-knob {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 1),
-    0 0 10px rgba(0, 217, 255, 0.45),
-    0 2px 8px rgba(0, 0, 0, 0.55);
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
 }
 .glass-slider.dragging {
-  --kw: 12px;
-  --kh: 12px;
+  --kw: 13px;
+  --kh: 22px;
   cursor: grabbing;
 }
 .glass-slider.dragging .glass-knob {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(210, 240, 255, 0.3) 100%
-  );
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.85),
-    0 0 12px rgba(0, 217, 255, 0.45),
-    0 3px 10px rgba(0, 0, 0, 0.45);
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
 }
 .glass-slider:focus-visible {
   outline: none;
