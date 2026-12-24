@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -27,6 +27,7 @@ import {
   Layers,
   Film,
   SlidersHorizontal,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -782,38 +783,56 @@ export default function Studio() {
             <ArrowRight />
           </button>
           <div className="grow" />
-          <small>
-            {parts.length} {parts.length === 1 ? 'clip' : 'clips'}
-          </small>
-          <select
-            aria-label="Frame stepping rate"
-            value={fps}
-            onChange={(e) => setFps(+e.target.value)}
-          >
-            {[24, 25, 30, 50, 60].map((n) => (
-              <option key={n} value={n}>
-                {n} fps
-              </option>
-            ))}
-          </select>
-          <button title={hint('zoomOut', 'Zoom out')} onClick={() => scale(Math.max(1, zoom / 2))}>
-            <Minus />
-          </button>
-          <input
-            aria-label="Timeline zoom"
-            type="range"
-            min={0}
-            max={7}
-            step={0.05}
-            value={Math.log2(zoom)}
-            onChange={(e) => scale(2 ** +e.target.value)}
-          />
-          <button title={hint('zoomIn', 'Zoom in')} onClick={() => scale(Math.min(128, zoom * 2))}>
-            <Plus />
-          </button>
-          <button title={hint('zoomFit', 'Fit timeline')} onClick={() => scale(1)}>
-            Fit
-          </button>
+          <div className="bar-meta">
+            <span className="clip-count">
+              {parts.length} {parts.length === 1 ? 'clip' : 'clips'}
+            </span>
+            <label className="fps-select" aria-label="Frame stepping rate">
+              <select value={fps} onChange={(e) => setFps(+e.target.value)}>
+                {[24, 25, 30, 50, 60].map((n) => (
+                  <option key={n} value={n}>
+                    {n} fps
+                  </option>
+                ))}
+              </select>
+              <ChevronDown aria-hidden="true" />
+            </label>
+            <div className="zoom-group" role="group" aria-label="Timeline zoom">
+              <button
+                title={hint('zoomOut', 'Zoom out')}
+                disabled={zoom <= 1}
+                onClick={() => scale(Math.max(1, zoom / 2))}
+              >
+                <Minus />
+              </button>
+              <input
+                aria-label="Timeline zoom"
+                type="range"
+                min={0}
+                max={7}
+                step={0.05}
+                value={Math.log2(zoom)}
+                style={{ '--pct': `${(Math.log2(zoom) / 7) * 100}%` } as CSSProperties}
+                onChange={(e) => scale(2 ** +e.target.value)}
+              />
+              <button
+                title={hint('zoomIn', 'Zoom in')}
+                disabled={zoom >= 128}
+                onClick={() => scale(Math.min(128, zoom * 2))}
+              >
+                <Plus />
+              </button>
+              <span aria-hidden="true" className="zoom-sep" />
+              <button
+                className={`zoom-fit${zoom > 1 ? ' active' : ''}`}
+                title={hint('zoomFit', 'Fit timeline')}
+                disabled={zoom <= 1}
+                onClick={() => scale(1)}
+              >
+                Fit
+              </button>
+            </div>
+          </div>
         </div>
         <Timeline
           preview={setEdgePose}
