@@ -394,15 +394,15 @@
 .rates-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
-  padding: 4px;
-  border-radius: 20px;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 22px;
   background: #0f0f12;
 }
 .studio .rates-grid button {
-  min-height: 36px;
-  padding: 6px 8px;
-  border-radius: 16px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 17px;
   background: transparent;
   color: #8f8f9d;
   font-size: 13px;
