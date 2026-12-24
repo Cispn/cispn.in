@@ -1,0 +1,419 @@
+.studio {
+  --line: #303038;
+  --accent: #b9aaff;
+  background: #111115;
+  color: #e9e9f2;
+  font:
+    13px/1.4 Inter,
+    'Segoe UI',
+    sans-serif;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  overflow: auto;
+  color-scheme: dark;
+  font-variant-numeric: tabular-nums;
+}
+.studio header,
+.kbar,
+.studio h3,
+.studio label,
+.studio button,
+.studio a,
+.kviews,
+.axes {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.studio header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: #17171c;
+}
+.studio strong {
+  font-size: 17px;
+  margin-right: 20px;
+  letter-spacing: -0.5px;
+}
+.studio svg:not(.ktracks svg) {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.studio .accent {
+  color: var(--accent);
+  fill: #8070d3;
+}
+.grow {
+  flex: 1;
+}
+.studio button,
+.studio a,
+.studio select,
+.studio input:not([hidden]),
+.studio textarea {
+  background: #25252d;
+  border: 1px solid #ffffff0c;
+  color: inherit;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font: inherit;
+  min-width: 0;
+}
+.studio input:not([hidden]) {
+  background: #101015;
+  color: #eeedf6;
+  appearance: textfield;
+}
+.studio input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.studio button,
+.studio a,
+.studio select {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.studio button,
+.studio a {
+  justify-content: center;
+  font-weight: 500;
+  min-height: 34px;
+}
+.studio button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.studio button:enabled:hover,
+.studio a:hover {
+  background: #393943;
+}
+.studio .primary,
+.studio .primary:enabled:hover {
+  background: var(--accent);
+  color: #18132d;
+  font-weight: 600;
+}
+.studio .primary:enabled:hover {
+  filter: brightness(1.1);
+}
+.studio .active {
+  background: #383151;
+  color: #d0c6ff;
+  border-color: #64568c;
+}
+.studio :focus-visible {
+  outline: 2px solid var(--accent);
+}
+.kbody {
+  display: grid;
+  grid-template-columns: clamp(172px, 17vw, 245px) 1fr clamp(245px, 21vw, 320px);
+  min-height: 0;
+}
+.studio aside {
+  background: #19191f;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  gap: 10px;
+  overflow: auto;
+  border-inline: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.studio h3 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  padding: 4px 0 8px;
+}
+.studio h3 span {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 11px;
+}
+.studio h3:not(:first-child) {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+  padding-top: 15px;
+}
+.studio h4,
+.studio small,
+.studio label {
+  font-weight: 400;
+  color: #a8a8bb;
+  font-size: 12px;
+}
+.studio h4 {
+  margin: 5px 0 7px;
+}
+.studio label {
+  justify-content: space-between;
+}
+.studio label input {
+  width: 50%;
+}
+.axes label {
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+  color: #ff929c;
+}
+.axes label:nth-child(2) {
+  color: #86d6aa;
+}
+.axes label:last-child {
+  color: #84b5ff;
+}
+.axes label input {
+  width: 100%;
+  padding-inline: 4px !important;
+}
+.klist {
+  flex: 1;
+  min-height: 90px;
+  overflow: auto;
+}
+.studio .klist button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px;
+  margin-bottom: 6px;
+  gap: 10px;
+}
+.klist div {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.klist small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+}
+.kv {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 42%, #313340, #1b1c23 78%);
+}
+.kv canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+}
+.kviews,
+.krig,
+.kv small {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+.kviews {
+  gap: 3px;
+}
+.kviews button {
+  font-size: 12px;
+  min-height: 30px;
+  background: #17171eca;
+}
+.krig {
+  left: 17px;
+  right: auto;
+  font: 12px monospace;
+  color: #cbc3ff;
+  pointer-events: none;
+}
+.kv small {
+  top: auto;
+  bottom: 14px;
+  pointer-events: none;
+  background: #17171eaa;
+  padding: 4px 9px;
+  border-radius: 6px;
+}
+.studio footer {
+  background: #17171d;
+  border-top: 1px solid var(--line);
+  padding: 0 16px 10px;
+}
+.kbar {
+  padding: 9px 0;
+  gap: 5px;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  color: #c0c0d1;
+}
+.kbar input {
+  width: 83px;
+}
+.tools {
+  border-block: 1px solid var(--line);
+}
+.tools button {
+  font-size: 12px;
+  background: transparent;
+  min-height: 30px;
+}
+.ktracks {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+}
+.ktracks > div:first-child {
+  display: grid;
+  grid-template-rows: 32px 41px 41px;
+  align-items: center;
+  font-size: 12px;
+  color: #bbb9ce;
+  border-right: 1px solid var(--line);
+}
+.ktracks > div:last-child {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.ktracks svg {
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.studio dialog {
+  margin: auto;
+  background: #1d1d27;
+  color: white;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 20px;
+  width: min(470px, 94vw);
+}
+.studio dialog::backdrop {
+  background: #0009;
+}
+.studio textarea {
+  width: 100%;
+  height: 240px;
+  margin-bottom: 15px;
+  font: 12px monospace;
+}
+.studio dialog button {
+  display: inline-flex;
+  margin-right: 8px;
+}
+.studio output {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #ddd7ff;
+  color: #1a152f;
+  padding: 10px 18px;
+  border-radius: 9px;
+}
+@media (max-width: 960px) {
+  .tools small,
+  .krig {
+    display: none;
+  }
+  .studio aside {
+    padding: 10px;
+  }
+  .studio header {
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px), (max-height: 550px) {
+  .studio {
+    display: block;
+  }
+  .kbody {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .kv {
+    order: -1;
+    width: 100%;
+    height: 55dvh;
+    min-height: 290px;
+  }
+  .studio aside {
+    width: 40%;
+    height: 340px;
+  }
+  .studio aside:last-child {
+    width: 60%;
+  }
+  .studio footer {
+    padding: 0 6px;
+  }
+  .ktracks {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+  .ktracks span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .studio strong {
+    margin-right: 0;
+  }
+  .studio button,
+  .studio a {
+    padding-inline: 6px;
+  }
+  .studio {
+    font-size: 12px;
+  }
+  .axes {
+    flex-wrap: wrap;
+  }
+  .axes label {
+    min-width: 54px;
+  }
+}
+.axes span {
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  padding: 6px 2px;
+}
+.axes span:hover {
+  background: #ffffff18;
+  border-radius: 3px;
+}
+.knew {
+  display: flex;
+  gap: 5px;
+}
+.knew button {
+  flex: 1;
+}
+.klist {
+  min-height: 149px;
+  scrollbar-width: thin;
+}
+.studio aside {
+  gap: 8px;
+  padding: 12px;
+}
+.studio output {
+  pointer-events: none;
+  bottom: auto;
+  top: 74px;
+}
+@media (max-width: 760px) {
+  .studio aside {
+    padding: 7px;
+  }
+  .klist {
+    min-height: 120px;
+  }
+  .studio .klist button {
+    padding: 6px;
+    gap: 4px;
+  }
+  .knew button {
+    gap: 1px;
+  }
+}

@@ -1018,6 +1018,7 @@ export default function App() {
 
   return (
     <div className={`page${entered ? ' is-entered' : ''}`}>
+      <a className="keyframe-tab" href="/keyframe">◇　Keyframe</a>
       <div className="bg">
         {bgLayers.map((layer, pos) => {
           const bg = BACKGROUNDS[layer.index];
