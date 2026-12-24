@@ -7,9 +7,10 @@ type Props = {
   zoom: number;
   anchor: number | null;
   seek: (t: number, extend?: boolean) => void;
+  split?: (t: number) => void;
   move: (t: number) => void;
 };
-export default function Timeline({ keys, time, joint, zoom, anchor, seek, move }: Props) {
+export default function Timeline({ keys, time, joint, zoom, anchor, seek, move, split }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [drag, setDrag] = useState<number | null>(null);
@@ -59,7 +60,13 @@ export default function Timeline({ keys, time, joint, zoom, anchor, seek, move }
         <svg
           width={Math.max(width, width * zoom)}
           height="114"
+          style={{ cursor: split ? 'crosshair' : 'default' }}
           onPointerDown={(e) => {
+            if (e.button !== 0) return;
+            if (split) {
+              split(at(e));
+              return;
+            }
             e.currentTarget.setPointerCapture(e.pointerId);
             const t = at(e);
             const near = keys.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a));

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
   Diamond,
   Undo2,
   Redo2,
@@ -71,6 +72,10 @@ export default function Studio() {
     end = keys.at(-1)!.t;
   const [time, clock] = useState(1.25),
     [anchor, mark] = useState<number | null>(null);
+  const shortcuts = useRef<HTMLDialogElement>(null);
+  const [blade, setBlade] = useState(false);
+  const [direction, setDirection] = useState(1);
+  const [fps, setFps] = useState(30);
   const [playing, play] = useState(false),
     [loop, repeat] = useState(true),
     [speed, rate] = useState(1);
@@ -237,12 +242,13 @@ export default function Studio() {
     }
     edit(ordered([...keys, ...pasted]));
   }
-  function fork(split: boolean) {
+  function fork(split: boolean, at = time) {
+    if (split && (at <= 0 || at >= end)) return;
     const list = [...clips];
-    if (split) list[index] = { ...clip, keys: slice(keys, 0, time) };
+    if (split) list[index] = { ...clip, keys: slice(keys, 0, at) };
     list.splice(index + 1, 0, {
       name: clip.name + (split ? ' · B' : ' copy'),
-      keys: split ? slice(keys, time, end) : keys,
+      keys: split ? slice(keys, at, end) : keys,
     });
     commit({ clips: list, index: index + 1 });
   }
@@ -277,9 +283,25 @@ export default function Studio() {
     ]);
   }
   function toggle() {
-    if (!playing && time >= end) clock(0);
+    if (playing) play(false);
+    else shuttle(1);
+  }
+  function shuttle(sign: number) {
+    if (!end) return;
+    if (sign > 0 && time >= end) clock(0);
+    if (sign < 0 && time <= 0) clock(end);
     mark(null);
-    play(!playing);
+    setDirection(sign);
+    play(true);
+  }
+  function trim(start: boolean) {
+    if (time <= 0 || time >= end) return;
+    if (start) edit(slice(keys, time, end), 0);
+    else edit(slice(keys, 0, time));
+  }
+  function showShortcuts() {
+    play(false);
+    shortcuts.current?.showModal();
   }
   useEffect(() => {
     function warn(event: BeforeUnloadEvent) {
@@ -297,12 +319,12 @@ export default function Studio() {
       last = performance.now();
     let t = time;
     function tick(now: number) {
-      t += (Math.max(0, now - last) * speed) / 1000;
+      t += (Math.max(0, now - last) * speed * direction) / 1000;
       last = now;
-      if (t >= end) {
-        if (loop && end) t %= end;
+      if (direction > 0 ? t >= end : t <= 0) {
+        if (loop && end) t = ((t % end) + end) % end;
         else {
-          clock(end);
+          clock(direction > 0 ? end : 0);
           play(false);
           return;
         }
@@ -312,7 +334,7 @@ export default function Studio() {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, loop, end]);
+  }, [playing, speed, loop, end, direction]);
   useEffect(() => {
     if (!message) return;
     const id = setTimeout(() => tell(''), 4500);
@@ -320,30 +342,81 @@ export default function Studio() {
   }, [message]);
   useEffect(() => {
     function key(e: KeyboardEvent) {
-      if (modal.current?.open || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName))
+      const target = e.target as HTMLElement;
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        modal.current?.open ||
+        shortcuts.current?.open ||
+        target.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
+      )
         return;
       const cmd = e.ctrlKey || e.metaKey;
-      const actions: Record<string, () => void> = cmd
-        ? {
-            z: () => undo(!e.shiftKey),
-            y: () => undo(false),
-            c: () => copy(),
-            x: () => copy(true),
-            v: insert,
-            s: () => save(false),
-          }
-        : {
-            ' ': toggle,
-            arrowleft: () => seek(prev, e.shiftKey),
-            arrowright: () => seek(next, e.shiftKey),
-            delete: () => selected.length && edit(rest, Math.min(time, rest.at(-1)?.t ?? 0)),
-            i: () => put(),
-          };
-      const action = actions[e.key.toLowerCase()];
-      if (action) {
-        e.preventDefault();
-        action();
-      }
+      const key = e.key.toLowerCase();
+      const step = (sign: number) => {
+        const t = time + (sign * (e.shiftKey ? 5 : 1)) / fps;
+        const near = keys.find((k) => Math.abs(k.t - t) < 0.00001);
+        seek(near?.t ?? Math.min(end, t));
+      };
+      const remove = () => {
+        if (selected.length && rest.length) edit(rest, Math.min(time, rest.at(-1)!.t));
+      };
+      const actions: Record<string, () => void> = {
+        ' ': toggle,
+        j: () => shuttle(-1),
+        k: () => play(false),
+        l: () => shuttle(1),
+        home: () => seek(0),
+        end: () => seek(end),
+        arrowleft: () => step(-1),
+        arrowright: () => step(1),
+        'shift+arrowleft': () => step(-1),
+        'shift+arrowright': () => step(1),
+        'alt+j': () => seek(prev),
+        'alt+l': () => seek(next),
+        'alt+arrowleft': () => move(time - 1 / fps),
+        'alt+arrowright': () => move(time + 1 / fps),
+        'alt+shift+k': () => put(),
+        i: () => put(),
+        'ctrl+b': () => fork(true),
+        'ctrl+shift+b': () => fork(true),
+        b: () => setBlade(true),
+        a: () => setBlade(false),
+        escape: () => setBlade(false),
+        q: () => trim(true),
+        w: () => trim(false),
+        delete: remove,
+        backspace: remove,
+        'ctrl+z': () => undo(true),
+        'ctrl+shift+z': () => undo(false),
+        'ctrl+y': () => undo(false),
+        'ctrl+x': () => copy(true),
+        'ctrl+c': () => copy(),
+        'ctrl+v': insert,
+        'ctrl+d': () => fork(false),
+        'ctrl+a': () => {
+          seek(end);
+          mark(0);
+        },
+        'ctrl+i': () => file.current?.click(),
+        'ctrl+s': () => save(false),
+        'ctrl+e': () => save(false),
+        'ctrl+=': () => scale(Math.min(256, zoom * 2)),
+        'ctrl+-': () => scale(Math.max(1, zoom / 2)),
+        'shift+z': () => scale(1),
+        'shift+?': showShortcuts,
+      };
+      const plus = cmd && key === '+';
+      const combo =
+        (cmd ? 'ctrl+' : '') +
+        (e.altKey ? 'alt+' : '') +
+        (e.shiftKey && !plus ? 'shift+' : '') +
+        (plus ? '=' : key);
+      if (!Object.hasOwn(actions, combo)) return;
+      e.preventDefault();
+      if (!e.repeat || key.startsWith('arrow') || key === '+' || key === '=' || key === '-')
+        actions[combo]();
     }
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
@@ -369,8 +442,15 @@ export default function Studio() {
         <button title="Undo · Ctrl Z" disabled={!history.current.length} onClick={() => undo(true)}>
           <Undo2 />
         </button>
-        <button title="Redo" disabled={!future.current.length} onClick={() => undo(false)}>
+        <button
+          title="Redo · Ctrl+Shift+Z"
+          disabled={!future.current.length}
+          onClick={() => undo(false)}
+        >
           <Redo2 />
+        </button>
+        <button title="Keyboard shortcuts · ?" onClick={showShortcuts}>
+          <Keyboard />
         </button>
         <div className="grow" />
         <input
@@ -574,13 +654,13 @@ export default function Studio() {
       </section>
       <footer>
         <div className="kbar">
-          <button title="Previous key" onClick={() => seek(prev)}>
+          <button title="Previous key · Alt+J" onClick={() => seek(prev)}>
             <SkipBack />
           </button>
           <button className="primary" title="Play / pause · Space" onClick={toggle}>
             {playing ? <Pause /> : <Play />}
           </button>
-          <button title="Next key" onClick={() => seek(next)}>
+          <button title="Next key · Alt+L" onClick={() => seek(next)}>
             <SkipForward />
           </button>
           <button className={loop ? 'active' : ''} title="Loop" onClick={() => repeat(!loop)}>
@@ -593,19 +673,41 @@ export default function Studio() {
               </option>
             ))}
           </select>
+          <select
+            title="Frame stepping rate"
+            aria-label="Frame stepping rate"
+            value={fps}
+            onChange={(e) => setFps(+e.target.value)}
+          >
+            {[24, 25, 30, 50, 60].map((n) => (
+              <option key={n} value={n}>
+                {n} fps
+              </option>
+            ))}
+          </select>
           <Field label="Playhead seconds" value={time} change={(v) => seek(v)} /> / {end.toFixed(3)}
           s
           <div className="grow" />
-          <button title="Zoom out" onClick={() => scale(Math.max(1, zoom / 2))}>
+          <button title="Zoom out · Ctrl+-" onClick={() => scale(Math.max(1, zoom / 2))}>
             <Minus />
           </button>
-          <button onClick={() => scale(1)}>Fit</button>
-          <button title="Zoom in" onClick={() => scale(Math.min(256, zoom * 2))}>
+          <button title="Fit timeline · Shift+Z" onClick={() => scale(1)}>
+            Fit
+          </button>
+          <button title="Zoom in · Ctrl++" onClick={() => scale(Math.min(256, zoom * 2))}>
             <Plus />
           </button>
         </div>
         <div className="kbar tools">
-          <button className="active" onClick={() => put()}>
+          <button
+            title="Split mode · B / Select mode · A"
+            aria-pressed={blade}
+            className={blade ? 'active' : ''}
+            onClick={() => setBlade(!blade)}
+          >
+            {blade ? 'Split mode · B' : 'Select · A'}
+          </button>
+          <button title="Set key · Shift+Alt+K" className="active" onClick={() => put()}>
             <Diamond />
             Set key
           </button>
@@ -630,23 +732,59 @@ export default function Studio() {
           >
             <Trash2 />
           </button>
-          <button disabled={!time || time >= end} onClick={() => fork(true)}>
+          <button title="Split · Ctrl+B" disabled={!time || time >= end} onClick={() => fork(true)}>
             <Split />
             Split
           </button>
-          <button disabled={!time || time >= end} onClick={() => edit(slice(keys, time, end), 0)}>
+          <button disabled={!time || time >= end} title="Trim start · Q" onClick={() => trim(true)}>
             <ChevronsRight />
             Trim start
           </button>
-          <button disabled={!time || time >= end} onClick={() => edit(slice(keys, 0, time))}>
+          <button disabled={!time || time >= end} title="Trim end · W" onClick={() => trim(false)}>
             <ChevronsLeft />
             Trim end
           </button>
           <div className="grow" />
           <small>{selected.length} selected · Shift-click for range · Drag to retime</small>
         </div>
-        <Timeline {...{ keys, time, zoom, anchor, seek, move }} joint={part} />
+        <Timeline
+          split={blade ? (t) => fork(true, round(t)) : undefined}
+          {...{ keys, time, zoom, anchor, seek, move }}
+          joint={part}
+        />
       </footer>
+      <dialog className="khelp" ref={shortcuts}>
+        <h3>
+          Keyboard shortcuts <button onClick={() => shortcuts.current?.close()}>Close</button>
+        </h3>
+        {[
+          ['Play or pause', 'Space'],
+          ['Reverse · Pause · Forward', 'J / K / L'],
+          ['Step 1 or 5 frames', '← → / Shift + ← →'],
+          ['Start or end', 'Home / End'],
+          ['Previous or next key', 'Alt + J / L'],
+          ['Set key', 'Shift + Alt + K'],
+          ['Nudge keys one frame', 'Alt + ← →'],
+          ['Split at playhead', 'Ctrl + B'],
+          ['Split or select mode', 'B / A'],
+          ['Trim start or end', 'Q / W'],
+          ['Select all keys', 'Ctrl + A'],
+          ['Cut · Copy · Paste keys', 'Ctrl + X / C / V'],
+          ['Delete keys', 'Delete / Backspace'],
+          ['Duplicate clip', 'Ctrl + D'],
+          ['Undo or redo', 'Ctrl + Z / Ctrl + Shift + Z'],
+          ['Zoom in or out', 'Ctrl + Plus / Minus'],
+          ['Fit timeline', 'Shift + Z'],
+          ['Import', 'Ctrl + I'],
+          ['Export Lua', 'Ctrl + E / S'],
+        ].map(([action, combo]) => (
+          <div key={action}>
+            {action}
+            <kbd>{combo}</kbd>
+          </div>
+        ))}
+        <small>Use Command for Ctrl on Mac. Press Esc to close.</small>
+      </dialog>
       <dialog ref={modal}>
         <form
           onSubmit={(e) => {

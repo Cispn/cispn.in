@@ -417,3 +417,22 @@
     gap: 1px;
   }
 }
+.studio .khelp h3,
+.khelp div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.khelp div {
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.khelp kbd {
+  color: var(--accent);
+  text-align: right;
+}
+.khelp small {
+  display: block;
+  margin-top: 10px;
+}
