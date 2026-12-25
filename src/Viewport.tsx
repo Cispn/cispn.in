@@ -2,141 +2,170 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import {
   Group,
   Mesh,
-  MeshStandardMaterial,
+  ShaderMaterial,
   Scene,
   PerspectiveCamera,
   WebGLRenderer,
-  HemisphereLight,
-  DirectionalLight,
   GridHelper,
   Fog,
   Box3,
   Float32BufferAttribute,
-  Color,
   TextureLoader,
   CanvasTexture,
-  SRGBColorSpace,
   BufferGeometry,
   Vector3,
   MeshBasicMaterial,
   PlaneGeometry,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  ClampToEdgeWrapping,
+  type Texture,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { zero, type Pose } from './motion';
-import data from './previewData.json';
 
-// BlockBuddy Free 1.2 by In This Blox World, adapted for this animation preview.
-// https://bylineco4u.itch.io/blockbuddy-free-blocky-character-rig
-// Blender bind positions are stored in Y-up space at 1/10000 unit precision.
-const scale = 2.26;
-type PartName = Exclude<keyof typeof data, 'face_eyes' | 'face_mouth'>;
-const palette = [0xd9dae4, 0x85889e, 0x515367, 0x64667c].map((c) => new Color(c));
-function bodyGeometry(name: PartName, pivot: Vector3) {
-  const [count, encoded] = data[name] as [number, string];
-  // Each 10-byte vertex stores 3 int16 positions, 3 int8 normals and a palette index.
-  const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-  const view = new DataView(bytes.buffer);
-  const positions: number[] = [],
-    normals: number[] = [],
-    colors: number[] = [],
-    triangles: number[] = [];
-  for (let i = 0; i < count * 10; i += 10) {
-    positions.push(
-      view.getInt16(i, true) / 10000 - pivot.x,
-      view.getInt16(i + 2, true) / 10000 - pivot.y,
-      view.getInt16(i + 4, true) / 10000 - pivot.z,
-    );
-    normals.push(view.getInt8(i + 6) / 127, view.getInt8(i + 7) / 127, view.getInt8(i + 8) / 127);
-    const tint = palette[view.getUint8(i + 9)];
-    colors.push(tint.r, tint.g, tint.b);
-  }
-  // The Y/Z axis swap reverses winding.
-  for (let i = count * 10; i < bytes.length; i += 6)
-    triangles.push(
-      view.getUint16(i, true),
-      view.getUint16(i + 4, true),
-      view.getUint16(i + 2, true),
-    );
-  const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new Float32BufferAttribute(colors, 3));
-  geometry.setIndex(triangles);
-  return geometry;
+type RawMesh = { p: number[]; n: number[]; i: number[] };
+type MeshMap = Record<string, RawMesh>;
+
+type PartDef = {
+  name: string;
+  mesh: string;
+  parent: string | null;
+  center: [number, number, number];
+  pivot: [number, number, number];
+  scaleY?: number;
+  rgb: [number, number, number];
+  isHead?: boolean;
+};
+
+const R6_PARTS: PartDef[] = [
+  { name: 'Torso', mesh: 'torso', parent: null, center: [0, 3.0, 0], pivot: [0, 3.0, 0], rgb: [0.54, 0.54, 0.57] },
+  { name: 'Head', mesh: 'head', parent: 'Torso', center: [0, 4.5, 0], pivot: [0, 4.0, 0], rgb: [0.84, 0.84, 0.86], isHead: true },
+  { name: 'Right Arm', mesh: 'rightarm', parent: 'Torso', center: [1.5, 3.0, 0], pivot: [1.0, 3.5, 0], rgb: [0.80, 0.80, 0.83] },
+  { name: 'Left Arm', mesh: 'leftarm', parent: 'Torso', center: [-1.5, 3.0, 0], pivot: [-1.0, 3.5, 0], rgb: [0.80, 0.80, 0.83] },
+  { name: 'Right Leg', mesh: 'rightleg', parent: 'Torso', center: [0.5, 1.0, 0], pivot: [0.5, 2.0, 0], rgb: [0.34, 0.34, 0.37] },
+  { name: 'Left Leg', mesh: 'leftleg', parent: 'Torso', center: [-0.5, 1.0, 0], pivot: [-0.5, 2.0, 0], rgb: [0.34, 0.34, 0.37] },
+];
+
+const R15_PARTS: PartDef[] = [
+  { name: 'LowerTorso', mesh: 'r15_lowertorso', parent: null, center: [0, 2.163, 0], pivot: [0, 1.967, 0], scaleY: 0.98, rgb: [0.50, 0.50, 0.53] },
+  { name: 'UpperTorso', mesh: 'r15_uppertorso', parent: 'LowerTorso', center: [0, 3.143, 0], pivot: [0, 2.359, 0], scaleY: 0.98, rgb: [0.54, 0.54, 0.57] },
+  { name: 'Head', mesh: 'head', parent: 'UpperTorso', center: [0, 4.427, 0], pivot: [0, 3.927, 0], rgb: [0.84, 0.84, 0.86], isHead: true },
+  { name: 'RightUpperArm', mesh: 'r15_rightupperarm', parent: 'UpperTorso', center: [1.5, 3.3084, 0], pivot: [1.0, 3.6948, 0], scaleY: 0.98, rgb: [0.80, 0.80, 0.83] },
+  { name: 'RightLowerArm', mesh: 'r15_rightlowerarm', parent: 'RightUpperArm', center: [1.5, 2.7275, 0], pivot: [1.5, 2.9809, 0], scaleY: 0.98, rgb: [0.80, 0.80, 0.83] },
+  { name: 'RightHand', mesh: 'r15_righthand', parent: 'RightLowerArm', center: [1.5, 2.1141, 0], pivot: [1.5, 2.2366, 0], scaleY: 0.98, rgb: [0.84, 0.84, 0.86] },
+  { name: 'LeftUpperArm', mesh: 'r15_leftupperarm', parent: 'UpperTorso', center: [-1.5, 3.3084, 0], pivot: [-1.0, 3.6948, 0], scaleY: 0.98, rgb: [0.80, 0.80, 0.83] },
+  { name: 'LeftLowerArm', mesh: 'r15_leftlowerarm', parent: 'LeftUpperArm', center: [-1.5, 2.7275, 0], pivot: [-1.5, 2.981, 0], scaleY: 0.98, rgb: [0.80, 0.80, 0.83] },
+  { name: 'LeftHand', mesh: 'r15_lefthand', parent: 'LeftLowerArm', center: [-1.5, 2.1141, 0], pivot: [-1.5, 2.2366, 0], scaleY: 0.98, rgb: [0.84, 0.84, 0.86] },
+  { name: 'RightUpperLeg', mesh: 'r15_rightupperleg', parent: 'LowerTorso', center: [0.5, 1.5546, 0], pivot: [0.5, 1.967, 0], scaleY: 0.98, rgb: [0.34, 0.34, 0.37] },
+  { name: 'RightLowerLeg', mesh: 'r15_rightlowerleg', parent: 'RightUpperLeg', center: [0.5, 0.7901, 0], pivot: [0.5, 1.1617, 0], scaleY: 0.98, rgb: [0.34, 0.34, 0.37] },
+  { name: 'RightFoot', mesh: 'r15_rightfoot', parent: 'RightLowerLeg', center: [0.5, 0.154, 0], pivot: [0.5, 0.2539, 0], scaleY: 0.98, rgb: [0.30, 0.30, 0.33] },
+  { name: 'LeftUpperLeg', mesh: 'r15_leftupperleg', parent: 'LowerTorso', center: [-0.5, 1.5546, 0], pivot: [-0.5, 1.967, 0], scaleY: 0.98, rgb: [0.34, 0.34, 0.37] },
+  { name: 'LeftLowerLeg', mesh: 'r15_leftlowerleg', parent: 'LeftUpperLeg', center: [-0.5, 0.7901, 0], pivot: [-0.5, 1.1615, 0], scaleY: 0.98, rgb: [0.34, 0.34, 0.37] },
+  { name: 'LeftFoot', mesh: 'r15_leftfoot', parent: 'LeftLowerLeg', center: [-0.5, 0.154, 0], pivot: [-0.5, 0.2539, 0], scaleY: 0.98, rgb: [0.30, 0.30, 0.33] },
+];
+
+const VERT = `
+varying vec3 vWorldNrm;
+varying vec3 vLocalPos;
+varying vec3 vLocalNrm;
+varying vec3 vViewDir;
+
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vLocalPos = position;
+  vLocalNrm = normal;
+  vWorldNrm = normalize(mat3(modelMatrix) * normal);
+  vViewDir = cameraPosition - wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }
+`;
 
-function rig(r15: boolean, redraw: () => void) {
-  const root = new Group();
-  const parts = new Map<string, Group>([['HumanoidRootPart', root]]);
-  const meshes: Mesh<BufferGeometry, MeshStandardMaterial>[] = [];
-  const rest = new Map<Group, Vector3>([[root, new Vector3(0, 1.22, 0)]]);
-  root.scale.setScalar(scale);
-  function part(parent: Group, name: PartName, x: number, y: number) {
-    const pivot = new Vector3(x, y, 0);
-    const mount = new Group();
-    mount.position.copy(pivot).sub(rest.get(parent)!);
-    parent.add(mount);
-    const joint = new Group();
-    rest.set(joint, pivot);
-    parts.set(name, joint);
-    mount.add(joint);
-    const mesh = new Mesh(
-      bodyGeometry(name, pivot),
-      new MeshStandardMaterial({ vertexColors: true, fog: false, roughness: 0.76 }),
-    );
-    meshes.push(mesh);
-    joint.add(mesh);
-    return joint;
-  }
-  // R15 splits the imported torso and limbs at their new articulation points.
-  const waist = part(root, r15 ? 'LowerTorso' : 'Torso', 0, r15 ? 0.8 : 1.22);
-  const chest = r15 ? part(waist, 'UpperTorso', 0, 0.98) : waist;
-  const head = part(chest, 'Head', 0, 1.68);
-  head.scale.set(0.755, 0.74, 0.755);
-  for (const [side, sign] of [
-    ['Left', 1],
-    ['Right', -1],
-  ] as const) {
-    const shoulder = sign * 0.69,
-      hip = sign * 0.235;
-    if (r15) {
-      const arm = part(chest, side === 'Left' ? 'LeftUpperArm' : 'RightUpperArm', shoulder, 1.48);
-      const elbow = part(arm, side === 'Left' ? 'LeftLowerArm' : 'RightLowerArm', shoulder, 1.165);
-      part(elbow, side === 'Left' ? 'LeftHand' : 'RightHand', shoulder, 0.93);
-      const leg = part(waist, side === 'Left' ? 'LeftUpperLeg' : 'RightUpperLeg', hip, 0.8);
-      const knee = part(leg, side === 'Left' ? 'LeftLowerLeg' : 'RightLowerLeg', hip, 0.46);
-      part(knee, side === 'Left' ? 'LeftFoot' : 'RightFoot', hip, 0.152);
-    } else {
-      part(chest, side === 'Left' ? 'Left Arm' : 'Right Arm', shoulder, 1.48);
-      part(waist, side === 'Left' ? 'Left Leg' : 'Right Leg', hip, 0.8);
+const FRAG = `
+varying vec3 vWorldNrm;
+varying vec3 vLocalPos;
+varying vec3 vLocalNrm;
+varying vec3 vViewDir;
+
+uniform vec3 uColor;
+uniform int uIsHead;
+uniform sampler2D uFaceTex;
+uniform int uFaceReady;
+
+void main() {
+  vec3 n = normalize(vWorldNrm);
+  vec3 v = normalize(vViewDir);
+  vec3 base = uColor;
+
+  if (uIsHead == 1 && uFaceReady == 1 && vLocalNrm.z < -0.25) {
+    vec2 fuv = vec2(0.5 - vLocalPos.x / 1.16, 0.5 - vLocalPos.y / 1.16);
+    if (fuv.x >= 0.02 && fuv.x <= 0.98 && fuv.y >= 0.02 && fuv.y <= 0.98) {
+      vec4 decal = texture2D(uFaceTex, fuv);
+      float wrapFade = smoothstep(-0.25, -0.55, vLocalNrm.z);
+      base = mix(base, decal.rgb, decal.a * wrapFade);
     }
   }
-  // Use the default UV cell of each supplied face sheet.
-  const loader = new TextureLoader();
-  for (const [image, w, y] of [
-    [data.face_eyes, 0.78, 2.115],
-    [data.face_mouth, 0.54, 1.85],
-  ] as const) {
-    const map = loader.load(image, redraw);
-    map.colorSpace = SRGBColorSpace;
-    map.repeat.set(0.25, 0.5);
-    map.offset.set(0, 0.5);
-    const face = new Mesh(
-      new PlaneGeometry(w, w / 2),
-      new MeshStandardMaterial({ map, transparent: true, depthWrite: false, fog: false }),
-    );
-    face.rotation.y = Math.PI;
-    face.position.set(0, y - 1.68, -0.394);
-    meshes.push(face);
-    head.add(face);
-  }
-  return { root, parts, meshes };
+
+  vec3 keyDir = normalize(vec3(0.42, 0.80, -0.45));
+  vec3 fillDir = normalize(vec3(-0.65, 0.30, 0.45));
+  float key = max(dot(n, keyDir), 0.0);
+  float fill = max(dot(n, fillDir), 0.0);
+  float hemi = 0.5 + 0.5 * n.y;
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 3.0);
+  vec3 hVec = normalize(keyDir + v);
+  float spec = pow(max(dot(n, hVec), 0.0), 34.0) * 0.14;
+
+  vec3 ambient = mix(vec3(0.18), vec3(0.38), hemi);
+  vec3 lit = base * (ambient + key * 0.78 + fill * 0.20) + spec + fres * 0.10;
+  lit = pow(max(lit, 0.0), vec3(0.95));
+  gl_FragColor = vec4(lit, 1.0);
 }
+`;
+
+let meshCache: Promise<MeshMap> | null = null;
+function loadMeshes() {
+  if (!meshCache) {
+    meshCache = fetch('/rig-meshes.json').then((r) => r.json() as Promise<MeshMap>);
+  }
+  return meshCache;
+}
+
+function makeGeometry(raw: RawMesh) {
+  const g = new BufferGeometry();
+  g.setAttribute('position', new Float32BufferAttribute(raw.p, 3));
+  g.setAttribute('normal', new Float32BufferAttribute(raw.n, 3));
+  g.setIndex(raw.i);
+  return g;
+}
+
+function buildRig(r15: boolean) {
+  const defs = r15 ? R15_PARTS : R6_PARTS;
+  const rootY = r15 ? 1.967 : 3.0;
+  const root = new Group();
+  const parts = new Map<string, Group>([['HumanoidRootPart', root]]);
+  const rest = new Map<string, Vector3>([['HumanoidRootPart', new Vector3(0, rootY, 0)]]);
+  for (const d of defs) {
+    const parentKey = d.parent ?? 'HumanoidRootPart';
+    const parentGroup = parts.get(parentKey)!;
+    const parentPivot = rest.get(parentKey)!;
+    const pivot = new Vector3(...d.pivot);
+    const mount = new Group();
+    mount.position.copy(pivot).sub(parentPivot);
+    parentGroup.add(mount);
+    const joint = new Group();
+    parts.set(d.name, joint);
+    rest.set(d.name, pivot);
+    mount.add(joint);
+  }
+  return { root, rootY, defs, parts };
+}
+
 type Props = { pose: Pose; r15: boolean; follow: boolean };
 export default function Viewport({ pose, r15, follow }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const update = useRef<(p: Pose, follow: boolean) => void>(() => {});
   const [failed, setFailed] = useState(false);
+
   useLayoutEffect(() => {
     const el = canvas.current!;
     let renderer: WebGLRenderer;
@@ -172,11 +201,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.005;
-    const light = new DirectionalLight(0xffffff, 2.32);
-    light.position.set(-3, 8, -4);
-    const rim = new DirectionalLight(0xc9d6ff, 1.25);
-    rim.position.set(4, 4, 5);
-    scene.add(rim);
 
     let renderFrame = 0;
     const draw = () => {
@@ -186,19 +210,76 @@ export default function Viewport({ pose, r15, follow }: Props) {
         renderer.render(scene, cam);
       });
     };
+
+    const { root, rootY, defs, parts } = buildRig(r15);
+    const meshes: Mesh<BufferGeometry, ShaderMaterial>[] = [];
+    const faceReadyRef = { value: 0 };
+    const headMats: ShaderMaterial[] = [];
     let disposed = false;
-    const { root, parts, meshes } = rig(r15, () => {
-      if (!disposed) draw();
+    let faceTex: Texture | null = null;
+
+    const loader = new TextureLoader();
+    loader.load('/face.png', (loaded) => {
+      if (disposed) {
+        loaded.dispose();
+        return;
+      }
+      loaded.flipY = false;
+      loaded.minFilter = LinearMipmapLinearFilter;
+      loaded.magFilter = LinearFilter;
+      loaded.wrapS = ClampToEdgeWrapping;
+      loaded.wrapT = ClampToEdgeWrapping;
+      loaded.needsUpdate = true;
+      faceTex = loaded;
+      faceReadyRef.value = 1;
+      for (const m of headMats) {
+        m.uniforms.uFaceTex.value = loaded;
+        m.uniforms.uFaceReady.value = 1;
+      }
+      draw();
     });
-    scene.add(root, grid, ring, new HemisphereLight(0xffffff, 0xaaaab3, 1.92), light);
+
+    loadMeshes()
+      .then((data) => {
+        if (disposed) return;
+        for (const d of defs) {
+          const raw = data[d.mesh];
+          const joint = parts.get(d.name);
+          if (!raw || !joint) continue;
+          const mat = new ShaderMaterial({
+            vertexShader: VERT,
+            fragmentShader: FRAG,
+            uniforms: {
+              uColor: { value: new Vector3(...d.rgb) },
+              uIsHead: { value: d.isHead ? 1 : 0 },
+              uFaceTex: { value: faceTex },
+              uFaceReady: { value: d.isHead ? faceReadyRef.value : 0 },
+            },
+          });
+          if (d.isHead) headMats.push(mat);
+          const mesh = new Mesh(makeGeometry(raw), mat);
+          mesh.position.set(
+            d.center[0] - d.pivot[0],
+            d.center[1] - d.pivot[1],
+            d.center[2] - d.pivot[2],
+          );
+          if (d.scaleY && d.scaleY !== 1) mesh.scale.set(1, d.scaleY, 1);
+          meshes.push(mesh);
+          joint.add(mesh);
+        }
+        draw();
+      })
+      .catch(() => {});
+
+    scene.add(root, grid, ring);
     controls.addEventListener('change', draw);
-    const focus = new Vector3(0, 2.6, 0);
+    const focus = new Vector3(0, 2.55, 0);
     const bounds = new Box3(),
       shift = new Vector3();
     let frame = 0,
       lastTick = 0,
       initialized = false;
-    // Damp camera translation independently from the pose and preserve the user's orbit.
+
     function followFrame(now: number) {
       frame = 0;
       const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
@@ -207,7 +288,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
       const distance = shift.length();
       const limit = controls.getDistance() * 0.06 * Math.min(1, cam.aspect);
       if (distance > 0.001 && initialized) {
-        // Bound lag on fast moves so jumps and cuts never push the rig out of shot.
         shift.multiplyScalar(Math.max(1 - Math.exp(-12 * dt), 1 - limit / distance));
         frame = requestAnimationFrame(followFrame);
       }
@@ -216,9 +296,11 @@ export default function Viewport({ pose, r15, follow }: Props) {
       controls.update();
       initialized = true;
     }
+
     controls.target.copy(focus);
-    cam.position.copy(controls.target).add(new Vector3(5.25, 2.3, -13.35));
+    cam.position.copy(controls.target).add(new Vector3(4.2, 3.1, -12.8));
     controls.update();
+
     const observer = new ResizeObserver(() => {
       const w = el.clientWidth,
         h = el.clientHeight;
@@ -232,7 +314,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
     });
     observer.observe(el);
 
-    // Preserve the main motion channels when previewing a take on the other rig.
     const equivalent: Record<string, string> = {
       Torso: 'LowerTorso',
       'Left Arm': 'LeftUpperArm',
@@ -243,15 +324,20 @@ export default function Viewport({ pose, r15, follow }: Props) {
     const aliases = r15
       ? Object.fromEntries(Object.entries(equivalent).map(([a, b]) => [b, a]))
       : equivalent;
+
     update.current = (p, track) => {
-      for (const [name, g] of parts) {
+      for (const [name, grp] of parts) {
         const a = p[name] ?? p[aliases[name]] ?? zero;
-        if (g === root) g.position.set(a[0], a[1] + 1.22 * scale, a[2]);
-        else g.position.set(a[0], a[1], a[2]).divideScalar(scale);
-        g.rotation.set((a[3] * Math.PI) / 180, (a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180);
+        if (grp === root) grp.position.set(a[0], a[1] + rootY, a[2]);
+        else grp.position.set(a[0], a[1], a[2]);
+        grp.rotation.set((a[3] * Math.PI) / 180, (a[4] * Math.PI) / 180, (a[5] * Math.PI) / 180);
       }
-      bounds.setFromObject(root);
-      bounds.getCenter(focus);
+      if (meshes.length) {
+        bounds.setFromObject(root);
+        bounds.getCenter(focus);
+      } else {
+        focus.set(root.position.x, 2.55, root.position.z);
+      }
       ring.position.x = focus.x;
       ring.position.z = focus.z;
       grid.position.set(Math.round(focus.x / 1.25) * 1.25, 0, Math.round(focus.z / 1.25) * 1.25);
@@ -267,6 +353,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
       }
       draw();
     };
+
     return () => {
       cancelAnimationFrame(frame);
       disposed = true;
@@ -274,14 +361,19 @@ export default function Viewport({ pose, r15, follow }: Props) {
       observer.disconnect();
       controls.dispose();
       tex.dispose();
-      for (const b of meshes) b.material.map?.dispose();
-      for (const b of [...meshes, grid, ring]) {
-        b.geometry.dispose();
-        b.material.dispose();
+      faceTex?.dispose();
+      for (const m of meshes) {
+        m.geometry.dispose();
+        m.material.dispose();
       }
+      grid.geometry.dispose();
+      grid.material.dispose();
+      ring.geometry.dispose();
+      ring.material.dispose();
       renderer.dispose();
     };
   }, [r15]);
+
   useLayoutEffect(() => update.current(pose, follow), [pose, follow, r15]);
   return (
     <div className="kv">
