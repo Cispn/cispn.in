@@ -706,28 +706,7 @@ export default function Studio() {
                   </button>
                 ))}
               </div>
-            ) : panel === 'current' ? (
-              <div className="clip-list">
-                {rows.map((r) => (
-                  <button
-                    className={`media${selected.includes(r.i) ? ' on' : ''}`}
-                    key={r.i}
-                    onClick={() => {
-                      select([r.i]);
-                      seek(r.start);
-                    }}
-                  >
-                    <div className="media-left">
-                      <b>{r.part.name}</b>
-                      <small>
-                        {rigOf(r.part.source)} · {r.part.source.keys.length} keys
-                      </small>
-                    </div>
-                    <span className="media-dur">{lengthOf(r.part).toFixed(2)}s</span>
-                  </button>
-                ))}
-              </div>
-            ) : single ? (
+            ) : panel === 'current' ? null : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
                   <div className="speed-hero">
