@@ -22,6 +22,8 @@ import {
   MousePointer2,
   Layers,
   Film,
+  TimelineIcon,
+  Gauge,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -702,9 +704,11 @@ export default function Studio() {
               Media
             </button>
             <button className={panel === 'current' ? 'on' : ''} onClick={() => tab('current')}>
+              <TimelineIcon />
               Current
             </button>
             <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
+              <Gauge />
               Speed
             </button>
           </nav>
