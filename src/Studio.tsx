@@ -146,7 +146,7 @@ export default function Studio() {
     [selectedAudio, selectAudio] = useState<number | null>(null),
     [time, clock] = useState(0);
   const [busy, loading] = useState(false);
-  const [draggingOver, setDraggingOver] = useState(false);
+  const [dropZone, setDropZone] = useState<'library' | 'timeline' | null>(null);
   const [library, store] = useState<Clip[]>([]);
   const [audioLibrary, storeAudio] = useState<AudioClip[]>([]);
   const [panel, tab] = useState<'clip' | 'current' | 'library'>('library');
@@ -811,36 +811,44 @@ export default function Studio() {
         if (!e.dataTransfer.types.includes('Files')) return;
         e.preventDefault();
         dragDepth.current += 1;
-        setDraggingOver(true);
+        const inMedia = e.target instanceof Element && Boolean(e.target.closest('aside'));
+        setDropZone(inMedia ? 'library' : 'timeline');
       }}
       onDragOver={(e) => {
-        if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        const inMedia = e.target instanceof Element && Boolean(e.target.closest('aside'));
+        const next = inMedia ? 'library' : 'timeline';
+        if (dropZone !== next) setDropZone(next);
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
           dragDepth.current = 0;
-          setDraggingOver(false);
+          setDropZone(null);
           return;
         }
         dragDepth.current = Math.max(0, dragDepth.current - 1);
-        if (dragDepth.current === 0) setDraggingOver(false);
+        if (dragDepth.current === 0) setDropZone(null);
       }}
       onDrop={(e) => {
         e.preventDefault();
+        const inMedia = e.target instanceof Element && Boolean(e.target.closest('aside'));
         dragDepth.current = 0;
-        setDraggingOver(false);
+        setDropZone(null);
         pendingTrack.current = null;
-        void importFiles([...e.dataTransfer.files], 'drop');
+        void importFiles([...e.dataTransfer.files], inMedia ? 'library' : 'drop');
       }}
       onFocusCapture={(e) => {
         if (e.target.tagName === 'INPUT') play(false);
       }}
     >
-      {draggingOver && (
+      {dropZone && (
         <div className="drop-overlay" aria-hidden="true">
           <div className="drop-pill">
             <Plus />
-            <span>Drop files to add to Media</span>
+            <span>
+              {dropZone === 'library' ? 'Drop to add to Media' : 'Drop to add layer'}
+            </span>
           </div>
         </div>
       )}
