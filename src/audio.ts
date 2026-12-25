@@ -16,6 +16,7 @@ export type AudioSegment = {
   speed: number;
   volume: number;
   at: number;
+  track?: number;
 };
 
 let sharedCtx: AudioContext | null = null;
@@ -72,7 +73,10 @@ export async function loadAudio(file: File): Promise<AudioClip> {
 
 export const audioLength = (s: AudioSegment) => round((s.high - s.low) / s.speed);
 
-export const audioSegment = (source: AudioClip, at = 0): AudioSegment => ({
+export const audioTrackCount = (list: AudioSegment[]) =>
+  list.length ? Math.max(...list.map((a) => Math.max(0, a.track ?? 0))) + 1 : 0;
+
+export const audioSegment = (source: AudioClip, at = 0, track = 0): AudioSegment => ({
   source,
   name: source.name,
   low: 0,
@@ -80,6 +84,7 @@ export const audioSegment = (source: AudioClip, at = 0): AudioSegment => ({
   speed: 1,
   volume: 1,
   at: round(Math.max(0, at)),
+  track: Math.max(0, track),
 });
 
 export function divideAudio(s: AudioSegment, offset: number): [AudioSegment, AudioSegment] | null {

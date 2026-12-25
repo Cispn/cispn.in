@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Plus, GripVertical } from './Icons';
 import { layout, totalEnd, trackCount, trimEdge, type Segment } from './sequence';
-import { audioLength, trimAudioEdge, type AudioSegment } from './audio';
+import { audioLength, audioTrackCount, trimAudioEdge, type AudioSegment } from './audio';
 import { round } from './motion';
 
 const RULER_H = 30;
@@ -28,7 +28,7 @@ type Props = {
   split: (t: number) => void;
   splitAudio: (i: number, t: number) => void;
   place: (i: number, track: number, at: number) => void;
-  placeAudio: (i: number, at: number) => void;
+  placeAudio: (i: number, at: number, track?: number) => void;
   trim: (i: number, part: Segment) => void;
   trimAudio: (i: number, part: AudioSegment) => void;
   removeMarker: (t: number) => void;
@@ -82,6 +82,7 @@ export default function Timeline({
   const [draft, setDraft] = useState<{ i: number; part: Segment } | null>(null);
   const [audioDraft, setAudioDraft] = useState<{ i: number; part: AudioSegment } | null>(null);
   const [hoverTrack, setHoverTrack] = useState<number | null>(null);
+  const [hoverAudioTrack, setHoverAudioTrack] = useState<number | null>(null);
 
   const previewParts = draft ? parts.map((p, i) => (i === draft.i ? draft.part : p)) : parts;
   const previewAudio = audioDraft
@@ -93,20 +94,27 @@ export default function Timeline({
   const duration = Math.max(keyEnd, audioEnd);
   const hasAudio = previewAudio.length > 0;
   const usedTracks = trackCount(previewParts);
+  const usedAudioTracks = audioTrackCount(previewAudio);
   const isMulti = usedTracks > 1 || (hoverTrack !== null && hoverTrack >= 1);
   const visibleTracks = Math.max(
     1,
     usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0),
   );
+  const visibleAudioTracks = hasAudio
+    ? Math.max(usedAudioTracks, hoverAudioTrack !== null ? hoverAudioTrack + 1 : 0)
+    : 0;
   const rowH = isMulti ? ROW_H : hasAudio ? ROW_H : SINGLE_ROW_H;
   const gutter = isMulti || hasAudio ? 34 : 10;
   const audioTop = RULER_H + PAD_TOP + visibleTracks * (rowH + ROW_GAP);
+  const audioRowTop = (t: number) => audioTop + t * (AUDIO_H + ROW_GAP);
   const laneHeight =
     RULER_H +
     PAD_TOP +
     visibleTracks * rowH +
     (visibleTracks - 1) * ROW_GAP +
-    (hasAudio ? ROW_GAP + AUDIO_H : 0) +
+    (hasAudio
+      ? ROW_GAP + visibleAudioTracks * AUDIO_H + (visibleAudioTracks - 1) * ROW_GAP
+      : 0) +
     PAD_BOTTOM;
 
   const px = drag.current?.px ?? (Math.max(1, width - gutter - 56) * zoom) / (duration || 5);
@@ -139,6 +147,7 @@ export default function Timeline({
     setDraft(null);
     setAudioDraft(null);
     setHoverTrack(null);
+    setHoverAudioTrack(null);
   }
 
   return (
@@ -178,7 +187,7 @@ export default function Timeline({
               px,
               scroll: ref.current!.scrollLeft,
               startAt: audioParts[i].at,
-              startTrack: 0,
+              startTrack: Math.max(0, audioParts[i].track ?? 0),
               startRowH: AUDIO_H,
             };
             chooseAudio(i, t);
@@ -227,9 +236,19 @@ export default function Timeline({
           const deltaX = e.clientX - d.x + scroller.scrollLeft - d.scroll;
           if (d.kind === 'audio') {
             if (d.mode === 'move') {
+              const laneRect = e.currentTarget.getBoundingClientRect();
+              const relAudioY = e.clientY - laneRect.top - audioTop;
+              const rawAudioTrack = Math.max(
+                0,
+                Math.min(usedAudioTracks, Math.floor(relAudioY / (AUDIO_H + ROW_GAP))),
+              );
               const nextAt = round(Math.max(0, d.startAt + deltaX / d.px));
-              if (Math.abs(deltaX) > 3) {
-                setAudioDraft({ i: d.i, part: { ...audioParts[d.i], at: nextAt } });
+              if (Math.abs(deltaX) > 3 || rawAudioTrack !== d.startTrack) {
+                setHoverAudioTrack(rawAudioTrack);
+                setAudioDraft({
+                  i: d.i,
+                  part: { ...audioParts[d.i], at: nextAt, track: rawAudioTrack },
+                });
               }
             } else {
               const left = d.mode === 'start';
@@ -265,7 +284,8 @@ export default function Timeline({
         onPointerUp={() => {
           const d = drag.current;
           if (d && d.kind === 'audio' && audioDraft) {
-            if (d.mode === 'move') placeAudio(d.i, audioDraft.part.at);
+            if (d.mode === 'move')
+              placeAudio(d.i, audioDraft.part.at, audioDraft.part.track ?? d.startTrack);
             else trimAudio(d.i, audioDraft.part);
           } else if (d && d.kind === 'clip' && draft) {
             if (d.mode === 'move') {
@@ -334,17 +354,23 @@ export default function Timeline({
           </div>
         ))}
 
-        {hasAudio && (
-          <div className="track-row audio-row" style={{ top: audioTop, height: AUDIO_H }}>
-            <span className="track-badge" aria-hidden="true">
-              ♪
-            </span>
-          </div>
-        )}
+        {hasAudio &&
+          Array.from({ length: visibleAudioTracks }, (_, t) => (
+            <div
+              key={`a-row-${t}`}
+              className={'track-row audio-row' + (hoverAudioTrack === t ? ' target' : '')}
+              style={{ top: audioRowTop(t), height: AUDIO_H }}
+            >
+              <span className="track-badge" aria-hidden="true">
+                {visibleAudioTracks > 1 ? `♪${t + 1}` : '♪'}
+              </span>
+            </div>
+          ))}
 
         {previewAudio.map((a, i) => {
           const len = audioLength(a);
           const wave = waveformSlice(a);
+          const trackIdx = Math.max(0, a.track ?? 0);
           return (
             <div
               data-audio={i}
@@ -352,7 +378,7 @@ export default function Timeline({
               className={'piece audio-piece' + (selectedAudio === i ? ' picked' : '')}
               style={{
                 left: x(a.at),
-                top: audioTop,
+                top: audioRowTop(trackIdx),
                 height: AUDIO_H,
                 width: Math.max(18, len * px - 2),
               }}

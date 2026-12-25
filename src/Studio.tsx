@@ -41,6 +41,7 @@ import {
 import {
   audioLength,
   audioSegment,
+  audioTrackCount,
   divideAudio,
   getAudioContext,
   isAudioFile,
@@ -370,11 +371,10 @@ export default function Studio() {
         }
         const nextAudio = [...audioParts];
         if (audios.length) {
-          let cursor = 0;
-          for (const a of audios) {
-            nextAudio.push(audioSegment(a, cursor));
-            cursor = round(cursor + a.duration);
-          }
+          const baseAudioTrack = audioTrackCount(audioParts);
+          audios.forEach((a, n) => {
+            nextAudio.push(audioSegment(a, 0, baseAudioTrack + n));
+          });
         }
         past.current = [...past.current.slice(-59), state];
         future.current = [];
@@ -397,7 +397,11 @@ export default function Studio() {
       } else if (clips.length) {
         add(clips);
       } else if (audios.length) {
-        const nextAudio = [...audioParts, ...audios.map((a) => audioSegment(a, 0))];
+        const baseAudioTrack = audioTrackCount(audioParts);
+        const nextAudio = [
+          ...audioParts,
+          ...audios.map((a, n) => audioSegment(a, 0, baseAudioTrack + n)),
+        ];
         commitAudio(nextAudio, audioParts.length, 0);
       }
     }
@@ -461,10 +465,18 @@ export default function Studio() {
     list.splice(i, 1, ...pair);
     commitAudio(list, i + 1, t);
   }
-  function placeAudio(i: number, targetAt: number) {
+  function placeAudio(i: number, targetAt: number, targetTrack?: number) {
     if (!audioParts[i]) return;
     commitAudio(
-      audioParts.map((a, n) => (n === i ? { ...a, at: round(Math.max(0, targetAt)) } : a)),
+      audioParts.map((a, n) =>
+        n === i
+          ? {
+              ...a,
+              at: round(Math.max(0, targetAt)),
+              ...(targetTrack !== undefined ? { track: Math.max(0, targetTrack) } : {}),
+            }
+          : a,
+      ),
       i,
       time,
     );
@@ -503,7 +515,10 @@ export default function Studio() {
   const after = (selected.at(-1) ?? parts.length - 1) + 1;
   function duplicate() {
     if (selectedAudio !== null && currentAudio) {
-      const copyItem = { ...currentAudio, at: round(currentAudio.at + audioLength(currentAudio)) };
+      const copyItem = {
+        ...currentAudio,
+        track: audioTrackCount(audioParts),
+      };
       commitAudio([...audioParts, copyItem], audioParts.length);
       return;
     }
@@ -1003,7 +1018,10 @@ export default function Studio() {
                     className="media"
                     key={`a-${a.id}`}
                     onClick={() => {
-                      const nextAudio = [...audioParts, audioSegment(a, 0)];
+                      const nextAudio = [
+                        ...audioParts,
+                        audioSegment(a, 0, audioTrackCount(audioParts)),
+                      ];
                       commitAudio(nextAudio, audioParts.length, 0);
                     }}
                   >
