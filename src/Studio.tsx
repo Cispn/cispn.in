@@ -65,6 +65,28 @@ import {
 } from './keybinds';
 import './studio.css';
 
+type FsEntry = {
+  kind: 'file' | 'directory';
+  name: string;
+  getFile?: () => Promise<File>;
+  values?: () => AsyncIterable<FsEntry>;
+};
+type DirectoryPickerWindow = Window & {
+  showDirectoryPicker?: () => Promise<FsEntry>;
+};
+const SUPPORTED_EXT = /\.(lua|luau|json|txt|dat|mp3|wav|ogg|m4a|aac|flac|webm)$/i;
+async function readFolderFiles(dir: FsEntry, depth = 0): Promise<File[]> {
+  if (!dir.values || depth > 2) return [];
+  const out: File[] = [];
+  for await (const entry of dir.values()) {
+    if (entry.kind === 'file' && entry.getFile && SUPPORTED_EXT.test(entry.name)) {
+      out.push(await entry.getFile());
+    } else if (entry.kind === 'directory' && depth < 2) {
+      out.push(...(await readFolderFiles(entry, depth + 1)));
+    }
+  }
+  return out;
+}
 type State = {
   parts: Segment[];
   audioParts: AudioSegment[];
@@ -150,6 +172,7 @@ export default function Studio() {
   const [dropZone, setDropZone] = useState<'library' | 'timeline' | null>(null);
   const [library, store] = useState<Clip[]>([]);
   const [audioLibrary, storeAudio] = useState<AudioClip[]>([]);
+  const [folderName, setFolderName] = useState<string | null>(null);
   const [panel, tab] = useState<'clip' | 'current' | 'library'>('library');
   const [playing, play] = useState(false),
     [playEpoch, bumpPlay] = useState(0),
@@ -174,6 +197,8 @@ export default function Studio() {
   const hint = (id: ActionId, label: string) =>
     bindings[id][0] ? `${label} · ${formatCombo(bindings[id][0])}` : label;
   const file = useRef<HTMLInputElement>(null),
+    folderInput = useRef<HTMLInputElement>(null),
+    folderHandle = useRef<FsEntry | null>(null),
     modal = useRef<HTMLDialogElement>(null),
     saveModal = useRef<HTMLDialogElement>(null),
     help = useRef<HTMLDialogElement>(null),
@@ -356,7 +381,10 @@ export default function Studio() {
       }
     }
     if (audios.length) {
-      storeAudio((old) => [...old, ...audios]);
+      storeAudio((old) => {
+        const seen = new Set(old.map((a) => a.name));
+        return [...old, ...audios.filter((a) => mode !== 'library' || !seen.has(a.name))];
+      });
     }
     if (clips.length || audios.length) {
       if (mode === 'drop') {
@@ -392,7 +420,12 @@ export default function Studio() {
         bumpPlay((n) => n + 1);
         play(true);
       } else if (mode === 'library' && pendingTrack.current === null) {
-        if (clips.length) store((old) => [...old, ...clips]);
+        if (clips.length) {
+          store((old) => {
+            const seen = new Set(old.map((c) => c.name));
+            return [...old, ...clips.filter((c) => !seen.has(c.name))];
+          });
+        }
         tab('library');
       } else if (clips.length) {
         add(clips);
@@ -406,6 +439,38 @@ export default function Studio() {
       }
     }
     loading(false);
+  }
+  async function connectFolder() {
+    const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
+    if (picker) {
+      try {
+        const handle = await picker();
+        folderHandle.current = handle;
+        setFolderName(handle.name);
+        pendingTrack.current = null;
+        const files = await readFolderFiles(handle);
+        if (files.length) void importFiles(files, 'library');
+      } catch {
+        // User cancelled picker.
+      }
+      return;
+    }
+    folderInput.current?.click();
+  }
+  async function refreshFolder() {
+    const handle = folderHandle.current;
+    if (!handle) {
+      void connectFolder();
+      return;
+    }
+    pendingTrack.current = null;
+    try {
+      const files = await readFolderFiles(handle);
+      if (files.length) void importFiles(files, 'library');
+    } catch {
+      // Permission expired; re-prompt.
+      void connectFolder();
+    }
   }
   function split(t = time) {
     const r =
@@ -881,6 +946,23 @@ export default function Studio() {
           e.target.value = '';
         }}
       />
+      <input
+        ref={folderInput}
+        type="file"
+        multiple
+        hidden
+        {...({ webkitdirectory: '' } as Record<string, string>)}
+        onChange={(e) => {
+          const files = [...(e.target.files ?? [])].filter((f) => SUPPORTED_EXT.test(f.name));
+          if (files.length) {
+            const rel = (files[0] as File & { webkitRelativePath?: string }).webkitRelativePath;
+            if (rel) setFolderName(rel.split('/')[0]);
+            pendingTrack.current = null;
+            void importFiles(files, 'library');
+          }
+          e.target.value = '';
+        }}
+      />
       {busy && <div className="busy">Importing clips…</div>}
       <section className="workspace">
         <div className="stage">
@@ -990,6 +1072,30 @@ export default function Studio() {
           <div className="inspector">
             {panel === 'library' ? (
               <div className="clip-list">
+                <div className="media-bar">
+                  {folderName ? (
+                    <button
+                      type="button"
+                      className="media-folder"
+                      title={`Refresh ${folderName}`}
+                      onClick={() => void refreshFolder()}
+                    >
+                      <span>{folderName}</span>
+                      <RotateCcw />
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  <button
+                    type="button"
+                    className="media-add"
+                    title="Connect folder"
+                    aria-label="Connect folder"
+                    onClick={() => void connectFolder()}
+                  >
+                    <Plus />
+                  </button>
+                </div>
                 {library.map((c, i) => {
                   const r = rigOf(c);
                   return (
