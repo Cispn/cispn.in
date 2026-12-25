@@ -10,7 +10,7 @@ import {
   DirectionalLight,
   Float32BufferAttribute,
   FogExp2,
-  GridHelper,
+  GLSL3,
   Group,
   HemisphereLight,
   LinearFilter,
@@ -24,6 +24,7 @@ import {
   PlaneGeometry,
   PMREMGenerator,
   Scene,
+  ShaderMaterial,
   ShadowMaterial,
   SRGBColorSpace,
   TextureLoader,
@@ -75,6 +76,44 @@ const R15_PARTS: PartDef[] = [
   { name: 'LeftLowerLeg', mesh: 'r15_leftlowerleg', parent: 'LeftUpperLeg', center: [-0.5, 0.7901, 0], pivot: [-0.5, 1.1615, 0], scaleY: 0.98, rgb: [0.33, 0.34, 0.38] },
   { name: 'LeftFoot', mesh: 'r15_leftfoot', parent: 'LeftLowerLeg', center: [-0.5, 0.154, 0], pivot: [-0.5, 0.2539, 0], scaleY: 0.98, rgb: [0.29, 0.30, 0.34] },
 ];
+
+const GRID_VERT = `
+out vec3 vWorldPos;
+void main() {
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWorldPos = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+
+const GRID_FRAG = `
+precision highp float;
+in vec3 vWorldPos;
+out vec4 fragColor;
+uniform vec3 uCamPos;
+uniform vec3 uMinorColor;
+uniform vec3 uMajorColor;
+
+float gridLine(vec2 coord, float scale) {
+  vec2 c = coord / scale;
+  vec2 g = abs(fract(c - 0.5) - 0.5) / max(fwidth(c), vec2(1e-5));
+  float line = min(g.x, g.y);
+  return 1.0 - min(line, 1.0);
+}
+
+void main() {
+  vec2 xz = vWorldPos.xz;
+  float minor = gridLine(xz, 1.0);
+  float major = gridLine(xz, 4.0);
+  float dist = length(xz - uCamPos.xz);
+  float fade = 1.0 - smoothstep(14.0, 62.0, dist);
+  float minorFade = 1.0 - smoothstep(10.0, 34.0, dist);
+  vec3 col = pow(mix(uMinorColor, uMajorColor, major), vec3(0.4545));
+  float alpha = max(minor * 0.26 * minorFade, major * 0.46) * fade;
+  if (alpha < 0.004) discard;
+  fragColor = vec4(col, alpha);
+}
+`;
 
 let meshCache: Promise<MeshMap> | null = null;
 function loadMeshes() {
@@ -189,7 +228,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
     renderer.toneMappingExposure = 1.1;
 
     const scene = new Scene();
-    scene.fog = new FogExp2(0x0c0d12, 0.028);
+    scene.fog = new FogExp2(0x0c0d12, 0.018);
 
     // Real softbox studio reflections via Three.js RoomEnvironment.
     const pmrem = new PMREMGenerator(renderer);
@@ -206,8 +245,8 @@ export default function Viewport({ pose, r15, follow }: Props) {
     controls.maxPolarAngle = Math.PI * 0.495;
 
     // 3-point cinema lighting + dynamic soft shadow casting key light.
-    const hemi = new HemisphereLight(0xe1e8fa, 0x202330, 0.58);
-    const key = new DirectionalLight(0xfff9f0, 2.75);
+    const hemi = new HemisphereLight(0xe1e8fa, 0x202330, 0.62);
+    const key = new DirectionalLight(0xfff9f0, 3.0);
     key.position.set(5.5, 11.5, -6.5);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -221,9 +260,9 @@ export default function Viewport({ pose, r15, follow }: Props) {
     key.shadow.camera.top = 7;
     key.shadow.camera.bottom = -4;
 
-    const fill = new DirectionalLight(0x9fbaff, 0.92);
+    const fill = new DirectionalLight(0x9fbaff, 0.96);
     fill.position.set(-6.5, 5.0, -3.5);
-    const rim = new DirectionalLight(0xe4eeff, 1.45);
+    const rim = new DirectionalLight(0xe4eeff, 1.65);
     rim.position.set(-3.2, 7.2, 7.5);
     scene.add(hemi, key, key.target, fill, rim);
 
@@ -235,7 +274,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
       [1, '#000000'],
     ]);
     const floor = new Mesh(
-      new CircleGeometry(22, 96),
+      new CircleGeometry(90, 96),
       new MeshStandardMaterial({
         color: 0x161822,
         roughness: 0.58,
@@ -274,18 +313,32 @@ export default function Viewport({ pose, r15, follow }: Props) {
     aoDisc.rotation.x = -Math.PI / 2;
     aoDisc.position.y = 0.003;
 
-    // Clean, hairline studio grid fading seamlessly into distance fog.
-    const grid = new GridHelper(72, 72, 0x42485c, 0x262a37);
+    // Infinite anti-aliased procedural studio grid fading smoothly into the horizon.
+    const gridMat = new ShaderMaterial({
+      glslVersion: GLSL3,
+      vertexShader: GRID_VERT,
+      fragmentShader: GRID_FRAG,
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uCamPos: { value: new Vector3() },
+        uMinorColor: { value: new Color(0x3a4054) },
+        uMajorColor: { value: new Color(0x555d78) },
+      },
+    });
+    const grid = new Mesh(new PlaneGeometry(400, 400), gridMat);
+    grid.rotation.x = -Math.PI / 2;
     grid.position.y = 0.005;
-    grid.material.transparent = true;
-    grid.material.opacity = 0.24;
-    grid.material.depthWrite = false;
 
     let renderFrame = 0;
     const draw = () => {
       if (renderFrame) return;
       renderFrame = requestAnimationFrame(() => {
         renderFrame = 0;
+        grid.position.set(cam.position.x, 0.005, cam.position.z);
+        gridMat.uniforms.uCamPos.value.copy(cam.position);
+        floor.position.x = cam.position.x;
+        floor.position.z = cam.position.z;
         renderer.render(scene, cam);
       });
     };
@@ -328,6 +381,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
           const color = new Color().setRGB(d.rgb[0], d.rgb[1], d.rgb[2], SRGBColorSpace);
           const mat = new MeshPhysicalMaterial({
             color,
+            fog: false,
             roughness: 0.36,
             metalness: 0.03,
             clearcoat: 0.32,
@@ -350,6 +404,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
             const faceMat = new MeshStandardMaterial({
               map: faceTex,
               opacity: faceTex ? 1 : 0,
+              fog: false,
               transparent: true,
               depthWrite: false,
               roughness: 0.36,
@@ -445,11 +500,8 @@ export default function Viewport({ pose, r15, follow }: Props) {
       key.target.updateMatrixWorld();
       aoDisc.position.x = focus.x;
       aoDisc.position.z = focus.z;
-      floor.position.x = focus.x;
-      floor.position.z = focus.z;
       shadowCatcher.position.x = focus.x;
       shadowCatcher.position.z = focus.z;
-      grid.position.set(Math.round(focus.x), 0.005, Math.round(focus.z));
       controls.enablePan = !track;
       if (!track) {
         cancelAnimationFrame(frame);
