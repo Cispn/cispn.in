@@ -700,8 +700,10 @@ export default function Studio() {
                     >
                       <div className="media-left">
                         <b>{c.name}</b>
-                        <small>{c.keys.length} keys</small>
-                        <span className={`media-rig ${r.toLowerCase()}`}>{r}</span>
+                        <div className="media-sub">
+                          <span className={`media-rig ${r.toLowerCase()}`}>{r}</span>
+                          <small>{c.keys.length} keys</small>
+                        </div>
                       </div>
                       <span className="media-dur">{limit(c).toFixed(2)}s</span>
                     </button>
