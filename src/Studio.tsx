@@ -1062,7 +1062,7 @@ export default function Studio() {
                       onClick={() => {
                         const nextTrack = parts.length ? trackCount(parts) : 0;
                         selectAudio(null);
-                        insert([segment(c, nextTrack, 0)], parts.length, false);
+                        insert([segment(c, nextTrack, 0)], parts.length, false, false, 'library');
                       }}
                     >
                       <div className="media-left">
@@ -1085,7 +1085,7 @@ export default function Studio() {
                         ...audioParts,
                         audioSegment(a, 0, audioTrackCount(audioParts)),
                       ];
-                      commitAudio(nextAudio, audioParts.length, 0);
+                      commitAudio(nextAudio, audioParts.length, 0, 'library');
                     }}
                   >
                     <div className="media-left">
