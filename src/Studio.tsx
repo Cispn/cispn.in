@@ -682,63 +682,47 @@ export default function Studio() {
           </nav>
           <div className="inspector">
             {panel === 'library' ? (
-              library.length ? (
-                <>
-                  {library.map((c, i) => (
-                    <button
-                      className="media"
-                      key={i}
-                      onClick={() => {
-                        const nextTrack = parts.length ? trackCount(parts) : 0;
-                        insert([segment(c, nextTrack, 0)], parts.length, false);
-                      }}
-                    >
-                      <Film />
-                      <div>
-                        <b>{c.name}</b>
-                        <small>
-                          {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
-                          {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                        </small>
-                      </div>
-                      <Plus />
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <div className="multi">
-                  <small>No media yet</small>
-                </div>
-              )
+              library.map((c, i) => (
+                <button
+                  className="media"
+                  key={i}
+                  onClick={() => {
+                    const nextTrack = parts.length ? trackCount(parts) : 0;
+                    insert([segment(c, nextTrack, 0)], parts.length, false);
+                  }}
+                >
+                  <Film />
+                  <div>
+                    <b>{c.name}</b>
+                    <small>
+                      {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
+                      {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
+                    </small>
+                  </div>
+                  <Plus />
+                </button>
+              ))
             ) : panel === 'current' ? (
-              rows.length ? (
-                <>
-                  {rows.map((r) => (
-                    <button
-                      className={`media${selected.includes(r.i) ? ' on' : ''}`}
-                      key={r.i}
-                      onClick={() => {
-                        select([r.i]);
-                        seek(r.start);
-                      }}
-                    >
-                      <Film />
-                      <div>
-                        <b>{r.part.name}</b>
-                        <small>
-                          {rigOf(r.part.source)} · {lengthOf(r.part).toFixed(2)}s ·{' '}
-                          {r.part.source.keys.length}{' '}
-                          {r.part.source.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                        </small>
-                      </div>
-                    </button>
-                  ))}
-                </>
-              ) : (
-                <div className="multi">
-                  <small>No clips on timeline</small>
-                </div>
-              )
+              rows.map((r) => (
+                <button
+                  className={`media${selected.includes(r.i) ? ' on' : ''}`}
+                  key={r.i}
+                  onClick={() => {
+                    select([r.i]);
+                    seek(r.start);
+                  }}
+                >
+                  <Film />
+                  <div>
+                    <b>{r.part.name}</b>
+                    <small>
+                      {rigOf(r.part.source)} · {lengthOf(r.part).toFixed(2)}s ·{' '}
+                      {r.part.source.keys.length}{' '}
+                      {r.part.source.keys.length === 1 ? 'keyframe' : 'keyframes'}
+                    </small>
+                  </div>
+                </button>
+              ))
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
@@ -817,17 +801,15 @@ export default function Studio() {
                   </button>
                 </div>
               </section>
-            ) : (
+            ) : selected.length > 0 ? (
               <div className="multi">
-                {selected.length ? selected.length + ' clips selected' : 'Select a timeline clip'}
-                {selected.length > 0 && (
-                  <button className="soft" onClick={remove}>
-                    <Trash2 />
-                    Delete selected
-                  </button>
-                )}
+                {selected.length + ' clips selected'}
+                <button className="soft" onClick={remove}>
+                  <Trash2 />
+                  Delete selected
+                </button>
               </div>
-            )}
+            ) : null}
           </div>
           <div className="outputs">
             <button disabled={!end} onClick={() => output('copy')}>
@@ -937,7 +919,6 @@ export default function Studio() {
             }
           }}
         >
-          <h3>Paste Lua or JSON</h3>
           <textarea
             ref={text}
             required

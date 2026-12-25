@@ -158,13 +158,6 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
       }}
     >
       <div className="kb-shell">
-        <div className="kb-head">
-          <h3>Keys</h3>
-          <button type="button" className="kb-close" aria-label="Close" onClick={close}>
-            <X />
-          </button>
-        </div>
-
         <div className="kb-toolbar">
           <div className="kb-search">
             <Search />
@@ -204,6 +197,9 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
               </button>
             ))}
           </div>
+          <button type="button" className="kb-close" aria-label="Close" onClick={close}>
+            <X />
+          </button>
         </div>
 
         <div className="kb-body">
