@@ -92,7 +92,6 @@ in vec3 vWorldPos;
 out vec4 fragColor;
 uniform vec3 uCamPos;
 uniform vec3 uMinorColor;
-uniform vec3 uMajorColor;
 
 float gridLine(vec2 coord, float scale) {
   vec2 c = coord / scale;
@@ -104,14 +103,12 @@ float gridLine(vec2 coord, float scale) {
 void main() {
   vec2 xz = vWorldPos.xz;
   float minor = gridLine(xz, 1.0);
-  float major = gridLine(xz, 4.0);
   float dist = length(xz - uCamPos.xz);
-  float fade = 1.0 - smoothstep(14.0, 62.0, dist);
-  float minorFade = 1.0 - smoothstep(10.0, 34.0, dist);
-  vec3 col = pow(mix(uMinorColor, uMajorColor, major), vec3(0.4545));
-  float alpha = max(minor * 0.26 * minorFade, major * 0.46) * fade;
+  float fog = exp(-pow(0.028 * dist, 2.0));
+  float edge = 1.0 - smoothstep(45.0, 95.0, dist);
+  float alpha = minor * 0.24 * fog * edge;
   if (alpha < 0.004) discard;
-  fragColor = vec4(col, alpha);
+  fragColor = vec4(uMinorColor, alpha);
 }
 `;
 
@@ -228,7 +225,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
     renderer.toneMappingExposure = 1.1;
 
     const scene = new Scene();
-    scene.fog = new FogExp2(0x0c0d12, 0.018);
+    scene.fog = new FogExp2(0x0c0d12, 0.028);
 
     // Real softbox studio reflections via Three.js RoomEnvironment.
     const pmrem = new PMREMGenerator(renderer);
@@ -245,8 +242,8 @@ export default function Viewport({ pose, r15, follow }: Props) {
     controls.maxPolarAngle = Math.PI * 0.495;
 
     // 3-point cinema lighting + dynamic soft shadow casting key light.
-    const hemi = new HemisphereLight(0xe1e8fa, 0x202330, 0.62);
-    const key = new DirectionalLight(0xfff9f0, 3.0);
+    const hemi = new HemisphereLight(0xe1e8fa, 0x202330, 0.58);
+    const key = new DirectionalLight(0xfff9f0, 2.75);
     key.position.set(5.5, 11.5, -6.5);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -260,9 +257,9 @@ export default function Viewport({ pose, r15, follow }: Props) {
     key.shadow.camera.top = 7;
     key.shadow.camera.bottom = -4;
 
-    const fill = new DirectionalLight(0x9fbaff, 0.96);
+    const fill = new DirectionalLight(0x9fbaff, 0.92);
     fill.position.set(-6.5, 5.0, -3.5);
-    const rim = new DirectionalLight(0xe4eeff, 1.65);
+    const rim = new DirectionalLight(0xe4eeff, 1.45);
     rim.position.set(-3.2, 7.2, 7.5);
     scene.add(hemi, key, key.target, fill, rim);
 
@@ -274,7 +271,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
       [1, '#000000'],
     ]);
     const floor = new Mesh(
-      new CircleGeometry(90, 96),
+      new CircleGeometry(22, 96),
       new MeshStandardMaterial({
         color: 0x161822,
         roughness: 0.58,
@@ -322,8 +319,7 @@ export default function Viewport({ pose, r15, follow }: Props) {
       depthWrite: false,
       uniforms: {
         uCamPos: { value: new Vector3() },
-        uMinorColor: { value: new Color(0x3a4054) },
-        uMajorColor: { value: new Color(0x555d78) },
+        uMinorColor: { value: new Color(0x42485c) },
       },
     });
     const grid = new Mesh(new PlaneGeometry(400, 400), gridMat);
@@ -337,8 +333,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
         renderFrame = 0;
         grid.position.set(cam.position.x, 0.005, cam.position.z);
         gridMat.uniforms.uCamPos.value.copy(cam.position);
-        floor.position.x = cam.position.x;
-        floor.position.z = cam.position.z;
         renderer.render(scene, cam);
       });
     };
@@ -381,7 +375,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
           const color = new Color().setRGB(d.rgb[0], d.rgb[1], d.rgb[2], SRGBColorSpace);
           const mat = new MeshPhysicalMaterial({
             color,
-            fog: false,
             roughness: 0.36,
             metalness: 0.03,
             clearcoat: 0.32,
@@ -404,7 +397,6 @@ export default function Viewport({ pose, r15, follow }: Props) {
             const faceMat = new MeshStandardMaterial({
               map: faceTex,
               opacity: faceTex ? 1 : 0,
-              fog: false,
               transparent: true,
               depthWrite: false,
               roughness: 0.36,
@@ -500,6 +492,8 @@ export default function Viewport({ pose, r15, follow }: Props) {
       key.target.updateMatrixWorld();
       aoDisc.position.x = focus.x;
       aoDisc.position.z = focus.z;
+      floor.position.x = focus.x;
+      floor.position.z = focus.z;
       shadowCatcher.position.x = focus.x;
       shadowCatcher.position.z = focus.z;
       controls.enablePan = !track;
