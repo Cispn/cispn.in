@@ -188,6 +188,11 @@
   position: relative;
   background: #151517;
 }
+.kv {
+  position: relative;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(42, 47, 64, 0.42) 0%, rgba(16, 17, 23, 0.72) 52%, #08090c 100%);
+}
 .kv,
 .kv canvas {
   width: 100%;
