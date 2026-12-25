@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Check, Keyboard, RotateCcw, Search, X } from './Icons';
+import { Check, RotateCcw, Search, X } from './Icons';
 import {
   comboTokens,
   defaultKeybinds,
@@ -91,15 +91,15 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
       setRecording(null);
 
       if (!saved) {
-        setNotice({ text: 'Could not save to browser storage.', tone: 'warn' });
+        setNotice({ text: 'Save failed', tone: 'warn' });
       } else if (replaced.length) {
         setNotice({
-          text: `${formatCombo(combo)} moved from ${replaced.join(', ')} to ${targetDef.label} · Saved`,
+          text: `${formatCombo(combo)} → ${targetDef.label}`,
           tone: 'warn',
         });
       } else {
         setNotice({
-          text: `${targetDef.label} set to ${formatCombo(combo)} · Saved`,
+          text: `Saved`,
           tone: 'ok',
         });
       }
@@ -118,32 +118,19 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
     }
     const saved = onChange(next);
     setRecording(null);
-    setNotice(
-      saved
-        ? { text: `${def.label} reset · Saved`, tone: 'ok' }
-        : { text: 'Could not save to browser storage.', tone: 'warn' },
-    );
+    setNotice(saved ? { text: 'Reset', tone: 'ok' } : { text: 'Save failed', tone: 'warn' });
   }
 
   function unbind(id: ActionId) {
-    const def = KEYBIND_DEFS.find((d) => d.id === id)!;
     const saved = onChange({ ...bindings, [id]: [] });
     setRecording(null);
-    setNotice(
-      saved
-        ? { text: `${def.label} cleared · Saved`, tone: 'ok' }
-        : { text: 'Could not save to browser storage.', tone: 'warn' },
-    );
+    setNotice(saved ? { text: 'Cleared', tone: 'ok' } : { text: 'Save failed', tone: 'warn' });
   }
 
   function resetAll() {
     const saved = onChange(defaultKeybinds());
     setRecording(null);
-    setNotice(
-      saved
-        ? { text: 'All shortcuts reset to defaults · Saved', tone: 'ok' }
-        : { text: 'Could not save to browser storage.', tone: 'warn' },
-    );
+    setNotice(saved ? { text: 'Reset', tone: 'ok' } : { text: 'Save failed', tone: 'warn' });
   }
 
   function close() {
@@ -172,12 +159,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
     >
       <div className="kb-shell">
         <div className="kb-head">
-          <div className="kb-title">
-            <span className="kb-icon">
-              <Keyboard />
-            </span>
-            <h3>Keyboard shortcuts</h3>
-          </div>
+          <h3>Keys</h3>
           <button type="button" className="kb-close" aria-label="Close" onClick={close}>
             <X />
           </button>
@@ -190,7 +172,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
               ref={searchRef}
               type="text"
               value={query}
-              placeholder="Search actions or keys…"
+              placeholder="Search…"
               aria-label="Search shortcuts"
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -226,7 +208,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
 
         <div className="kb-body">
           {visibleGroups.length === 0 ? (
-            <div className="kb-empty">No shortcuts match “{query.trim()}”.</div>
+            <div className="kb-empty">No matches</div>
           ) : (
             visibleGroups.map((group) => (
               <section key={group.category} className="kb-group">
@@ -311,16 +293,14 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
         <div className="kb-foot">
           <span className={`kb-status${notice ? ` ${notice.tone}` : ''}`}>
             {recording ? (
-              <>Press keys · Esc to cancel</>
+              <>Press key · Esc</>
             ) : notice ? (
               <>
                 {notice.tone === 'ok' && <Check />}
                 {notice.text}
               </>
             ) : modifiedCount > 0 ? (
-              <>
-                {modifiedCount} custom · Saved
-              </>
+              <>{modifiedCount} custom</>
             ) : null}
           </span>
           <div className="kb-foot-btns">
@@ -331,7 +311,7 @@ export default function KeybindDialog({ dialogRef, bindings, onChange }: Props) 
               onClick={resetAll}
             >
               <RotateCcw />
-              Reset all
+              Reset
             </button>
             <button type="button" className="primary" onClick={close}>
               Done

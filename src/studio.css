@@ -1472,14 +1472,18 @@
 
 /* ---------- Keyboard shortcuts dialog ---------- */
 .studio dialog.kb-dialog {
-  width: min(760px, 94vw);
-  max-width: min(760px, 94vw);
-  max-height: min(84dvh, 720px);
+  width: min(720px, 94vw);
+  max-width: min(720px, 94vw);
+  max-height: min(82dvh, 680px);
   padding: 0;
-  background: #1a1a1e;
+  background: rgba(12, 12, 16, 0.72);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
   border: none;
-  border-radius: 18px;
-  box-shadow: 0 28px 80px #000b;
+  border-radius: 28px;
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
   overflow: hidden;
   color: #efeff3;
 }
@@ -1488,61 +1492,43 @@
   flex-direction: column;
 }
 .studio dialog.kb-dialog::backdrop {
-  background: #000a;
-  backdrop-filter: blur(4px);
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(6px);
 }
 .kb-shell {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  max-height: min(84dvh, 720px);
+  max-height: min(82dvh, 680px);
 }
 .kb-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 15px 20px;
-  border-bottom: 1px solid #ffffff0d;
+  padding: 18px 22px 10px;
 }
-.kb-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.kb-icon {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--brand-grad);
-  color: #ffffff;
-  flex: none;
-}
-.kb-title h3 {
+.kb-head h3 {
   margin: 0;
-  font-size: 15px;
-  font-weight: 620;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 .studio .kb-close {
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: 30px;
+  height: 30px;
+  min-height: 30px;
   padding: 0;
-  border-radius: 9px;
+  border-radius: 50%;
   color: var(--muted);
 }
 .kb-toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-bottom: 1px solid #ffffff0d;
-  background: #17171a;
+  gap: 8px;
+  padding: 4px 22px 14px;
+  background: transparent;
   flex-wrap: wrap;
 }
 .kb-search {
@@ -1550,16 +1536,16 @@
   display: flex;
   align-items: center;
   flex: 1;
-  min-width: 190px;
+  min-width: 170px;
   height: 34px;
-  background: #0f0f12;
+  background: rgba(255, 255, 255, 0.055);
   border-radius: 999px;
-  padding: 0 6px 0 12px;
+  padding: 0 6px 0 13px;
   gap: 7px;
   transition: background 0.14s;
 }
 .kb-search:focus-within {
-  background: #141418;
+  background: rgba(255, 255, 255, 0.09);
 }
 .kb-search svg {
   width: 14px;
@@ -1595,6 +1581,7 @@
 }
 .kb-tabs {
   padding: 3px;
+  background: rgba(255, 255, 255, 0.05);
 }
 .studio .kb-tabs button {
   min-height: 26px;
@@ -1605,10 +1592,10 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 16px 20px 18px;
+  padding: 4px 22px 16px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 .kb-empty {
   padding: 36px 12px;
@@ -1617,12 +1604,12 @@
   font-size: 13px;
 }
 .kb-group h4 {
-  margin: 0 0 8px 2px;
-  font-size: 11px;
-  font-weight: 640;
+  margin: 0 0 6px 10px;
+  font-size: 10.5px;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8a8a96;
+  color: #7c7c88;
 }
 .kb-grid {
   display: grid;
@@ -1634,20 +1621,20 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 40px;
-  padding: 5px 7px 5px 11px;
-  border-radius: 10px;
-  background: #212126;
-  transition: background 0.12s;
+  min-height: 38px;
+  padding: 5px 8px 5px 15px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.045);
+  transition: background 0.14s;
 }
 .kb-row:hover {
-  background: #28282f;
+  background: rgba(255, 255, 255, 0.08);
 }
 .kb-row.modified {
-  background: #25252d;
+  background: rgba(255, 255, 255, 0.065);
 }
 .kb-row.recording {
-  background: #2e2e38;
+  background: rgba(255, 255, 255, 0.11);
 }
 .kb-label {
   display: flex;
@@ -1674,19 +1661,19 @@
   flex: none;
 }
 .studio .kb-bind {
-  min-height: 28px;
-  padding: 3px 6px;
+  min-height: 26px;
+  padding: 2px 5px;
   gap: 4px;
-  border-radius: 7px;
+  border-radius: 999px;
   background: transparent;
   color: inherit;
   cursor: pointer;
 }
 .studio .kb-bind:hover {
-  background: #33333c;
+  background: rgba(255, 255, 255, 0.08);
 }
 .kb-row.recording .kb-bind {
-  background: #ffffff12;
+  background: rgba(255, 255, 255, 0.1);
 }
 .kb-combo,
 .kb-part {
@@ -1708,14 +1695,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 22px;
+  min-width: 24px;
   height: 22px;
-  padding: 0 6px;
+  padding: 0 8px;
   font: 600 11px/1 'Studio Inter', 'Segoe UI', system-ui, sans-serif;
-  color: #eef5ff;
-  background: #2f2f38;
-  border-radius: 6px;
-  box-shadow: 0 1px 2px #0006;
+  color: #eef0f6;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  box-shadow: none;
   white-space: nowrap;
 }
 .kb-unbound {
@@ -1775,9 +1762,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 20px;
-  border-top: 1px solid #ffffff0d;
-  background: #17171a;
+  padding: 12px 22px 16px;
+  background: transparent;
   flex-wrap: wrap;
 }
 .kb-status {
