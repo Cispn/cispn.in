@@ -21,6 +21,7 @@ export type ActionId =
   | 'delete'
   | 'moveLeft'
   | 'moveRight'
+  | 'mark'
   | 'cut'
   | 'copy'
   | 'paste'
@@ -69,6 +70,7 @@ export const KEYBIND_DEFS: KeybindDef[] = [
   { id: 'delete', label: 'Delete', category: 'Timeline', defaults: ['delete', 'backspace'] },
   { id: 'moveLeft', label: 'Move left', category: 'Timeline', defaults: ['alt+arrowleft'], repeatable: true },
   { id: 'moveRight', label: 'Move right', category: 'Timeline', defaults: ['alt+arrowright'], repeatable: true },
+  { id: 'mark', label: 'Mark', category: 'Timeline', defaults: ['m'] },
 
   { id: 'cut', label: 'Cut', category: 'Clips', defaults: ['ctrl+x'] },
   { id: 'copy', label: 'Copy', category: 'Clips', defaults: ['ctrl+c'] },

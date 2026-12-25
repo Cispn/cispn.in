@@ -1150,9 +1150,49 @@
   left: 50%;
   transform: translate(-50%, -50%);
 }
+.marker {
+  position: absolute;
+  top: 0;
+  bottom: 4px;
+  width: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.marker-line {
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(204, 208, 220, 0.34) 0 4px,
+    transparent 4px 8px
+  );
+  pointer-events: none;
+}
+.studio button.marker-pin {
+  position: absolute;
+  top: 16px;
+  left: -5px;
+  width: 10px;
+  height: 11px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 3px 3px 0 0;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  background: #c8cbd6;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
+}
+.studio button.marker-pin:not(.on):not(.primary):enabled:hover {
+  background: #ffffff;
+  transform: scale(1.18);
+}
 .needle {
   position: absolute;
-  z-index: 5;
+  z-index: 6;
   width: 2px;
   top: 24px;
   bottom: 4px;

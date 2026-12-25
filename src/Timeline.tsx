@@ -17,11 +17,13 @@ type Props = {
   selected: number[];
   zoom: number;
   blade: boolean;
+  markers: number[];
   seek: (t: number) => void;
   choose: (index: number, t: number, extend: boolean) => void;
   split: (t: number) => void;
   place: (i: number, track: number, at: number) => void;
   trim: (i: number, part: Segment) => void;
+  removeMarker: (t: number) => void;
   add: (targetTrack?: number) => void;
 };
 type Drag = {
@@ -43,11 +45,13 @@ export default function Timeline({
   selected,
   zoom,
   blade,
+  markers,
   seek,
   choose,
   split,
   place,
   trim,
+  removeMarker,
   add,
 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
@@ -264,6 +268,23 @@ export default function Timeline({
             <Plus />
           </button>
         )}
+        {markers.map((m) => (
+          <div key={m} className="marker" style={{ left: x(m) }}>
+            <i className="marker-line" aria-hidden="true" />
+            <button
+              type="button"
+              className="marker-pin"
+              title={`${m.toFixed(2)}s · Double-click or right-click to remove`}
+              aria-label={`Marker at ${m.toFixed(2)}s`}
+              onClick={() => seek(m)}
+              onDoubleClick={() => removeMarker(m)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                removeMarker(m);
+              }}
+            />
+          </div>
+        ))}
         <div className="needle" style={{ left: x(time) }} />
       </div>
     </div>

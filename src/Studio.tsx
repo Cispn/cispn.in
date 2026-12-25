@@ -19,6 +19,7 @@ import {
   SplitSquareHorizontal,
   RotateCcw,
   MousePointer2,
+  Bookmark,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -136,6 +137,7 @@ export default function Studio() {
   const [blade, setBlade] = useState(false),
     [zoom, scale] = useState(1),
     [follow, track] = useState(true);
+  const [markers, setMarkers] = useState<number[]>([]);
   const [rig, setRig] = useState('Auto');
   const [speedDraft, setSpeedDraft] = useState<number | null>(null);
   const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
@@ -386,8 +388,20 @@ export default function Studio() {
   function step(n: number) {
     seek(time + n / 60);
   }
+  function toggleMark(t = time) {
+    if (!end) return;
+    const clamped = round(Math.max(0, Math.min(end, t)));
+    setMarkers((prev) => {
+      const hit = prev.findIndex((m) => Math.abs(m - clamped) < 0.025);
+      if (hit >= 0) return prev.filter((_, i) => i !== hit);
+      return [...prev, clamped].sort((a, b) => a - b);
+    });
+  }
+  function removeMarker(t: number) {
+    setMarkers((prev) => prev.filter((m) => Math.abs(m - t) > 0.0001));
+  }
   function jump(sign: number) {
-    const cuts = [...new Set(rows.map((r) => r.start))].sort((a, b) => a - b);
+    const cuts = [...new Set([...rows.map((r) => r.start), ...markers])].sort((a, b) => a - b);
     seek(
       sign < 0
         ? (cuts.filter((t) => t < time - 0.00001).at(-1) ?? 0)
@@ -473,6 +487,7 @@ export default function Studio() {
         nextCut: () => jump(1),
         moveLeft: () => move(index, index - 1),
         moveRight: () => move(index, index + 1),
+        mark: () => toggleMark(),
         split: () => split(),
         bladeMode: () => setBlade(true),
         selectMode: () => setBlade(false),
@@ -856,6 +871,15 @@ export default function Studio() {
           >
             <ArrowRight />
           </button>
+          <span aria-hidden="true" className="divider" />
+          <button
+            title={hint('mark', 'Mark')}
+            className={markers.some((m) => Math.abs(m - time) < 0.025) ? 'on' : ''}
+            disabled={!end}
+            onClick={() => toggleMark()}
+          >
+            <Bookmark />
+          </button>
           <div className="grow" />
           <div className="bar-meta">
             <div className="zoom-group" role="group" aria-label="Timeline zoom">
@@ -874,7 +898,8 @@ export default function Studio() {
         <Timeline
           preview={setEdgePose}
           seek={scrub}
-          {...{ parts, time, selected, zoom, blade, choose, split, place }}
+          {...{ parts, time, selected, zoom, blade, markers, choose, split, place }}
+          removeMarker={removeMarker}
           trim={replace}
           add={(targetTrack) => {
             pendingTrack.current = targetTrack ?? null;
