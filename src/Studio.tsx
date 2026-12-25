@@ -670,7 +670,7 @@ export default function Studio() {
         <aside>
           <nav aria-label="Inspector tabs">
             <button
-              title="Media"
+              data-label="Media"
               aria-label="Media"
               className={panel === 'library' ? 'on' : ''}
               onClick={() => tab('library')}
@@ -678,7 +678,7 @@ export default function Studio() {
               <Layers />
             </button>
             <button
-              title="Chosen"
+              data-label="Chosen"
               aria-label="Chosen"
               className={panel === 'current' ? 'on' : ''}
               onClick={() => tab('current')}
@@ -686,7 +686,7 @@ export default function Studio() {
               <CheckCircle />
             </button>
             <button
-              title="Speed"
+              data-label="Speed"
               aria-label="Speed"
               className={panel === 'clip' ? 'on' : ''}
               onClick={() => tab('clip')}
