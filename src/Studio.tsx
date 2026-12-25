@@ -593,55 +593,54 @@ export default function Studio() {
           </div>
         </div>
       )}
-      <header>
-        <div className="grow" />
-        <button
-          title={hint('undo', 'Undo')}
-          disabled={!past.current.length}
-          onClick={() => undo()}
-        >
-          <Undo2 />
-        </button>
-        <button
-          title={hint('redo', 'Redo')}
-          disabled={!future.current.length}
-          onClick={() => undo(false)}
-        >
-          <Redo2 />
-        </button>
-        <button
-          title={hint('shortcuts', 'Keyboard shortcuts')}
-          onClick={() => dialog(help.current)}
-        >
-          <Keyboard />
-        </button>
-        <input
-          ref={file}
-          type="file"
-          multiple
-          hidden
-          accept=".lua,.luau,.json,.txt,.dat"
-          onChange={(e) => {
-            void importFiles(
-              [...e.target.files!],
-              pendingTrack.current === null ? 'library' : 'track',
-            );
-            e.target.value = '';
-          }}
-        />
-        <button className="soft" onClick={() => dialog(modal.current)}>
-          <Copy />
-          Paste
-        </button>
-        <button className="primary" disabled={!end} onClick={() => output('lua')}>
-          <Download />
-          Export
-        </button>
-      </header>
+      <input
+        ref={file}
+        type="file"
+        multiple
+        hidden
+        accept=".lua,.luau,.json,.txt,.dat"
+        onChange={(e) => {
+          void importFiles(
+            [...e.target.files!],
+            pendingTrack.current === null ? 'library' : 'track',
+          );
+          e.target.value = '';
+        }}
+      />
       {busy && <div className="busy">Importing clips…</div>}
       <section className="workspace">
         <div className="stage">
           <Viewport pose={pose} r15={(rig === 'Auto' ? auto : rig) === 'R15'} follow={follow} />
+          <div className="stage-actions">
+            <button
+              title={hint('undo', 'Undo')}
+              disabled={!past.current.length}
+              onClick={() => undo()}
+            >
+              <Undo2 />
+            </button>
+            <button
+              title={hint('redo', 'Redo')}
+              disabled={!future.current.length}
+              onClick={() => undo(false)}
+            >
+              <Redo2 />
+            </button>
+            <button
+              title={hint('shortcuts', 'Keyboard shortcuts')}
+              onClick={() => dialog(help.current)}
+            >
+              <Keyboard />
+            </button>
+            <button className="soft" onClick={() => dialog(modal.current)}>
+              <Copy />
+              Paste
+            </button>
+            <button className="primary" disabled={!end} onClick={() => output('lua')}>
+              <Download />
+              Export
+            </button>
+          </div>
           <div className="rig">
             <div className="rigModes" role="group" aria-label="Preview rig">
               {['Auto', 'R6', 'R15'].map((mode) => (
