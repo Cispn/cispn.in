@@ -899,12 +899,13 @@ export default function Studio() {
         pendingTrack.current = null;
         const mode = inMedia ? 'library' : 'drop';
         // Capture DataTransfer entries synchronously before any await.
-        const entries = [...(e.dataTransfer.items ?? [])]
-          .map((item) =>
-            (item as DataTransferItem & { webkitGetAsEntry?: () => DropEntry | null })
-              .webkitGetAsEntry?.(),
+        const entries = Array.from(e.dataTransfer.items ?? [])
+          .map(
+            (item) =>
+              (item as unknown as { webkitGetAsEntry?: () => DropEntry | null })
+                .webkitGetAsEntry?.() ?? null,
           )
-          .filter((x): x is DropEntry => Boolean(x));
+          .filter((x): x is DropEntry => x !== null);
         if (entries.some((en) => en.isDirectory)) {
           void (async () => {
             const collected: File[] = [];
