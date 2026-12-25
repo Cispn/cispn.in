@@ -371,17 +371,20 @@
   width: 18px;
   height: 18px;
 }
+.studio aside nav button:enabled:hover svg {
+  filter: none;
+}
 .studio aside nav button:not(.on):enabled:hover {
   background: transparent;
   color: #e6e3e0;
-  transform: scale(1.1);
-  filter: drop-shadow(0 0 7px rgba(244, 241, 238, 0.42));
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 3px rgba(244, 241, 238, 0.18));
 }
 .studio aside nav button.on {
   background: transparent;
   color: #ffffff;
-  transform: scale(1.12);
-  filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.55));
+  transform: scale(1.06);
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.22));
 }
 .studio aside nav button:enabled:active {
   transform: scale(0.94);
