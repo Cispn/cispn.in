@@ -192,7 +192,7 @@
 }
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(284px, 23vw, 345px);
+  grid-template-columns: minmax(0, 1fr) clamp(256px, 19.5vw, 300px);
   gap: 10px;
   min-height: 0;
 }
