@@ -708,16 +708,6 @@ export default function Studio() {
           <div className="inspector">
             {panel === 'library' ? (
               <>
-                <button
-                  className="soft wide"
-                  onClick={() => {
-                    pendingTrack.current = null;
-                    file.current?.click();
-                  }}
-                >
-                  <Plus />
-                  Import files
-                </button>
                 {library.map((c, i) => (
                   <button
                     className="media"

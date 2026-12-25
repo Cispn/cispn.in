@@ -632,8 +632,7 @@
 .outputs button {
   font-size: 12px;
 }
-.studio .media,
-.wide {
+.studio .media {
   width: 100%;
 }
 .studio .media {
