@@ -70,8 +70,8 @@
   right: 14px;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 4px 5px;
+  gap: 1px;
+  padding: 3px 4px;
   border-radius: 999px;
   background: rgba(10, 10, 14, 0.62);
   backdrop-filter: blur(18px) saturate(140%);
@@ -84,16 +84,23 @@
   z-index: 4;
 }
 .stage .stage-actions button {
-  min-height: 30px;
-  padding: 0 9px;
+  min-height: 26px;
+  padding: 0 7px;
+  gap: 5px;
+  font-size: 11.5px;
   border-radius: 999px;
+}
+.stage .stage-actions button svg {
+  width: 14px;
+  height: 14px;
+}
+.stage .stage-actions button:not(.primary) {
   background: transparent;
   color: #c6c6d0;
 }
 .stage .stage-actions .soft {
-  padding: 0 11px;
-  background: transparent;
-  color: #c6c6d0;
+  padding: 0 9px;
+  margin-left: 2px;
 }
 .stage .stage-actions .soft:enabled:hover {
   background: transparent;
@@ -101,9 +108,13 @@
   filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.45));
 }
 .stage .stage-actions .primary {
-  min-height: 30px;
-  padding: 0 14px;
-  margin-left: 2px;
+  min-height: 26px;
+  padding: 0 11px;
+  margin-left: 3px;
+  font-size: 11.5px;
+}
+.stage .stage-actions .primary:disabled {
+  opacity: 0.42;
 }
 .studio button,
 .studio select,
