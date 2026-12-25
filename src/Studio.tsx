@@ -19,7 +19,6 @@ import {
   SplitSquareHorizontal,
   RotateCcw,
   MousePointer2,
-  Layers,
   Film,
   ChevronLeft,
   ChevronRight,
@@ -668,12 +667,10 @@ export default function Studio() {
         <aside>
           <nav aria-label="Inspector tabs">
             <button
-              data-label="Media"
-              aria-label="Media"
-              className={panel === 'library' ? 'on' : ''}
+              className={`rail-text${panel === 'library' ? ' on' : ''}`}
               onClick={() => tab('library')}
             >
-              <Layers />
+              Media
             </button>
             <button
               className={`rail-text${panel === 'current' ? ' on' : ''}`}
