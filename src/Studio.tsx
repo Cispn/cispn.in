@@ -540,8 +540,8 @@ export default function Studio() {
         downloadBlob(new Blob([lua(result)], { type: 'text/plain' }), `${baseName}.lua`);
       }
       if (wantMusic) {
-        const wav = await renderAudioMix(audioParts, audioEnd);
-        downloadBlob(wav, `${baseName}.wav`);
+        const mp3 = await renderAudioMix(audioParts, audioEnd);
+        downloadBlob(mp3, `${baseName}.mp3`);
       }
       saveModal.current?.close();
     } finally {

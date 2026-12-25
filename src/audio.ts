@@ -102,42 +102,63 @@ export function trimAudioEdge(s: AudioSegment, left: boolean, delta: number): Au
   return { ...s, high };
 }
 
-function encodeWav(buffer: AudioBuffer) {
-  const channels = buffer.numberOfChannels;
-  const sampleRate = buffer.sampleRate;
-  const frames = buffer.length;
-  const bytesPerSample = 2;
-  const blockAlign = channels * bytesPerSample;
-  const dataSize = frames * blockAlign;
-  const out = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(out);
-  const writeStr = (off: number, str: string) => {
-    for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
-  };
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);
-  view.setUint16(22, channels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, 16, true);
-  writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
+type LameEncoder = {
+  encodeBuffer: (left: Int16Array, right?: Int16Array) => Int8Array;
+  flush: () => Int8Array;
+};
+type LameGlobal = {
+  Mp3Encoder: new (channels: number, sampleRate: number, kbps: number) => LameEncoder;
+};
 
-  const channelData = Array.from({ length: channels }, (_, c) => buffer.getChannelData(c));
-  let pos = 44;
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < channels; c++) {
-      const sample = Math.max(-1, Math.min(1, channelData[c][i]));
-      view.setInt16(pos, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
-      pos += 2;
-    }
+let lamePromise: Promise<LameGlobal> | null = null;
+function loadLame(): Promise<LameGlobal> {
+  const existing = (window as unknown as { lamejs?: LameGlobal }).lamejs;
+  if (existing) return Promise.resolve(existing);
+  if (!lamePromise) {
+    lamePromise = new Promise<LameGlobal>((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = '/lame.min.js';
+      s.onload = () => {
+        const lib = (window as unknown as { lamejs?: LameGlobal }).lamejs;
+        if (lib) resolve(lib);
+        else reject(new Error('MP3 encoder failed to initialize.'));
+      };
+      s.onerror = () => {
+        lamePromise = null;
+        reject(new Error('Failed to load MP3 encoder.'));
+      };
+      document.head.appendChild(s);
+    });
   }
-  return new Blob([out], { type: 'audio/wav' });
+  return lamePromise;
+}
+
+function toInt16(input: Float32Array) {
+  const out = new Int16Array(input.length);
+  for (let i = 0; i < input.length; i++) {
+    const v = Math.max(-1, Math.min(1, input[i]));
+    out[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+  }
+  return out;
+}
+
+async function encodeMp3(buffer: AudioBuffer): Promise<Blob> {
+  const lamejs = await loadLame();
+  const channels = buffer.numberOfChannels >= 2 ? 2 : 1;
+  const encoder = new lamejs.Mp3Encoder(channels, buffer.sampleRate, 192);
+  const left = toInt16(buffer.getChannelData(0));
+  const right = channels === 2 ? toInt16(buffer.getChannelData(1)) : undefined;
+  const chunkSize = 1152;
+  const parts: BlobPart[] = [];
+  for (let i = 0; i < left.length; i += chunkSize) {
+    const lChunk = left.subarray(i, i + chunkSize);
+    const rChunk = right ? right.subarray(i, i + chunkSize) : undefined;
+    const data = rChunk ? encoder.encodeBuffer(lChunk, rChunk) : encoder.encodeBuffer(lChunk);
+    if (data.length > 0) parts.push(new Uint8Array(data));
+  }
+  const end = encoder.flush();
+  if (end.length > 0) parts.push(new Uint8Array(end));
+  return new Blob(parts, { type: 'audio/mpeg' });
 }
 
 export async function renderAudioMix(segments: AudioSegment[], duration: number): Promise<Blob> {
@@ -157,5 +178,5 @@ export async function renderAudioMix(segments: AudioSegment[], duration: number)
     node.start(Math.max(0, s.at), Math.max(0, s.low), srcLen);
   }
   const rendered = await offline.startRendering();
-  return encodeWav(rendered);
+  return encodeMp3(rendered);
 }
