@@ -53,16 +53,6 @@ import {
 import './studio.css';
 
 type State = { parts: Segment[]; selected: number[]; time: number };
-const keyBars = (keys: Clip['keys'], duration: number) => {
-  const bins = Array<number>(24).fill(0);
-  const span = duration || 1;
-  for (const k of keys) {
-    const idx = Math.min(23, Math.max(0, Math.floor((k.t / span) * 24)));
-    bins[idx] += 1;
-  }
-  const peak = Math.max(1, ...bins);
-  return bins.map((n) => (n ? 0.3 + 0.7 * (n / peak) : 0.12));
-};
 const stamp = (t: number) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ':' +
@@ -697,61 +687,45 @@ export default function Studio() {
           <div className="inspector">
             {panel === 'library' ? (
               <div className="clip-list">
-                {library.map((c, i) => {
-                  const dur = limit(c);
-                  return (
-                    <button
-                      className="media"
-                      key={i}
-                      onClick={() => {
-                        const nextTrack = parts.length ? trackCount(parts) : 0;
-                        insert([segment(c, nextTrack, 0)], parts.length, false);
-                      }}
-                    >
-                      <b className="media-title">{c.name}</b>
-                      <div className="media-strip" aria-hidden="true">
-                        {keyBars(c.keys, dur).map((h, bi) => (
-                          <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
-                        ))}
-                      </div>
-                      <div className="media-meta">
-                        <span>
-                          {dur.toFixed(2)}s · {c.keys.length} keys
-                        </span>
-                        <span className="media-rig">{rigOf(c)}</span>
-                      </div>
-                    </button>
-                  );
-                })}
+                {library.map((c, i) => (
+                  <button
+                    className="media"
+                    key={i}
+                    onClick={() => {
+                      const nextTrack = parts.length ? trackCount(parts) : 0;
+                      insert([segment(c, nextTrack, 0)], parts.length, false);
+                    }}
+                  >
+                    <div className="media-left">
+                      <b>{c.name}</b>
+                      <small>
+                        {rigOf(c)} · {c.keys.length} keys
+                      </small>
+                    </div>
+                    <span className="media-dur">{limit(c).toFixed(2)}s</span>
+                  </button>
+                ))}
               </div>
             ) : panel === 'current' ? (
               <div className="clip-list">
-                {rows.map((r) => {
-                  const dur = limit(r.part.source);
-                  return (
-                    <button
-                      className={`media${selected.includes(r.i) ? ' on' : ''}`}
-                      key={r.i}
-                      onClick={() => {
-                        select([r.i]);
-                        seek(r.start);
-                      }}
-                    >
-                      <b className="media-title">{r.part.name}</b>
-                      <div className="media-strip" aria-hidden="true">
-                        {keyBars(r.part.source.keys, dur).map((h, bi) => (
-                          <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
-                        ))}
-                      </div>
-                      <div className="media-meta">
-                        <span>
-                          {lengthOf(r.part).toFixed(2)}s · {r.part.source.keys.length} keys
-                        </span>
-                        <span className="media-rig">{rigOf(r.part.source)}</span>
-                      </div>
-                    </button>
-                  );
-                })}
+                {rows.map((r) => (
+                  <button
+                    className={`media${selected.includes(r.i) ? ' on' : ''}`}
+                    key={r.i}
+                    onClick={() => {
+                      select([r.i]);
+                      seek(r.start);
+                    }}
+                  >
+                    <div className="media-left">
+                      <b>{r.part.name}</b>
+                      <small>
+                        {rigOf(r.part.source)} · {r.part.source.keys.length} keys
+                      </small>
+                    </div>
+                    <span className="media-dur">{lengthOf(r.part).toFixed(2)}s</span>
+                  </button>
+                ))}
               </div>
             ) : single ? (
               <section key={index} className="clip-panel">
