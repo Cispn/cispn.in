@@ -704,7 +704,7 @@ export default function Studio() {
             </button>
             <button className={panel === 'current' ? 'on' : ''} onClick={() => tab('current')}>
               <VideoClip />
-              Current
+              Chosen
             </button>
             <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
               Speed
