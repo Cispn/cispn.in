@@ -135,7 +135,7 @@ export function eventToCombo(e: KeyboardEvent): string | null {
   if (raw === 'Control' || raw === 'Shift' || raw === 'Alt' || raw === 'Meta' || raw === 'Unidentified') {
     return null;
   }
-  const k = raw.toLowerCase();
+  const k = e.code === 'Space' ? ' ' : raw.toLowerCase();
   const plus = k === '+';
   return (
     (e.ctrlKey || e.metaKey ? 'ctrl+' : '') +

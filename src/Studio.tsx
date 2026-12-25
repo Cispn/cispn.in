@@ -209,7 +209,9 @@ export default function Studio() {
   const state: State = { parts, audioParts, selected, selectedAudio, time };
   function seek(t: number) {
     play(false);
-    clock(round(Math.min(end, Math.max(0, t))));
+    const next = round(Math.min(end, Math.max(0, t)));
+    timeRef.current = next;
+    clock(next);
   }
   function scrub(t: number) {
     seek(t);
@@ -241,6 +243,7 @@ export default function Studio() {
     setAudioParts(s.audioParts);
     select(s.selected);
     selectAudio(s.selectedAudio);
+    timeRef.current = s.time;
     clock(s.time);
     tab(nextTab ?? (s.parts.length || s.audioParts.length ? 'clip' : 'library'));
   }
@@ -550,9 +553,16 @@ export default function Studio() {
   }
   function shuttle(sign: number) {
     if (!end) return;
-    if (sign > 0 && time >= end) clock(0);
-    if (sign < 0 && time <= 0) clock(end);
+    if (sign > 0 && timeRef.current >= end - 0.001) {
+      timeRef.current = 0;
+      clock(0);
+    }
+    if (sign < 0 && timeRef.current <= 0.001) {
+      timeRef.current = end;
+      clock(end);
+    }
     dir(sign);
+    bumpPlay((n) => n + 1);
     play(true);
   }
   function toggle() {
@@ -590,22 +600,26 @@ export default function Studio() {
     if (!playing) return;
     let id = 0,
       last = performance.now(),
-      t = time;
+      t = timeRef.current;
     function tick(now: number) {
       t += (direction * Math.max(0, now - last)) / 1000;
       last = now;
       if (direction > 0 ? t >= end : t <= 0) {
         if (loop && end) {
           t = ((t % end) + end) % end;
+          timeRef.current = t;
           clock(t);
           bumpPlay((n) => n + 1);
           return;
         } else {
-          clock(direction === 1 ? end : 0);
+          const stopAt = direction === 1 ? end : 0;
+          timeRef.current = stopAt;
+          clock(stopAt);
           play(false);
           return;
         }
       }
+      timeRef.current = t;
       clock(t);
       id = requestAnimationFrame(tick);
     }
@@ -669,7 +683,6 @@ export default function Studio() {
     function key(e: KeyboardEvent) {
       if (
         busy ||
-        e.defaultPrevented ||
         e.isComposing ||
         modal.current?.open ||
         saveModal.current?.open ||
@@ -681,12 +694,14 @@ export default function Studio() {
       if (!combo) return;
       const def = findAction(bindings, combo);
       if (!def) {
+        if (e.defaultPrevented) return;
         if (combo === 'escape' && blade) {
           e.preventDefault();
           setBlade(false);
         }
         return;
       }
+      if (e.defaultPrevented && def.id !== 'playPause') return;
       if (def.id === 'paste') {
         if (buffer.current.length) {
           e.preventDefault();
@@ -760,10 +775,26 @@ export default function Studio() {
           // Ignore non-animation clipboard text.
         }
     }
+    function keyup(e: KeyboardEvent) {
+      if (
+        modal.current?.open ||
+        saveModal.current?.open ||
+        help.current?.open ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
+      )
+        return;
+      const combo = eventToCombo(e);
+      if (combo && findAction(bindings, combo)?.id === 'playPause') {
+        // Prevent focused buttons from firing a duplicate click on Space release.
+        e.preventDefault();
+      }
+    }
     window.addEventListener('keydown', key);
+    window.addEventListener('keyup', keyup);
     window.addEventListener('paste', paste);
     return () => {
       window.removeEventListener('keydown', key);
+      window.removeEventListener('keyup', keyup);
       window.removeEventListener('paste', paste);
     };
   });
