@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Undo2,
   Redo2,
-  Download,
   Copy,
   Scissors,
   Trash2,
@@ -22,6 +21,7 @@ import {
   MousePointer2,
   Layers,
   Film,
+  SlidersHorizontal,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -667,16 +667,30 @@ export default function Studio() {
           </div>
         </div>
         <aside>
-          <nav>
-            <button className={panel === 'library' ? 'on' : ''} onClick={() => tab('library')}>
+          <nav aria-label="Inspector tabs">
+            <button
+              title="Media"
+              aria-label="Media"
+              className={panel === 'library' ? 'on' : ''}
+              onClick={() => tab('library')}
+            >
               <Layers />
-              Media
             </button>
-            <button className={panel === 'current' ? 'on' : ''} onClick={() => tab('current')}>
-              Chosen
+            <button
+              title="Chosen"
+              aria-label="Chosen"
+              className={panel === 'current' ? 'on' : ''}
+              onClick={() => tab('current')}
+            >
+              <Film />
             </button>
-            <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
-              Speed
+            <button
+              title="Speed"
+              aria-label="Speed"
+              className={panel === 'clip' ? 'on' : ''}
+              onClick={() => tab('clip')}
+            >
+              <SlidersHorizontal />
             </button>
           </nav>
           <div className="inspector">
@@ -809,16 +823,6 @@ export default function Studio() {
                 </button>
               </div>
             ) : null}
-          </div>
-          <div className="outputs">
-            <button disabled={!end} onClick={() => output('copy')}>
-              <Copy />
-              Copy Lua
-            </button>
-            <button disabled={!end} onClick={() => output('json')}>
-              <Download />
-              JSON
-            </button>
           </div>
         </aside>
       </section>

@@ -51,11 +51,9 @@
 .bar,
 .line,
 .studio label,
-.studio nav,
 .rates,
 .transport,
 .rig,
-.outputs,
 .piece {
   display: flex;
   align-items: center;
@@ -337,10 +335,50 @@
 }
 .studio aside {
   display: flex;
-  flex-direction: column;
-  padding: 12px 14px 8px;
+  flex-direction: row;
+  padding: 0;
+  background: #08080b;
+  border-radius: 20px;
+  overflow: hidden;
 }
-.studio nav,
+.studio aside nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  width: 50px;
+  flex: none;
+  padding: 12px 7px;
+  gap: 8px;
+  background: transparent;
+}
+.studio aside nav button {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #8f8f9c;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+.studio aside nav button svg {
+  width: 17px;
+  height: 17px;
+}
+.studio aside nav button:not(.on):enabled:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f8;
+}
+.studio aside nav button.on {
+  background: #1c1c23;
+  color: #ffffff;
+}
+.studio aside nav button:enabled:active {
+  transform: scale(0.92);
+}
 .rates,
 .kb-tabs,
 .rigModes {
@@ -352,12 +390,9 @@
   gap: 2px;
   overflow: hidden;
 }
-.studio nav button,
-.rates button,
-.outputs button {
+.rates button {
   flex: 1;
 }
-.studio nav button,
 .rates button,
 .kb-tabs button,
 .rigModes button {
@@ -373,7 +408,6 @@
     transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1),
     box-shadow 0.22s ease;
 }
-.studio nav button:not(.on):enabled:hover,
 .rates button:not(.on):enabled:hover,
 .kb-tabs button:not(.on):enabled:hover,
 .studio .direction-tabs button:not(.on):enabled:hover {
@@ -381,13 +415,11 @@
   color: #f0f0f5;
   border-radius: 22px 12px 24px 14px / 14px 22px 14px 22px;
 }
-.studio nav button:enabled:active,
 .rates button:enabled:active,
 .kb-tabs button:enabled:active,
 .studio .direction-tabs button:enabled:active {
   transform: scale(1.04, 0.92);
 }
-.studio nav button.on,
 .rates button.on,
 .kb-tabs button.on,
 .studio .direction-tabs button.on {
@@ -400,15 +432,13 @@
     slime-drop 0.42s cubic-bezier(0.22, 1.24, 0.36, 1) both,
     slime-morph 6s ease-in-out 0.42s infinite;
 }
-.studio nav button {
-  min-height: 32px;
-  padding: 6px 10px;
-}
 .inspector {
   flex: 1;
   overflow: auto;
-  padding: 10px 3px;
+  padding: 12px 12px;
   min-height: 0;
+  background: var(--panel);
+  border-radius: 20px 0 0 20px;
 }
 .line,
 .studio label {
@@ -661,13 +691,6 @@
 }
 .switch svg {
   display: none;
-}
-.outputs {
-  border-top: 1px solid #303034;
-  padding-top: 7px;
-}
-.outputs button {
-  font-size: 12px;
 }
 .studio .media {
   width: 100%;
