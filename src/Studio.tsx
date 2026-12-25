@@ -21,8 +21,6 @@ import {
   MousePointer2,
   Layers,
   Film,
-  CheckCircle,
-  Flash,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -678,20 +676,16 @@ export default function Studio() {
               <Layers />
             </button>
             <button
-              data-label="Chosen"
-              aria-label="Chosen"
-              className={panel === 'current' ? 'on' : ''}
+              className={`rail-text${panel === 'current' ? ' on' : ''}`}
               onClick={() => tab('current')}
             >
-              <CheckCircle />
+              Chosen
             </button>
             <button
-              data-label="Speed"
-              aria-label="Speed"
-              className={panel === 'clip' ? 'on' : ''}
+              className={`rail-text${panel === 'clip' ? ' on' : ''}`}
               onClick={() => tab('clip')}
             >
-              <Flash />
+              Speed
             </button>
           </nav>
           <div className="inspector">
