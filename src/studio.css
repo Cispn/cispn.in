@@ -337,7 +337,7 @@
   display: flex;
   flex-direction: row;
   padding: 0;
-  background: #1f1e22;
+  background: #101012;
   border-radius: 20px;
   overflow: hidden;
 }
@@ -450,7 +450,7 @@
   border-radius: 6px 16px 6px 16px;
 }
 .studio aside nav button.rail-text.on {
-  background: #2b2930;
+  background: #202026;
   color: #ffffff;
   filter: none;
   transform: rotate(180deg);
