@@ -65,27 +65,43 @@ import {
 } from './keybinds';
 import './studio.css';
 
-type FsEntry = {
-  kind: 'file' | 'directory';
+type DropEntry = {
+  isFile: boolean;
+  isDirectory: boolean;
   name: string;
-  getFile?: () => Promise<File>;
-  values?: () => AsyncIterable<FsEntry>;
-};
-type DirectoryPickerWindow = Window & {
-  showDirectoryPicker?: () => Promise<FsEntry>;
+  file?: (ok: (f: File) => void, fail?: (e: unknown) => void) => void;
+  createReader?: () => {
+    readEntries: (ok: (entries: DropEntry[]) => void, fail?: (e: unknown) => void) => void;
+  };
 };
 const SUPPORTED_EXT = /\.(lua|luau|json|txt|dat|mp3|wav|ogg|m4a|aac|flac|webm)$/i;
-async function readFolderFiles(dir: FsEntry, depth = 0): Promise<File[]> {
-  if (!dir.values || depth > 2) return [];
-  const out: File[] = [];
-  for await (const entry of dir.values()) {
-    if (entry.kind === 'file' && entry.getFile && SUPPORTED_EXT.test(entry.name)) {
-      out.push(await entry.getFile());
-    } else if (entry.kind === 'directory' && depth < 2) {
-      out.push(...(await readFolderFiles(entry, depth + 1)));
-    }
+async function readDropEntry(entry: DropEntry, depth = 0): Promise<File[]> {
+  if (depth > 3) return [];
+  if (entry.isFile && entry.file) {
+    if (!SUPPORTED_EXT.test(entry.name)) return [];
+    return new Promise((resolve) => {
+      entry.file!(
+        (f) => resolve([f]),
+        () => resolve([]),
+      );
+    });
   }
-  return out;
+  if (entry.isDirectory && entry.createReader) {
+    const reader = entry.createReader();
+    const all: DropEntry[] = [];
+    // readEntries may return batches of <= 100 entries.
+    while (true) {
+      const batch = await new Promise<DropEntry[]>((resolve) => {
+        reader.readEntries(resolve, () => resolve([]));
+      });
+      if (!batch.length) break;
+      all.push(...batch);
+    }
+    const out: File[] = [];
+    for (const child of all) out.push(...(await readDropEntry(child, depth + 1)));
+    return out;
+  }
+  return [];
 }
 type State = {
   parts: Segment[];
@@ -172,7 +188,6 @@ export default function Studio() {
   const [dropZone, setDropZone] = useState<'library' | 'timeline' | null>(null);
   const [library, store] = useState<Clip[]>([]);
   const [audioLibrary, storeAudio] = useState<AudioClip[]>([]);
-  const [folderName, setFolderName] = useState<string | null>(null);
   const [panel, tab] = useState<'clip' | 'current' | 'library'>('library');
   const [playing, play] = useState(false),
     [playEpoch, bumpPlay] = useState(0),
@@ -197,8 +212,6 @@ export default function Studio() {
   const hint = (id: ActionId, label: string) =>
     bindings[id][0] ? `${label} · ${formatCombo(bindings[id][0])}` : label;
   const file = useRef<HTMLInputElement>(null),
-    folderInput = useRef<HTMLInputElement>(null),
-    folderHandle = useRef<FsEntry | null>(null),
     modal = useRef<HTMLDialogElement>(null),
     saveModal = useRef<HTMLDialogElement>(null),
     help = useRef<HTMLDialogElement>(null),
@@ -439,38 +452,6 @@ export default function Studio() {
       }
     }
     loading(false);
-  }
-  async function connectFolder() {
-    const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
-    if (picker) {
-      try {
-        const handle = await picker();
-        folderHandle.current = handle;
-        setFolderName(handle.name);
-        pendingTrack.current = null;
-        const files = await readFolderFiles(handle);
-        if (files.length) void importFiles(files, 'library');
-      } catch {
-        // User cancelled picker.
-      }
-      return;
-    }
-    folderInput.current?.click();
-  }
-  async function refreshFolder() {
-    const handle = folderHandle.current;
-    if (!handle) {
-      void connectFolder();
-      return;
-    }
-    pendingTrack.current = null;
-    try {
-      const files = await readFolderFiles(handle);
-      if (files.length) void importFiles(files, 'library');
-    } catch {
-      // Permission expired; re-prompt.
-      void connectFolder();
-    }
   }
   function split(t = time) {
     const r =
@@ -916,7 +897,23 @@ export default function Studio() {
         dragDepth.current = 0;
         setDropZone(null);
         pendingTrack.current = null;
-        void importFiles([...e.dataTransfer.files], inMedia ? 'library' : 'drop');
+        const mode = inMedia ? 'library' : 'drop';
+        // Capture DataTransfer entries synchronously before any await.
+        const entries = [...(e.dataTransfer.items ?? [])]
+          .map((item) =>
+            (item as DataTransferItem & { webkitGetAsEntry?: () => DropEntry | null })
+              .webkitGetAsEntry?.(),
+          )
+          .filter((x): x is DropEntry => Boolean(x));
+        if (entries.some((en) => en.isDirectory)) {
+          void (async () => {
+            const collected: File[] = [];
+            for (const en of entries) collected.push(...(await readDropEntry(en)));
+            if (collected.length) void importFiles(collected, mode);
+          })();
+        } else {
+          void importFiles([...e.dataTransfer.files], mode);
+        }
       }}
       onFocusCapture={(e) => {
         if (e.target.tagName === 'INPUT') play(false);
@@ -943,23 +940,6 @@ export default function Studio() {
             [...e.target.files!],
             pendingTrack.current === null ? 'library' : 'track',
           );
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={folderInput}
-        type="file"
-        multiple
-        hidden
-        {...({ webkitdirectory: '' } as Record<string, string>)}
-        onChange={(e) => {
-          const files = [...(e.target.files ?? [])].filter((f) => SUPPORTED_EXT.test(f.name));
-          if (files.length) {
-            const rel = (files[0] as File & { webkitRelativePath?: string }).webkitRelativePath;
-            if (rel) setFolderName(rel.split('/')[0]);
-            pendingTrack.current = null;
-            void importFiles(files, 'library');
-          }
           e.target.value = '';
         }}
       />
@@ -1072,30 +1052,6 @@ export default function Studio() {
           <div className="inspector">
             {panel === 'library' ? (
               <div className="clip-list">
-                <div className="media-bar">
-                  {folderName ? (
-                    <button
-                      type="button"
-                      className="media-folder"
-                      title={`Refresh ${folderName}`}
-                      onClick={() => void refreshFolder()}
-                    >
-                      <span>{folderName}</span>
-                      <RotateCcw />
-                    </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    className="media-add"
-                    title="Connect folder"
-                    aria-label="Connect folder"
-                    onClick={() => void connectFolder()}
-                  >
-                    <Plus />
-                  </button>
-                </div>
                 {library.map((c, i) => {
                   const r = rigOf(c);
                   return (

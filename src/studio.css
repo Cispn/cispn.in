@@ -777,55 +777,6 @@
   flex-direction: column;
   gap: 2px;
 }
-.media-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 2px 6px;
-}
-.studio button.media-folder {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 24px;
-  max-width: calc(100% - 34px);
-  padding: 0 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #9ea2b0;
-  font-size: 11px;
-  font-weight: 540;
-}
-.media-folder span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.media-folder svg {
-  width: 11.5px;
-  height: 11.5px;
-  flex: none;
-}
-.studio button.media-add {
-  width: 26px;
-  height: 26px;
-  min-height: 26px;
-  padding: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #8f92a0;
-  flex: none;
-}
-.studio button.media-add svg {
-  width: 15px;
-  height: 15px;
-}
-.studio button.media-add:enabled:hover {
-  background: transparent;
-  color: #f0f0f5;
-}
 .studio .media {
   width: 100%;
   display: flex;
