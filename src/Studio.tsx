@@ -22,7 +22,6 @@ import {
   MousePointer2,
   Layers,
   Film,
-  VideoClip,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -703,7 +702,6 @@ export default function Studio() {
               Media
             </button>
             <button className={panel === 'current' ? 'on' : ''} onClick={() => tab('current')}>
-              <VideoClip />
               Chosen
             </button>
             <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
