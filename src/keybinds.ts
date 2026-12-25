@@ -106,9 +106,16 @@ export function loadKeybinds(): KeybindMap {
       const value = record[def.id];
       if (Array.isArray(value) && value.every((v): v is string => typeof v === 'string')) {
         base[def.id] = value
-          .map((v) => v.trim().toLowerCase())
+          .map((v) => (v === ' ' ? ' ' : v.trim().toLowerCase()))
           .filter((v, i, arr) => v.length > 0 && arr.indexOf(v) === i);
       }
+    }
+    // Recover Play binding dropped by an earlier .trim() bug that turned ' ' into ''.
+    if (
+      base.playPause.length === 0 &&
+      !KEYBIND_DEFS.some((d) => d.id !== 'playPause' && base[d.id].includes(' '))
+    ) {
+      base.playPause = [' '];
     }
   } catch {
     return base;
