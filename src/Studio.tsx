@@ -38,6 +38,17 @@ import {
   trackCount,
   type Segment,
 } from './sequence';
+import {
+  audioLength,
+  audioSegment,
+  divideAudio,
+  getAudioContext,
+  isAudioFile,
+  loadAudio,
+  renderAudioMix,
+  type AudioClip,
+  type AudioSegment,
+} from './audio';
 import Viewport from './Viewport';
 import Timeline from './Timeline';
 import KeybindDialog from './KeybindDialog';
@@ -53,7 +64,13 @@ import {
 } from './keybinds';
 import './studio.css';
 
-type State = { parts: Segment[]; selected: number[]; time: number };
+type State = {
+  parts: Segment[];
+  audioParts: AudioSegment[];
+  selected: number[];
+  selectedAudio: number | null;
+  time: number;
+};
 const stamp = (t: number) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ':' +
@@ -124,11 +141,14 @@ function Field({
 }
 export default function Studio() {
   const [parts, setParts] = useState<Segment[]>([]),
+    [audioParts, setAudioParts] = useState<AudioSegment[]>([]),
     [selected, select] = useState<number[]>([]),
+    [selectedAudio, selectAudio] = useState<number | null>(null),
     [time, clock] = useState(0);
   const [busy, loading] = useState(false);
   const [draggingOver, setDraggingOver] = useState(false);
   const [library, store] = useState<Clip[]>([]);
+  const [audioLibrary, storeAudio] = useState<AudioClip[]>([]);
   const [panel, tab] = useState<'clip' | 'current' | 'library'>('library');
   const [playing, play] = useState(false),
     [playEpoch, bumpPlay] = useState(0),
@@ -140,6 +160,11 @@ export default function Studio() {
   const [markers, setMarkers] = useState<number[]>([]);
   const [rig, setRig] = useState('Auto');
   const [speedDraft, setSpeedDraft] = useState<number | null>(null);
+  const [volDraft, setVolDraft] = useState<number | null>(null);
+  const [saveName, setSaveName] = useState('Sequence');
+  const [saveKeyframes, setSaveKeyframes] = useState(true);
+  const [saveMusic, setSaveMusic] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
   function updateBindings(next: KeybindMap) {
     setBindings(next);
@@ -149,17 +174,24 @@ export default function Studio() {
     bindings[id][0] ? `${label} · ${formatCombo(bindings[id][0])}` : label;
   const file = useRef<HTMLInputElement>(null),
     modal = useRef<HTMLDialogElement>(null),
+    saveModal = useRef<HTMLDialogElement>(null),
     help = useRef<HTMLDialogElement>(null),
-    text = useRef<HTMLTextAreaElement>(null);
+    text = useRef<HTMLTextAreaElement>(null),
+    saveInput = useRef<HTMLInputElement>(null);
   const past = useRef<State[]>([]),
     future = useRef<State[]>([]),
     buffer = useRef<Segment[]>([]),
     pendingTrack = useRef<number | null>(null),
-    dragDepth = useRef(0);
+    dragDepth = useRef(0),
+    audioNodes = useRef<{ node: AudioBufferSourceNode; gain: GainNode }[]>([]),
+    timeRef = useRef(0);
+  timeRef.current = time;
   const rows = layout(parts),
-    end = totalEnd(parts);
+    audioEnd = audioParts.reduce((m, a) => Math.max(m, round(a.at + audioLength(a))), 0),
+    end = Math.max(totalEnd(parts), audioEnd);
   const index = selected[0],
-    current = parts[index];
+    current = parts[index],
+    currentAudio = selectedAudio !== null ? audioParts[selectedAudio] : undefined;
   const [edgePose, setEdgePose] = useState<{ s: Segment; left: boolean } | null>(null);
   const covering = rows.filter((r) => time >= r.start && time < r.end);
   const active =
@@ -174,7 +206,7 @@ export default function Studio() {
       )
     : sampleLayers(parts, time);
   const auto = active ? rigOf(active.part.source) : 'R6';
-  const state = { parts, selected, time };
+  const state: State = { parts, audioParts, selected, selectedAudio, time };
   function seek(t: number) {
     play(false);
     clock(round(Math.min(end, Math.max(0, t))));
@@ -182,23 +214,35 @@ export default function Studio() {
   function scrub(t: number) {
     seek(t);
     const row = rows.find((r) => t < r.end) ?? rows.at(-1);
-    if (row) select([row.i]);
+    if (row) {
+      select([row.i]);
+      selectAudio(null);
+    }
   }
   function choose(i: number, t = rows[i].start, extend = false) {
     seek(t);
     tab('clip');
+    selectAudio(null);
     select(
       extend && selected.length
         ? rows.filter((r) => r.i >= Math.min(i, index) && r.i <= Math.max(i, index)).map((r) => r.i)
         : [i],
     );
   }
+  function chooseAudio(i: number, t = audioParts[i]?.at ?? 0) {
+    seek(t);
+    tab('clip');
+    select([]);
+    selectAudio(i);
+  }
   function restore(s: State, nextTab?: 'clip' | 'current' | 'library') {
     play(false);
     setParts(s.parts);
+    setAudioParts(s.audioParts);
     select(s.selected);
+    selectAudio(s.selectedAudio);
     clock(s.time);
-    tab(nextTab ?? (s.parts.length ? 'clip' : 'library'));
+    tab(nextTab ?? (s.parts.length || s.audioParts.length ? 'clip' : 'library'));
   }
   function commit(
     list: Segment[],
@@ -210,11 +254,35 @@ export default function Studio() {
     const next = layout(list);
     past.current = [...past.current.slice(-59), state];
     future.current = [];
+    const nextEnd = Math.max(totalEnd(list), audioEnd);
     restore(
       {
         parts: list,
+        audioParts,
         selected: list.length ? selection : [],
-        time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, totalEnd(list)))),
+        selectedAudio: list.length ? null : selectedAudio,
+        time: round(Math.max(0, Math.min(t ?? next[i]?.start ?? 0, nextEnd))),
+      },
+      nextTab,
+    );
+  }
+  function commitAudio(
+    list: AudioSegment[],
+    sel: number | null,
+    t?: number,
+    nextTab?: 'clip' | 'current' | 'library',
+  ) {
+    past.current = [...past.current.slice(-59), state];
+    future.current = [];
+    const nextAudioEnd = list.reduce((m, a) => Math.max(m, round(a.at + audioLength(a))), 0);
+    const nextEnd = Math.max(totalEnd(parts), nextAudioEnd);
+    restore(
+      {
+        parts,
+        audioParts: list,
+        selected: sel !== null ? [] : selected,
+        selectedAudio: list.length ? sel : null,
+        time: round(Math.max(0, Math.min(t ?? (sel !== null ? list[sel]?.at : time) ?? 0, nextEnd))),
       },
       nextTab,
     );
@@ -266,23 +334,68 @@ export default function Studio() {
     play(false);
     loading(true);
     const clips: Clip[] = [];
+    const audios: AudioClip[] = [];
     for (const f of files) {
       if (/\.rar$/i.test(f.name)) continue;
+      if (isAudioFile(f)) {
+        try {
+          audios.push(await loadAudio(f));
+        } catch {
+          // Ignore unreadable audio files.
+        }
+        continue;
+      }
       try {
         clips.push(parse(await f.text(), f.name.replace(/\.[^.]+$/, '')));
       } catch {
         // Ignore invalid files.
       }
     }
-    if (clips.length) {
+    if (audios.length) {
+      storeAudio((old) => [...old, ...audios]);
+    }
+    if (clips.length || audios.length) {
       if (mode === 'drop') {
         pendingTrack.current = null;
-        add(clips, { autoPlay: true, stayInLibrary: true });
+        scale(1);
+        setBlade(false);
+        if (clips.length) store((old) => [...old, ...clips]);
+        const nextParts = [...parts];
+        const baseTrack = parts.length ? trackCount(parts) : 0;
+        if (clips.length) {
+          nextParts.push(...clips.map((c, n) => segment(c, baseTrack + n, 0)));
+        }
+        const nextAudio = [...audioParts];
+        if (audios.length) {
+          let cursor = 0;
+          for (const a of audios) {
+            nextAudio.push(audioSegment(a, cursor));
+            cursor = round(cursor + a.duration);
+          }
+        }
+        past.current = [...past.current.slice(-59), state];
+        future.current = [];
+        restore(
+          {
+            parts: nextParts,
+            audioParts: nextAudio,
+            selected: clips.length ? [parts.length] : [],
+            selectedAudio: !clips.length && audios.length ? audioParts.length : null,
+            time: 0,
+          },
+          'library',
+        );
+        dir(1);
+        bumpPlay((n) => n + 1);
+        play(true);
       } else if (mode === 'library' && pendingTrack.current === null) {
-        store((old) => [...old, ...clips]);
+        if (clips.length) store((old) => [...old, ...clips]);
         tab('library');
-      } else {
+      } else if (clips.length) {
         add(clips);
+      } else if (audios.length) {
+        const nextAudio = [...audioParts, ...audios.map((a) => audioSegment(a, 0))];
+        commitAudio(nextAudio, audioParts.length, 0);
       }
     }
     loading(false);
@@ -308,6 +421,16 @@ export default function Studio() {
     );
   }
   function trim(left: boolean) {
+    if (currentAudio && selectedAudio !== null && canSplitAudio) {
+      const pair = divideAudio(currentAudio, time - currentAudio.at);
+      if (!pair) return;
+      commitAudio(
+        audioParts.map((a, i) => (i === selectedAudio ? pair[left ? 1 : 0] : a)),
+        selectedAudio,
+        left ? currentAudio.at : time,
+      );
+      return;
+    }
     if (!active || !canSplit) return;
     const pair = divide(active.part, time - active.start);
     if (!pair) return;
@@ -317,7 +440,38 @@ export default function Studio() {
       left ? active.start : time,
     );
   }
+  function replaceAudio(i: number, a: AudioSegment) {
+    commitAudio(
+      audioParts.map((x, n) => (n === i ? a : x)),
+      i,
+      time,
+    );
+  }
+  function splitAudio(i: number, t = time) {
+    const target = audioParts[i];
+    if (!target) return;
+    const len = audioLength(target);
+    if (t <= target.at || t >= target.at + len) return;
+    const pair = divideAudio(target, t - target.at);
+    if (!pair) return;
+    const list = [...audioParts];
+    list.splice(i, 1, ...pair);
+    commitAudio(list, i + 1, t);
+  }
+  function placeAudio(i: number, targetAt: number) {
+    if (!audioParts[i]) return;
+    commitAudio(
+      audioParts.map((a, n) => (n === i ? { ...a, at: round(Math.max(0, targetAt)) } : a)),
+      i,
+      time,
+    );
+  }
   function remove() {
+    if (selectedAudio !== null && audioParts[selectedAudio]) {
+      const list = audioParts.filter((_, i) => i !== selectedAudio);
+      commitAudio(list, list.length ? Math.max(0, selectedAudio - 1) : null);
+      return;
+    }
     if (!selected.length) return;
     const list = parts.filter((_, i) => !selected.includes(i));
     commit(list, Math.max(0, Math.min(index, list.length - 1)));
@@ -345,6 +499,12 @@ export default function Studio() {
   }
   const after = (selected.at(-1) ?? parts.length - 1) + 1;
   function duplicate() {
+    if (selectedAudio !== null && currentAudio) {
+      const copyItem = { ...currentAudio, at: round(currentAudio.at + audioLength(currentAudio)) };
+      commitAudio([...audioParts, copyItem], audioParts.length);
+      return;
+    }
+    if (!selected.length) return;
     const nextTrack = trackCount(parts);
     const copies = selected.map((i, n) => {
       const r = rows[i];
@@ -352,27 +512,41 @@ export default function Studio() {
     });
     insert(copies, parts.length, false, true);
   }
-  async function output(kind: 'lua' | 'json' | 'copy') {
-    if (!parts.length) return;
-    if (parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) return;
-    const result = renderSequence(parts, 'Sequence');
-    const body =
-      kind === 'json'
-        ? JSON.stringify(result.keys.map((k) => ({ Time: k.t, Data: k.p })))
-        : lua(result);
-    if (kind === 'copy') {
-      try {
-        await navigator.clipboard.writeText(body);
-      } catch {
-        // Clipboard unavailable.
-      }
-      return;
-    }
+  function downloadBlob(blob: Blob, filename: string) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([body], { type: 'text/plain' }));
-    a.download = result.name + '.' + kind;
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  }
+  function openSave() {
+    if (!end) return;
+    setSaveKeyframes(parts.length > 0);
+    setSaveMusic(audioParts.length > 0);
+    dialog(saveModal.current);
+    setTimeout(() => saveInput.current?.select(), 0);
+  }
+  async function handleSave() {
+    if (saving) return;
+    const baseName =
+      saveName.trim().replace(/[<>:"/\\|?*\x00-\x1f]/g, '_') || 'Sequence';
+    const wantKeys = saveKeyframes && parts.length > 0;
+    const wantMusic = saveMusic && audioParts.length > 0;
+    if (!wantKeys && !wantMusic) return;
+    setSaving(true);
+    try {
+      if (wantKeys && !parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) {
+        const result = renderSequence(parts, baseName);
+        downloadBlob(new Blob([lua(result)], { type: 'text/plain' }), `${baseName}.lua`);
+      }
+      if (wantMusic) {
+        const wav = await renderAudioMix(audioParts, audioEnd);
+        downloadBlob(wav, `${baseName}.wav`);
+      }
+      saveModal.current?.close();
+    } finally {
+      setSaving(false);
+    }
   }
   function shuttle(sign: number) {
     if (!end) return;
@@ -421,8 +595,12 @@ export default function Studio() {
       t += (direction * Math.max(0, now - last)) / 1000;
       last = now;
       if (direction > 0 ? t >= end : t <= 0) {
-        if (loop && end) t = ((t % end) + end) % end;
-        else {
+        if (loop && end) {
+          t = ((t % end) + end) % end;
+          clock(t);
+          bumpPlay((n) => n + 1);
+          return;
+        } else {
           clock(direction === 1 ? end : 0);
           play(false);
           return;
@@ -434,6 +612,49 @@ export default function Studio() {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [playing, playEpoch, direction, end, loop]);
+  useEffect(() => {
+    const stopAll = () => {
+      for (const { node, gain } of audioNodes.current) {
+        try {
+          node.stop();
+          node.disconnect();
+          gain.disconnect();
+        } catch {
+          // Node already stopped.
+        }
+      }
+      audioNodes.current = [];
+    };
+    stopAll();
+    if (!playing || direction <= 0 || !audioParts.length) return stopAll;
+    const ctx = getAudioContext();
+    void ctx.resume();
+    const now = ctx.currentTime;
+    const playhead = timeRef.current;
+    const activeNodes: { node: AudioBufferSourceNode; gain: GainNode }[] = [];
+    for (const a of audioParts) {
+      const segEnd = a.at + audioLength(a);
+      if (segEnd <= playhead) continue;
+      const node = ctx.createBufferSource();
+      node.buffer = a.source.buffer;
+      node.playbackRate.value = a.speed;
+      const gain = ctx.createGain();
+      gain.gain.value = a.volume;
+      node.connect(gain);
+      gain.connect(ctx.destination);
+      if (a.at >= playhead) {
+        node.start(now + (a.at - playhead), a.low, a.high - a.low);
+      } else {
+        const srcOffset = a.low + (playhead - a.at) * a.speed;
+        const remaining = a.high - srcOffset;
+        if (remaining <= 0) continue;
+        node.start(now, srcOffset, remaining);
+      }
+      activeNodes.push({ node, gain });
+    }
+    audioNodes.current = activeNodes;
+    return stopAll;
+  }, [playing, playEpoch, direction, audioParts]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (past.current.length) {
@@ -451,6 +672,7 @@ export default function Studio() {
         e.defaultPrevented ||
         e.isComposing ||
         modal.current?.open ||
+        saveModal.current?.open ||
         help.current?.open ||
         /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName)
       )
@@ -485,10 +707,17 @@ export default function Studio() {
         stepForward5: () => step(5),
         prevCut: () => jump(-1),
         nextCut: () => jump(1),
-        moveLeft: () => move(index, index - 1),
-        moveRight: () => move(index, index + 1),
+        moveLeft: () =>
+          currentAudio && selectedAudio !== null
+            ? placeAudio(selectedAudio, Math.max(0, currentAudio.at - 0.1))
+            : move(index, index - 1),
+        moveRight: () =>
+          currentAudio && selectedAudio !== null
+            ? placeAudio(selectedAudio, currentAudio.at + 0.1)
+            : move(index, index + 1),
         mark: () => toggleMark(),
-        split: () => split(),
+        split: () =>
+          currentAudio && selectedAudio !== null ? splitAudio(selectedAudio) : split(),
         bladeMode: () => setBlade(true),
         selectMode: () => setBlade(false),
         trimLeft: () => trim(true),
@@ -504,7 +733,7 @@ export default function Studio() {
       pendingTrack.current = null;
       file.current?.click();
     },
-        export: () => output('lua'),
+        export: openSave,
         zoomIn: () => scale(Math.min(128, zoom * 2)),
         zoomOut: () => scale(Math.max(1, zoom / 2)),
         zoomFit: () => scale(1),
@@ -516,6 +745,7 @@ export default function Studio() {
     function paste(e: ClipboardEvent) {
       if (
         modal.current?.open ||
+        saveModal.current?.open ||
         help.current?.open ||
         /INPUT|TEXTAREA/.test((e.target as HTMLElement).tagName)
       )
@@ -538,7 +768,11 @@ export default function Studio() {
     };
   });
   const single = selected.length === 1 && current;
-  const canSplit = active && time > active.start && time < active.end;
+  const canSplitAudio =
+    currentAudio !== undefined &&
+    time > currentAudio.at &&
+    time < currentAudio.at + audioLength(currentAudio);
+  const canSplit = Boolean((active && time > active.start && time < active.end) || canSplitAudio);
   return (
     <main
       className="studio"
@@ -575,7 +809,7 @@ export default function Studio() {
         <div className="drop-overlay" aria-hidden="true">
           <div className="drop-pill">
             <Plus />
-            <span>Drop animation files to add to Media</span>
+            <span>Drop files to add to Media</span>
           </div>
         </div>
       )}
@@ -584,7 +818,7 @@ export default function Studio() {
         type="file"
         multiple
         hidden
-        accept=".lua,.luau,.json,.txt,.dat"
+        accept=".lua,.luau,.json,.txt,.dat,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm,audio/*"
         onChange={(e) => {
           void importFiles(
             [...e.target.files!],
@@ -622,7 +856,7 @@ export default function Studio() {
               <Copy />
               Paste
             </button>
-            <button className="primary" disabled={!end} onClick={() => output('lua')}>
+            <button className="primary" disabled={!end} onClick={openSave}>
               Save as
             </button>
           </div>
@@ -707,9 +941,10 @@ export default function Studio() {
                   return (
                     <button
                       className="media"
-                      key={i}
+                      key={`k-${i}`}
                       onClick={() => {
                         const nextTrack = parts.length ? trackCount(parts) : 0;
+                        selectAudio(null);
                         insert([segment(c, nextTrack, 0)], parts.length, false);
                       }}
                     >
@@ -724,8 +959,109 @@ export default function Studio() {
                     </button>
                   );
                 })}
+                {audioLibrary.map((a) => (
+                  <button
+                    className="media"
+                    key={`a-${a.id}`}
+                    onClick={() => {
+                      const nextAudio = [...audioParts, audioSegment(a, 0)];
+                      commitAudio(nextAudio, audioParts.length, 0);
+                    }}
+                  >
+                    <div className="media-left">
+                      <b>{a.name}</b>
+                      <div className="media-sub">
+                        <span className="media-rig audio">AUDIO</span>
+                        <small>{a.duration.toFixed(2)}s</small>
+                      </div>
+                    </div>
+                    <span className="media-dur">{a.duration.toFixed(2)}s</span>
+                  </button>
+                ))}
               </div>
-            ) : panel === 'current' ? null : single ? (
+            ) : panel === 'current' ? null : currentAudio && selectedAudio !== null ? (
+              <section key={`audio-${selectedAudio}`} className="clip-panel">
+                <div className="speed-card">
+                  <div className="speed-hero">
+                    <Field
+                      compact
+                      value={speedDraft ?? currentAudio.speed}
+                      change={(v) => {
+                        setSpeedDraft(null);
+                        replaceAudio(selectedAudio, {
+                          ...currentAudio,
+                          speed: Math.max(0.25, Math.min(4, v)),
+                        });
+                      }}
+                    />
+                    <button
+                      className={`speed-reset${currentAudio.speed !== 1 ? ' show' : ''}`}
+                      title="Reset speed"
+                      disabled={currentAudio.speed === 1}
+                      onClick={() => {
+                        setSpeedDraft(null);
+                        replaceAudio(selectedAudio, { ...currentAudio, speed: 1 });
+                      }}
+                    >
+                      <RotateCcw />
+                    </button>
+                  </div>
+                  <GlassSlider
+                    className="speed-slider"
+                    label="Audio speed"
+                    min={-2}
+                    max={2}
+                    step={0.05}
+                    dots={[0.25, 0.5, 0.75]}
+                    value={Math.max(-2, Math.min(2, Math.log2(speedDraft ?? currentAudio.speed)))}
+                    onChange={(logVal) => {
+                      const raw = 2 ** logVal;
+                      setSpeedDraft(Math.round(raw * 20) / 20);
+                    }}
+                    onCommit={(logVal) => {
+                      const next = Math.round(2 ** logVal * 20) / 20;
+                      setSpeedDraft(null);
+                      if (next !== currentAudio.speed)
+                        replaceAudio(selectedAudio, { ...currentAudio, speed: next });
+                    }}
+                  />
+                  <div className="rates-grid" role="group" aria-label="Speed presets">
+                    {[0.25, 0.5, 1, 1.5, 2, 4].map((v) => (
+                      <button
+                        key={v}
+                        className={(speedDraft ?? currentAudio.speed) === v ? 'on' : ''}
+                        onClick={() => {
+                          setSpeedDraft(null);
+                          replaceAudio(selectedAudio, { ...currentAudio, speed: v });
+                        }}
+                      >
+                        {v}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="vol-card">
+                  <div className="vol-head">
+                    <span>Volume</span>
+                    <b>{Math.round((volDraft ?? currentAudio.volume) * 100)}%</b>
+                  </div>
+                  <GlassSlider
+                    className="vol-slider"
+                    label="Volume"
+                    min={0}
+                    max={1.5}
+                    step={0.02}
+                    dots={[0.33, 0.66]}
+                    value={volDraft ?? currentAudio.volume}
+                    onChange={(v) => setVolDraft(v)}
+                    onCommit={(v) => {
+                      setVolDraft(null);
+                      replaceAudio(selectedAudio, { ...currentAudio, volume: round(v) });
+                    }}
+                  />
+                </div>
+              </section>
+            ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
                   <div className="speed-hero">
@@ -832,7 +1168,13 @@ export default function Studio() {
             <Scissors />
           </button>
           <span aria-hidden="true" className="divider" />
-          <button title={hint('split', 'Split')} disabled={!canSplit} onClick={() => split()}>
+          <button
+            title={hint('split', 'Split')}
+            disabled={!canSplit}
+            onClick={() =>
+              currentAudio && selectedAudio !== null ? splitAudio(selectedAudio) : split()
+            }
+          >
             <SplitSquareHorizontal /> Split
           </button>
           <button
@@ -850,24 +1192,40 @@ export default function Studio() {
             <PanelRightClose />
           </button>
           <span aria-hidden="true" className="divider" />
-          <button title={hint('duplicate', 'Duplicate')} disabled={!current} onClick={duplicate}>
+          <button
+            title={hint('duplicate', 'Duplicate')}
+            disabled={!current && !currentAudio}
+            onClick={duplicate}
+          >
             <Copy />
           </button>
-          <button title={hint('delete', 'Delete')} disabled={!current} onClick={remove}>
+          <button
+            title={hint('delete', 'Delete')}
+            disabled={!current && !currentAudio}
+            onClick={remove}
+          >
             <Trash2 />
           </button>
           <span aria-hidden="true" className="divider" />
           <button
             title={hint('moveLeft', 'Move earlier')}
-            disabled={!single || index === 0}
-            onClick={() => move(index, index - 1)}
+            disabled={(!single || index === 0) && !currentAudio}
+            onClick={() =>
+              currentAudio && selectedAudio !== null
+                ? placeAudio(selectedAudio, Math.max(0, currentAudio.at - 0.1))
+                : move(index, index - 1)
+            }
           >
             <ArrowLeft />
           </button>
           <button
             title={hint('moveRight', 'Move later')}
-            disabled={!single || index === parts.length - 1}
-            onClick={() => move(index, index + 1)}
+            disabled={(!single || index === parts.length - 1) && !currentAudio}
+            onClick={() =>
+              currentAudio && selectedAudio !== null
+                ? placeAudio(selectedAudio, currentAudio.at + 0.1)
+                : move(index, index + 1)
+            }
           >
             <ArrowRight />
           </button>
@@ -898,9 +1256,25 @@ export default function Studio() {
         <Timeline
           preview={setEdgePose}
           seek={scrub}
-          {...{ parts, time, selected, zoom, blade, markers, choose, split, place }}
+          {...{
+            parts,
+            audioParts,
+            time,
+            selected,
+            selectedAudio,
+            zoom,
+            blade,
+            markers,
+            choose,
+            chooseAudio,
+            split,
+            splitAudio,
+            place,
+            placeAudio,
+          }}
           removeMarker={removeMarker}
           trim={replace}
+          trimAudio={replaceAudio}
           add={(targetTrack) => {
             pendingTrack.current = targetTrack ?? null;
             file.current?.click();
@@ -932,6 +1306,56 @@ export default function Studio() {
               Cancel
             </button>
             <button className="primary">Add clip</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog ref={saveModal} className="save-dialog">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void handleSave();
+          }}
+        >
+          <input
+            ref={saveInput}
+            type="text"
+            className="save-name"
+            value={saveName}
+            placeholder="File name"
+            aria-label="File name"
+            onChange={(e) => setSaveName(e.target.value)}
+          />
+          <div className="save-options" role="group" aria-label="Save options">
+            <button
+              type="button"
+              className={saveKeyframes && parts.length > 0 ? 'on' : ''}
+              disabled={!parts.length}
+              onClick={() => setSaveKeyframes((v) => !v)}
+            >
+              Keyframes
+            </button>
+            <button
+              type="button"
+              className={saveMusic && audioParts.length > 0 ? 'on' : ''}
+              disabled={!audioParts.length}
+              onClick={() => setSaveMusic((v) => !v)}
+            >
+              Music
+            </button>
+          </div>
+          <div className="dialog-actions">
+            <button type="button" className="soft" onClick={() => saveModal.current?.close()}>
+              Cancel
+            </button>
+            <button
+              className="primary"
+              disabled={
+                saving ||
+                !((saveKeyframes && parts.length > 0) || (saveMusic && audioParts.length > 0))
+              }
+            >
+              {saving ? 'Saving…' : 'Save'}
+            </button>
           </div>
         </form>
       </dialog>

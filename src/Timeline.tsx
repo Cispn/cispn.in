@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Plus, GripVertical } from './Icons';
 import { layout, totalEnd, trackCount, trimEdge, type Segment } from './sequence';
+import { audioLength, trimAudioEdge, type AudioSegment } from './audio';
 import { round } from './motion';
 
 const RULER_H = 30;
 const SINGLE_ROW_H = 82;
 const ROW_H = 54;
+const AUDIO_H = 48;
 const ROW_GAP = 6;
 const PAD_TOP = 10;
 const PAD_BOTTOM = 12;
@@ -13,16 +15,22 @@ const PAD_BOTTOM = 12;
 type Props = {
   preview: (v: { s: Segment; left: boolean } | null) => void;
   parts: Segment[];
+  audioParts: AudioSegment[];
   time: number;
   selected: number[];
+  selectedAudio: number | null;
   zoom: number;
   blade: boolean;
   markers: number[];
   seek: (t: number) => void;
   choose: (index: number, t: number, extend: boolean) => void;
+  chooseAudio: (index: number, t: number) => void;
   split: (t: number) => void;
+  splitAudio: (i: number, t: number) => void;
   place: (i: number, track: number, at: number) => void;
+  placeAudio: (i: number, at: number) => void;
   trim: (i: number, part: Segment) => void;
+  trimAudio: (i: number, part: AudioSegment) => void;
   removeMarker: (t: number) => void;
   add: (targetTrack?: number) => void;
 };
@@ -30,6 +38,7 @@ type Drag = {
   x: number;
   y: number;
   i: number;
+  kind: 'clip' | 'audio';
   mode: 'start' | 'end' | 'move' | 'seek';
   px: number;
   scroll: number;
@@ -38,19 +47,32 @@ type Drag = {
   startRowH: number;
 };
 
+function waveformSlice(s: AudioSegment) {
+  const { peaks, duration } = s.source;
+  const startIdx = Math.floor((s.low / (duration || 1)) * peaks.length);
+  const endIdx = Math.max(startIdx + 1, Math.ceil((s.high / (duration || 1)) * peaks.length));
+  return peaks.slice(startIdx, endIdx);
+}
+
 export default function Timeline({
   preview,
   parts,
+  audioParts,
   time,
   selected,
+  selectedAudio,
   zoom,
   blade,
   markers,
   seek,
   choose,
+  chooseAudio,
   split,
+  splitAudio,
   place,
+  placeAudio,
   trim,
+  trimAudio,
   removeMarker,
   add,
 }: Props) {
@@ -58,18 +80,34 @@ export default function Timeline({
   const [width, setWidth] = useState(600);
   const drag = useRef<Drag | null>(null);
   const [draft, setDraft] = useState<{ i: number; part: Segment } | null>(null);
+  const [audioDraft, setAudioDraft] = useState<{ i: number; part: AudioSegment } | null>(null);
   const [hoverTrack, setHoverTrack] = useState<number | null>(null);
 
   const previewParts = draft ? parts.map((p, i) => (i === draft.i ? draft.part : p)) : parts;
+  const previewAudio = audioDraft
+    ? audioParts.map((a, i) => (i === audioDraft.i ? audioDraft.part : a))
+    : audioParts;
   const rows = layout(previewParts);
-  const duration = totalEnd(previewParts);
+  const keyEnd = totalEnd(previewParts);
+  const audioEnd = previewAudio.reduce((m, a) => Math.max(m, round(a.at + audioLength(a))), 0);
+  const duration = Math.max(keyEnd, audioEnd);
+  const hasAudio = previewAudio.length > 0;
   const usedTracks = trackCount(previewParts);
   const isMulti = usedTracks > 1 || (hoverTrack !== null && hoverTrack >= 1);
-  const visibleTracks = Math.max(1, usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0));
-  const rowH = isMulti ? ROW_H : SINGLE_ROW_H;
-  const gutter = isMulti ? 34 : 10;
+  const visibleTracks = Math.max(
+    1,
+    usedTracks + (hoverTrack !== null && hoverTrack >= usedTracks ? 1 : 0),
+  );
+  const rowH = isMulti ? ROW_H : hasAudio ? ROW_H : SINGLE_ROW_H;
+  const gutter = isMulti || hasAudio ? 34 : 10;
+  const audioTop = RULER_H + PAD_TOP + visibleTracks * (rowH + ROW_GAP);
   const laneHeight =
-    RULER_H + PAD_TOP + visibleTracks * rowH + (visibleTracks - 1) * ROW_GAP + PAD_BOTTOM;
+    RULER_H +
+    PAD_TOP +
+    visibleTracks * rowH +
+    (visibleTracks - 1) * ROW_GAP +
+    (hasAudio ? ROW_GAP + AUDIO_H : 0) +
+    PAD_BOTTOM;
 
   const px = drag.current?.px ?? (Math.max(1, width - gutter - 56) * zoom) / (duration || 5);
   const interval = 10 ** Math.ceil(Math.log10(65 / px));
@@ -99,6 +137,7 @@ export default function Timeline({
     preview(null);
     drag.current = null;
     setDraft(null);
+    setAudioDraft(null);
     setHoverTrack(null);
   }
 
@@ -111,12 +150,41 @@ export default function Timeline({
           height: laneHeight,
         }}
         onPointerDown={(e) => {
-          if (e.button !== 0 || !parts.length) return;
+          if (e.button !== 0 || (!parts.length && !audioParts.length)) return;
           const el = e.target as HTMLElement;
           if (el.closest('button')) return;
+          const audioEl = el.closest<HTMLElement>('[data-audio]');
           const block = el.closest<HTMLElement>('[data-segment]');
-          const i = Number(block?.dataset.segment);
           const t = round(at(e, duration));
+          if (audioEl) {
+            const i = Number(audioEl.dataset.audio);
+            if (blade) {
+              splitAudio(i, t);
+              return;
+            }
+            const mode =
+              el.dataset.edge === 'start'
+                ? 'start'
+                : el.dataset.edge === 'end'
+                  ? 'end'
+                  : 'move';
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = {
+              x: e.clientX,
+              y: e.clientY,
+              i,
+              kind: 'audio',
+              mode,
+              px,
+              scroll: ref.current!.scrollLeft,
+              startAt: audioParts[i].at,
+              startTrack: 0,
+              startRowH: AUDIO_H,
+            };
+            chooseAudio(i, t);
+            return;
+          }
+          const i = Number(block?.dataset.segment);
           if (blade && block) {
             split(t);
             return;
@@ -134,6 +202,7 @@ export default function Timeline({
             x: e.clientX,
             y: e.clientY,
             i,
+            kind: 'clip',
             mode,
             px,
             scroll: ref.current!.scrollLeft,
@@ -156,6 +225,19 @@ export default function Timeline({
           if (e.clientX > box.right - 15) scroller.scrollLeft += 10;
           if (e.clientX < box.left + 15) scroller.scrollLeft -= 10;
           const deltaX = e.clientX - d.x + scroller.scrollLeft - d.scroll;
+          if (d.kind === 'audio') {
+            if (d.mode === 'move') {
+              const nextAt = round(Math.max(0, d.startAt + deltaX / d.px));
+              if (Math.abs(deltaX) > 3) {
+                setAudioDraft({ i: d.i, part: { ...audioParts[d.i], at: nextAt } });
+              }
+            } else {
+              const left = d.mode === 'start';
+              const s = trimAudioEdge(audioParts[d.i], left, deltaX / d.px);
+              setAudioDraft({ i: d.i, part: s });
+            }
+            return;
+          }
           if (d.mode === 'move') {
             const laneRect = e.currentTarget.getBoundingClientRect();
             const relY = e.clientY - laneRect.top - RULER_H - PAD_TOP;
@@ -182,7 +264,10 @@ export default function Timeline({
         onPointerCancel={cancel}
         onPointerUp={() => {
           const d = drag.current;
-          if (d && draft) {
+          if (d && d.kind === 'audio' && audioDraft) {
+            if (d.mode === 'move') placeAudio(d.i, audioDraft.part.at);
+            else trimAudio(d.i, audioDraft.part);
+          } else if (d && d.kind === 'clip' && draft) {
             if (d.mode === 'move') {
               place(d.i, draft.part.track ?? d.startTrack, draft.part.at ?? d.startAt);
             } else {
@@ -210,7 +295,7 @@ export default function Timeline({
           )}
         </div>
 
-        {isMulti &&
+        {(isMulti || hasAudio) &&
           Array.from({ length: visibleTracks }, (_, t) => (
             <div
               key={t}
@@ -249,11 +334,52 @@ export default function Timeline({
           </div>
         ))}
 
-        {parts.length ? (
+        {hasAudio && (
+          <div className="track-row audio-row" style={{ top: audioTop, height: AUDIO_H }}>
+            <span className="track-badge" aria-hidden="true">
+              ♪
+            </span>
+          </div>
+        )}
+
+        {previewAudio.map((a, i) => {
+          const len = audioLength(a);
+          const wave = waveformSlice(a);
+          return (
+            <div
+              data-audio={i}
+              key={i}
+              className={'piece audio-piece' + (selectedAudio === i ? ' picked' : '')}
+              style={{
+                left: x(a.at),
+                top: audioTop,
+                height: AUDIO_H,
+                width: Math.max(18, len * px - 2),
+              }}
+              title={`${a.name} · ${len.toFixed(2)}s · ${a.speed}× · ${Math.round(a.volume * 100)}%`}
+            >
+              <i data-edge="start" />
+              <div className="audio-wave" aria-hidden="true">
+                {wave.map((p, wi) => (
+                  <span key={wi} style={{ height: `${Math.round(p * 100)}%` }} />
+                ))}
+              </div>
+              <div className="audio-label">
+                <b>{a.name}</b>
+                <small>
+                  {len.toFixed(2)}s · {a.speed}×
+                </small>
+              </div>
+              <i data-edge="end" />
+            </div>
+          );
+        })}
+
+        {parts.length || audioParts.length ? (
           <button
             type="button"
             className="append"
-            title="Add keyframe layer"
+            title="Add file"
             style={{
               left: x(duration) + 8,
               top: rowTop(0) + rowH / 2,
