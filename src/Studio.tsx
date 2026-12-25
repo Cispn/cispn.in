@@ -25,7 +25,7 @@ import {
   ChevronLeft,
   ChevronRight,
 } from './Icons';
-import { lua, parse, round, sample, sampleClip, type Clip } from './motion';
+import { lua, parse, round, sample, type Clip } from './motion';
 import {
   divide,
   layout,
@@ -56,7 +56,6 @@ import {
 import './studio.css';
 
 type State = { parts: Segment[]; selected: number[]; time: number };
-const initial = segment(sampleClip);
 const stamp = (t: number) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ':' +
@@ -126,13 +125,13 @@ function Field({
   );
 }
 export default function Studio() {
-  const [parts, setParts] = useState([initial]),
-    [selected, select] = useState([0]),
+  const [parts, setParts] = useState<Segment[]>([]),
+    [selected, select] = useState<number[]>([]),
     [time, clock] = useState(0);
   const [busy, loading] = useState(false);
   const [draggingOver, setDraggingOver] = useState(false);
-  const [library, store] = useState<Clip[]>([sampleClip]);
-  const [panel, tab] = useState<'clip' | 'current' | 'library'>('clip');
+  const [library, store] = useState<Clip[]>([]);
+  const [panel, tab] = useState<'clip' | 'current' | 'library'>('library');
   const [playing, play] = useState(false),
     [playEpoch, bumpPlay] = useState(0),
     [direction, dir] = useState(1),
@@ -710,28 +709,34 @@ export default function Studio() {
           </nav>
           <div className="inspector">
             {panel === 'library' ? (
-              <>
-                {library.map((c, i) => (
-                  <button
-                    className="media"
-                    key={i}
-                    onClick={() => {
-                      const nextTrack = parts.length ? trackCount(parts) : 0;
-                      insert([segment(c, nextTrack, 0)], parts.length, false);
-                    }}
-                  >
-                    <Film />
-                    <div>
-                      <b>{c.name}</b>
-                      <small>
-                        {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
-                        {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                      </small>
-                    </div>
-                    <Plus />
-                  </button>
-                ))}
-              </>
+              library.length ? (
+                <>
+                  {library.map((c, i) => (
+                    <button
+                      className="media"
+                      key={i}
+                      onClick={() => {
+                        const nextTrack = parts.length ? trackCount(parts) : 0;
+                        insert([segment(c, nextTrack, 0)], parts.length, false);
+                      }}
+                    >
+                      <Film />
+                      <div>
+                        <b>{c.name}</b>
+                        <small>
+                          {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
+                          {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
+                        </small>
+                      </div>
+                      <Plus />
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <div className="multi">
+                  <small>No media yet</small>
+                </div>
+              )
             ) : panel === 'current' ? (
               rows.length ? (
                 <>
