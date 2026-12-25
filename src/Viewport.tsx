@@ -486,25 +486,28 @@ export default function Viewport({ pose, r15, follow }: Props) {
       } else {
         focus.set(root.position.x, 2.55, root.position.z);
       }
-      // Keep the shadow frustum, contact AO, satin floor, and grid centered on the rig.
-      key.position.set(focus.x + 5.5, 11.5, focus.z - 6.5);
-      key.target.position.set(focus.x, 2.2, focus.z);
-      key.target.updateMatrixWorld();
+      // Always keep contact AO directly beneath the model's feet.
       aoDisc.position.x = focus.x;
       aoDisc.position.z = focus.z;
-      floor.position.x = focus.x;
-      floor.position.z = focus.z;
-      shadowCatcher.position.x = focus.x;
-      shadowCatcher.position.z = focus.z;
       controls.enablePan = !track;
       if (!track) {
         cancelAnimationFrame(frame);
         frame = 0;
-      } else if (!frame) {
-        lastTick = performance.now();
-        if (!initialized) followFrame(lastTick);
-        else if (controls.target.distanceToSquared(focus) > 1e-8)
-          frame = requestAnimationFrame(followFrame);
+      } else {
+        // Keep the shadow frustum, satin floor, and shadow catcher tracking only when Follow is on.
+        key.position.set(focus.x + 5.5, 11.5, focus.z - 6.5);
+        key.target.position.set(focus.x, 2.2, focus.z);
+        key.target.updateMatrixWorld();
+        floor.position.x = focus.x;
+        floor.position.z = focus.z;
+        shadowCatcher.position.x = focus.x;
+        shadowCatcher.position.z = focus.z;
+        if (!frame) {
+          lastTick = performance.now();
+          if (!initialized) followFrame(lastTick);
+          else if (controls.target.distanceToSquared(focus) > 1e-8)
+            frame = requestAnimationFrame(followFrame);
+        }
       }
       draw();
     };
