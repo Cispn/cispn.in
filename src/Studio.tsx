@@ -611,8 +611,7 @@ export default function Studio() {
               Paste
             </button>
             <button className="primary" disabled={!end} onClick={() => output('lua')}>
-              <Download />
-              Export
+              Save as
             </button>
           </div>
           <div className="rig">

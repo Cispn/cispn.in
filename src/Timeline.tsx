@@ -260,8 +260,8 @@ export default function Timeline({
             <Plus />
           </button>
         ) : (
-          <button className="drop" onClick={() => add(0)}>
-            <Plus /> Drop animation files here or click to import
+          <button className="drop" title="Import" aria-label="Import" onClick={() => add(0)}>
+            <Plus />
           </button>
         )}
         <div className="needle" style={{ left: x(time) }} />
