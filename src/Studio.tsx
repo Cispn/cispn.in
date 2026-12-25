@@ -687,24 +687,26 @@ export default function Studio() {
           <div className="inspector">
             {panel === 'library' ? (
               <div className="clip-list">
-                {library.map((c, i) => (
-                  <button
-                    className="media"
-                    key={i}
-                    onClick={() => {
-                      const nextTrack = parts.length ? trackCount(parts) : 0;
-                      insert([segment(c, nextTrack, 0)], parts.length, false);
-                    }}
-                  >
-                    <div className="media-left">
-                      <b>{c.name}</b>
-                      <small>
-                        {rigOf(c)} · {c.keys.length} keys
-                      </small>
-                    </div>
-                    <span className="media-dur">{limit(c).toFixed(2)}s</span>
-                  </button>
-                ))}
+                {library.map((c, i) => {
+                  const r = rigOf(c);
+                  return (
+                    <button
+                      className="media"
+                      key={i}
+                      onClick={() => {
+                        const nextTrack = parts.length ? trackCount(parts) : 0;
+                        insert([segment(c, nextTrack, 0)], parts.length, false);
+                      }}
+                    >
+                      <div className="media-left">
+                        <b>{c.name}</b>
+                        <small>{c.keys.length} keys</small>
+                        <span className={`media-rig ${r.toLowerCase()}`}>{r}</span>
+                      </div>
+                      <span className="media-dur">{limit(c).toFixed(2)}s</span>
+                    </button>
+                  );
+                })}
               </div>
             ) : panel === 'current' ? null : single ? (
               <section key={index} className="clip-panel">
