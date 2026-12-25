@@ -718,10 +718,7 @@ export default function Studio() {
                         <span>
                           {dur.toFixed(2)}s · {c.keys.length} keys
                         </span>
-                        <span className="media-foot-right">
-                          <span className="media-rig">{rigOf(c)}</span>
-                          <Plus />
-                        </span>
+                        <span className="media-rig">{rigOf(c)}</span>
                       </div>
                     </button>
                   );

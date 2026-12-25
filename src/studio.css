@@ -784,18 +784,18 @@
   align-items: stretch;
   justify-content: flex-start;
   text-align: left;
-  gap: 9px;
-  padding: 12px 13px;
+  gap: 11px;
+  padding: 13px 15px;
   background: #101012;
   border-radius: 18px 6px 18px 6px;
   transition:
-    background 0.18s ease,
-    border-radius 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background 0.2s ease,
+    border-radius 0.36s cubic-bezier(0.34, 1.56, 0.64, 1),
     transform 0.2s ease,
     box-shadow 0.2s ease;
 }
 .studio button.media:not(.on):enabled:hover {
-  background: #141418;
+  background: #141419;
   border-radius: 6px 18px 6px 18px;
 }
 .studio .media:enabled:active {
@@ -809,65 +809,50 @@
 .media-title {
   display: block;
   min-width: 0;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 590;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.018em;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: #ededf2;
+  color: #f0f0f5;
 }
 .media-rig {
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  color: #9ea2b0;
+  letter-spacing: 0.04em;
+  color: #a4a8b6;
   background: #1c1c23;
-  padding: 2px 7px;
+  padding: 2.5px 8px;
   border-radius: 999px;
   flex: none;
 }
-.media-foot-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-}
-.media-foot-right svg {
-  width: 13px;
-  height: 13px;
-  color: #7c7f8c;
-  transition: color 0.16s ease, transform 0.22s ease;
-}
-.studio .media:enabled:hover .media-foot-right svg {
-  color: #ededf2;
-  filter: none;
-  transform: rotate(90deg);
-}
 .media-strip {
   display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2.5px;
+  height: 18px;
 }
 .media-strip i {
   flex: 1;
   min-height: 2px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #9da2b0 0%, #4b4f5a 100%);
-  opacity: 0.65;
-  transition: opacity 0.18s ease;
+  background: linear-gradient(180deg, #b4b8c6 0%, #585c68 100%);
+  opacity: 0.52;
+  transition: opacity 0.2s ease, background 0.2s ease;
 }
 .studio .media:enabled:hover .media-strip i,
 .studio .media.on .media-strip i {
-  opacity: 0.95;
+  opacity: 0.92;
+  background: linear-gradient(180deg, #d8dbe6 0%, #747886 100%);
 }
 .media-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
-  color: #7f818e;
+  color: #7d808d;
   font-variant-numeric: tabular-nums;
 }
 .drop-overlay {
