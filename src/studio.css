@@ -365,7 +365,7 @@
 }
 .studio nav button {
   min-height: 32px;
-  padding: 6px 12px;
+  padding: 6px 10px;
 }
 .inspector {
   flex: 1;
@@ -640,6 +640,10 @@
   text-align: left;
   gap: 12px;
   padding: 14px 10px;
+}
+.studio .media.on {
+  background: #1d1d24;
+  color: #fff;
 }
 .media div {
   display: grid;

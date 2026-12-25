@@ -132,7 +132,7 @@ export default function Studio() {
   const [busy, loading] = useState(false);
   const [draggingOver, setDraggingOver] = useState(false);
   const [library, store] = useState<Clip[]>([sampleClip]);
-  const [panel, tab] = useState<'clip' | 'library'>('clip');
+  const [panel, tab] = useState<'clip' | 'current' | 'library'>('clip');
   const [playing, play] = useState(false),
     [playEpoch, bumpPlay] = useState(0),
     [direction, dir] = useState(1),
@@ -196,7 +196,7 @@ export default function Studio() {
         : [i],
     );
   }
-  function restore(s: State, nextTab?: 'clip' | 'library') {
+  function restore(s: State, nextTab?: 'clip' | 'current' | 'library') {
     play(false);
     setParts(s.parts);
     select(s.selected);
@@ -208,7 +208,7 @@ export default function Studio() {
     i: number,
     t?: number,
     selection = [i],
-    nextTab?: 'clip' | 'library',
+    nextTab?: 'clip' | 'current' | 'library',
   ) {
     const next = layout(list);
     past.current = [...past.current.slice(-59), state];
@@ -235,7 +235,7 @@ export default function Studio() {
     pos = parts.length,
     replace = false,
     group = false,
-    nextTab?: 'clip' | 'library',
+    nextTab?: 'clip' | 'current' | 'library',
   ) {
     if (!items.length) return;
     const list = replace ? [] : [...parts];
@@ -701,8 +701,11 @@ export default function Studio() {
               <Layers />
               Media
             </button>
+            <button className={panel === 'current' ? 'on' : ''} onClick={() => tab('current')}>
+              Current
+            </button>
             <button className={panel === 'clip' ? 'on' : ''} onClick={() => tab('clip')}>
-              Clip
+              Speed
             </button>
           </nav>
           <div className="inspector">
@@ -729,6 +732,35 @@ export default function Studio() {
                   </button>
                 ))}
               </>
+            ) : panel === 'current' ? (
+              rows.length ? (
+                <>
+                  {rows.map((r) => (
+                    <button
+                      className={`media${selected.includes(r.i) ? ' on' : ''}`}
+                      key={r.i}
+                      onClick={() => {
+                        select([r.i]);
+                        seek(r.start);
+                      }}
+                    >
+                      <Film />
+                      <div>
+                        <b>{r.part.name}</b>
+                        <small>
+                          {rigOf(r.part.source)} · {lengthOf(r.part).toFixed(2)}s ·{' '}
+                          {r.part.source.keys.length}{' '}
+                          {r.part.source.keys.length === 1 ? 'keyframe' : 'keyframes'}
+                        </small>
+                      </div>
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <div className="multi">
+                  <small>No clips on timeline</small>
+                </div>
+              )
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
