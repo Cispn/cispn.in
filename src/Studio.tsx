@@ -139,7 +139,6 @@ export default function Studio() {
   const [blade, setBlade] = useState(false),
     [zoom, scale] = useState(1),
     [follow, track] = useState(true);
-  const [message, tell] = useState('');
   const [rig, setRig] = useState('Auto');
   const [speedDraft, setSpeedDraft] = useState<number | null>(null);
   const [bindings, setBindings] = useState<KeybindMap>(() => loadKeybinds());
@@ -267,39 +266,27 @@ export default function Studio() {
     if (busy || !files.length) return;
     play(false);
     loading(true);
-    const clips: Clip[] = [],
-      errors: string[] = [];
+    const clips: Clip[] = [];
     for (const f of files) {
-      if (/\.rar$/i.test(f.name)) {
-        errors.push('Extract the RAR first, then choose Lua or DAT files.');
-        continue;
-      }
+      if (/\.rar$/i.test(f.name)) continue;
       try {
         clips.push(parse(await f.text(), f.name.replace(/\.[^.]+$/, '')));
-      } catch (e) {
-        errors.push(f.name + ' · ' + (e as Error).message);
+      } catch {
+        // Ignore invalid files.
       }
     }
     if (clips.length) {
-      const c = clips[0];
-      const addedText =
-        clips.length === 1
-          ? `Added "${c.name}" · ${rigOf(c)} · ${c.keys.length} ${c.keys.length === 1 ? 'keyframe' : 'keyframes'}`
-          : `Added ${clips.length} clips to Media`;
       if (mode === 'drop') {
         pendingTrack.current = null;
         add(clips, { autoPlay: true, stayInLibrary: true });
-        tell(addedText);
       } else if (mode === 'library' && pendingTrack.current === null) {
         store((old) => [...old, ...clips]);
         tab('library');
-        tell(addedText);
       } else {
         add(clips);
       }
     }
     loading(false);
-    if (errors.length) tell(errors[0]);
   }
   function split(t = time) {
     const r =
@@ -356,7 +343,6 @@ export default function Studio() {
     if (!selected.length) return;
     buffer.current = selected.map((i) => parts[i]);
     if (cut) remove();
-    else tell('Copied ' + selected.length + (selected.length === 1 ? ' clip' : ' clips'));
   }
   const after = (selected.at(-1) ?? parts.length - 1) + 1;
   function duplicate() {
@@ -369,10 +355,7 @@ export default function Studio() {
   }
   async function output(kind: 'lua' | 'json' | 'copy') {
     if (!parts.length) return;
-    if (parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) {
-      tell('Use one rig type per export. This sequence contains R6 and R15 clips.');
-      return;
-    }
+    if (parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) return;
     const result = renderSequence(parts, 'Sequence');
     const body =
       kind === 'json'
@@ -381,9 +364,8 @@ export default function Studio() {
     if (kind === 'copy') {
       try {
         await navigator.clipboard.writeText(body);
-        tell('Sequence copied as Lua');
       } catch {
-        tell('Clipboard unavailable. Use Export Lua.');
+        // Clipboard unavailable.
       }
       return;
     }
@@ -441,11 +423,6 @@ export default function Studio() {
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, [playing, playEpoch, direction, end, loop]);
-  useEffect(() => {
-    if (!message) return;
-    const id = setTimeout(() => tell(''), 4000);
-    return () => clearTimeout(id);
-  }, [message]);
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (past.current.length) {
@@ -537,11 +514,8 @@ export default function Studio() {
           const clip = parse(raw, 'Pasted take');
           pendingTrack.current = null;
           add([clip], { autoPlay: true, stayInLibrary: true });
-          tell(
-            `Added "${clip.name}" · ${rigOf(clip)} · ${clip.keys.length} ${clip.keys.length === 1 ? 'keyframe' : 'keyframes'}`,
-          );
         } catch {
-          tell('Paste Lua or JSON animation data.');
+          // Ignore non-animation clipboard text.
         }
     }
     window.addEventListener('keydown', key);
@@ -979,7 +953,6 @@ export default function Studio() {
         </form>
       </dialog>
       <KeybindDialog dialogRef={help} bindings={bindings} onChange={updateBindings} />
-      {message && <output onClick={() => tell('')}>{message}</output>}
     </main>
   );
 }

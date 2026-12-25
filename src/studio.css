@@ -8,22 +8,19 @@
   --panel: #18181b;
   --soft: #262629;
   --muted: #a5a5af;
-  --accent: #47d4ff;
+  --accent: #c8cbd4;
   --brand-grad: linear-gradient(
     125deg,
-    #00d9ff 0%,
-    #2f6bff 34%,
-    #9438ff 64%,
-    #ff45b5 86%,
-    #ffb75e 100%
+    #8f939e 0%,
+    #636772 36%,
+    #454852 68%,
+    #707480 100%
   );
   --brand-grad-soft: linear-gradient(
     125deg,
-    rgba(0, 217, 255, 0.22) 0%,
-    rgba(47, 107, 255, 0.22) 34%,
-    rgba(148, 56, 255, 0.22) 64%,
-    rgba(255, 69, 181, 0.22) 86%,
-    rgba(255, 183, 94, 0.2) 100%
+    rgba(210, 214, 224, 0.16) 0%,
+    rgba(140, 144, 156, 0.14) 50%,
+    rgba(90, 94, 106, 0.12) 100%
   );
   background: #0c0c0e;
   height: 100dvh;
@@ -798,7 +795,7 @@
   background: rgba(255, 255, 255, 0.008);
 }
 .track-row.target {
-  background: rgba(71, 212, 255, 0.08);
+  background: rgba(255, 255, 255, 0.07);
 }
 .track-badge {
   position: sticky;
@@ -855,11 +852,10 @@
   z-index: 2;
   background: linear-gradient(
     120deg,
-    rgba(0, 217, 255, 0.16) 0%,
-    rgba(47, 107, 255, 0.18) 34%,
-    rgba(148, 56, 255, 0.18) 64%,
-    rgba(255, 69, 181, 0.15) 86%,
-    rgba(255, 183, 94, 0.12) 100%
+    rgba(165, 170, 182, 0.16) 0%,
+    rgba(110, 114, 126, 0.18) 42%,
+    rgba(72, 76, 86, 0.16) 76%,
+    rgba(130, 134, 146, 0.14) 100%
   );
   border: none;
   overflow: hidden;
@@ -875,11 +871,10 @@
 .piece:nth-child(odd) {
   background: linear-gradient(
     300deg,
-    rgba(0, 217, 255, 0.15) 0%,
-    rgba(47, 107, 255, 0.17) 36%,
-    rgba(148, 56, 255, 0.17) 66%,
-    rgba(255, 69, 181, 0.14) 86%,
-    rgba(255, 183, 94, 0.11) 100%
+    rgba(165, 170, 182, 0.15) 0%,
+    rgba(110, 114, 126, 0.17) 42%,
+    rgba(72, 76, 86, 0.15) 76%,
+    rgba(130, 134, 146, 0.13) 100%
   );
 }
 .piece:hover {
@@ -887,16 +882,13 @@
 }
 .piece.picked {
   border: none;
-  box-shadow:
-    0 4px 16px rgba(47, 107, 255, 0.14),
-    0 4px 16px rgba(255, 69, 181, 0.1);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   background: linear-gradient(
     120deg,
-    rgba(0, 178, 224, 0.46) 0%,
-    rgba(38, 86, 224, 0.48) 32%,
-    rgba(126, 48, 228, 0.48) 62%,
-    rgba(220, 52, 158, 0.44) 84%,
-    rgba(228, 150, 74, 0.4) 100%
+    rgba(190, 194, 206, 0.36) 0%,
+    rgba(128, 132, 144, 0.38) 38%,
+    rgba(82, 86, 96, 0.4) 72%,
+    rgba(150, 154, 166, 0.34) 100%
   );
   color: #f4f7ff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
@@ -1021,7 +1013,6 @@
   background: #adf8df;
   width: 4px;
 }
-.studio output,
 .studio dialog {
   background: rgba(14, 14, 18, 0.88);
   backdrop-filter: blur(20px) saturate(135%);
@@ -1031,13 +1022,6 @@
   color: white;
   padding: 18px;
   border-radius: 18px;
-}
-.studio output {
-  position: fixed;
-  bottom: 22px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
 }
 .studio dialog {
   margin: auto;
@@ -1192,10 +1176,6 @@
   }
   .inspector {
     flex: auto;
-  }
-  .studio output {
-    bottom: 8px;
-    padding: 10px;
   }
   .studio .transport {
     max-width: 99%;
@@ -1369,12 +1349,11 @@
   overflow: hidden;
   background: linear-gradient(
     90deg,
-    #d4f4ff 0%,
-    #2cd6ff 22%,
-    #3574ff 44%,
-    #9442ff 66%,
-    #ff49b6 84%,
-    #ffbe5c 100%
+    #e8eaef 0%,
+    #b8bcc7 28%,
+    #7d818e 58%,
+    #5b5f6a 82%,
+    #9ca0ac 100%
   );
   clip-path: inset(0 calc(100% - var(--pos)) 0 0);
   transition: clip-path 0.14s cubic-bezier(0.22, 1, 0.36, 1);
