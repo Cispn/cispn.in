@@ -21,7 +21,8 @@ import {
   MousePointer2,
   Layers,
   Film,
-  SlidersHorizontal,
+  CheckCircle,
+  Flash,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -682,7 +683,7 @@ export default function Studio() {
               className={panel === 'current' ? 'on' : ''}
               onClick={() => tab('current')}
             >
-              <Film />
+              <CheckCircle />
             </button>
             <button
               title="Speed"
@@ -690,7 +691,7 @@ export default function Studio() {
               className={panel === 'clip' ? 'on' : ''}
               onClick={() => tab('clip')}
             >
-              <SlidersHorizontal />
+              <Flash />
             </button>
           </nav>
           <div className="inspector">

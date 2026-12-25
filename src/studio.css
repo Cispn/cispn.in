@@ -358,26 +358,33 @@
   height: 36px;
   min-height: 36px;
   padding: 0;
-  border-radius: 50%;
+  border-radius: 0;
   border: none;
   background: transparent;
-  color: #9b979c;
-  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  color: #7d7b82;
+  transition:
+    color 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.24s ease;
 }
 .studio aside nav button svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
 }
 .studio aside nav button:not(.on):enabled:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4f1ee;
+  background: transparent;
+  color: #e6e3e0;
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 7px rgba(244, 241, 238, 0.42));
 }
 .studio aside nav button.on {
-  background: #2d2b30;
-  color: #f4f1ee;
+  background: transparent;
+  color: #ffffff;
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 9px rgba(255, 255, 255, 0.55));
 }
 .studio aside nav button:enabled:active {
-  transform: scale(0.92);
+  transform: scale(0.94);
 }
 .rates,
 .kb-tabs,
