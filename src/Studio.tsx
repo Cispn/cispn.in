@@ -708,19 +708,20 @@ export default function Studio() {
                         insert([segment(c, nextTrack, 0)], parts.length, false);
                       }}
                     >
-                      <div className="media-top">
-                        <b>{c.name}</b>
-                        <span className="media-rig">{rigOf(c)}</span>
-                        <Plus />
-                      </div>
+                      <b className="media-title">{c.name}</b>
                       <div className="media-strip" aria-hidden="true">
                         {keyBars(c.keys, dur).map((h, bi) => (
                           <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
                         ))}
                       </div>
                       <div className="media-meta">
-                        <span>{dur.toFixed(2)}s</span>
-                        <span>{c.keys.length} keys</span>
+                        <span>
+                          {dur.toFixed(2)}s · {c.keys.length} keys
+                        </span>
+                        <span className="media-foot-right">
+                          <span className="media-rig">{rigOf(c)}</span>
+                          <Plus />
+                        </span>
                       </div>
                     </button>
                   );
@@ -739,18 +740,17 @@ export default function Studio() {
                         seek(r.start);
                       }}
                     >
-                      <div className="media-top">
-                        <b>{r.part.name}</b>
-                        <span className="media-rig">{rigOf(r.part.source)}</span>
-                      </div>
+                      <b className="media-title">{r.part.name}</b>
                       <div className="media-strip" aria-hidden="true">
                         {keyBars(r.part.source.keys, dur).map((h, bi) => (
                           <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
                         ))}
                       </div>
                       <div className="media-meta">
-                        <span>{lengthOf(r.part).toFixed(2)}s</span>
-                        <span>{r.part.source.keys.length} keys</span>
+                        <span>
+                          {lengthOf(r.part).toFixed(2)}s · {r.part.source.keys.length} keys
+                        </span>
+                        <span className="media-rig">{rigOf(r.part.source)}</span>
                       </div>
                     </button>
                   );
