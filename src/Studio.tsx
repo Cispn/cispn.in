@@ -19,7 +19,6 @@ import {
   SplitSquareHorizontal,
   RotateCcw,
   MousePointer2,
-  Film,
   ChevronLeft,
   ChevronRight,
 } from './Icons';
@@ -54,6 +53,16 @@ import {
 import './studio.css';
 
 type State = { parts: Segment[]; selected: number[]; time: number };
+const keyBars = (keys: Clip['keys'], duration: number) => {
+  const bins = Array<number>(24).fill(0);
+  const span = duration || 1;
+  for (const k of keys) {
+    const idx = Math.min(23, Math.max(0, Math.floor((k.t / span) * 24)));
+    bins[idx] += 1;
+  }
+  const peak = Math.max(1, ...bins);
+  return bins.map((n) => (n ? 0.3 + 0.7 * (n / peak) : 0.12));
+};
 const stamp = (t: number) =>
   Math.floor(Math.round(t * 100) / 6000) +
   ':' +
@@ -687,47 +696,66 @@ export default function Studio() {
           </nav>
           <div className="inspector">
             {panel === 'library' ? (
-              library.map((c, i) => (
-                <button
-                  className="media"
-                  key={i}
-                  onClick={() => {
-                    const nextTrack = parts.length ? trackCount(parts) : 0;
-                    insert([segment(c, nextTrack, 0)], parts.length, false);
-                  }}
-                >
-                  <Film />
-                  <div>
-                    <b>{c.name}</b>
-                    <small>
-                      {rigOf(c)} · {limit(c).toFixed(2)}s · {c.keys.length}{' '}
-                      {c.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                    </small>
-                  </div>
-                  <Plus />
-                </button>
-              ))
+              <div className="clip-list">
+                {library.map((c, i) => {
+                  const dur = limit(c);
+                  return (
+                    <button
+                      className="media"
+                      key={i}
+                      onClick={() => {
+                        const nextTrack = parts.length ? trackCount(parts) : 0;
+                        insert([segment(c, nextTrack, 0)], parts.length, false);
+                      }}
+                    >
+                      <div className="media-top">
+                        <b>{c.name}</b>
+                        <span className="media-rig">{rigOf(c)}</span>
+                        <Plus />
+                      </div>
+                      <div className="media-strip" aria-hidden="true">
+                        {keyBars(c.keys, dur).map((h, bi) => (
+                          <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
+                        ))}
+                      </div>
+                      <div className="media-meta">
+                        <span>{dur.toFixed(2)}s</span>
+                        <span>{c.keys.length} keys</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             ) : panel === 'current' ? (
-              rows.map((r) => (
-                <button
-                  className={`media${selected.includes(r.i) ? ' on' : ''}`}
-                  key={r.i}
-                  onClick={() => {
-                    select([r.i]);
-                    seek(r.start);
-                  }}
-                >
-                  <Film />
-                  <div>
-                    <b>{r.part.name}</b>
-                    <small>
-                      {rigOf(r.part.source)} · {lengthOf(r.part).toFixed(2)}s ·{' '}
-                      {r.part.source.keys.length}{' '}
-                      {r.part.source.keys.length === 1 ? 'keyframe' : 'keyframes'}
-                    </small>
-                  </div>
-                </button>
-              ))
+              <div className="clip-list">
+                {rows.map((r) => {
+                  const dur = limit(r.part.source);
+                  return (
+                    <button
+                      className={`media${selected.includes(r.i) ? ' on' : ''}`}
+                      key={r.i}
+                      onClick={() => {
+                        select([r.i]);
+                        seek(r.start);
+                      }}
+                    >
+                      <div className="media-top">
+                        <b>{r.part.name}</b>
+                        <span className="media-rig">{rigOf(r.part.source)}</span>
+                      </div>
+                      <div className="media-strip" aria-hidden="true">
+                        {keyBars(r.part.source.keys, dur).map((h, bi) => (
+                          <i key={bi} style={{ height: `${Math.round(h * 100)}%` }} />
+                        ))}
+                      </div>
+                      <div className="media-meta">
+                        <span>{lengthOf(r.part).toFixed(2)}s</span>
+                        <span>{r.part.source.keys.length} keys</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             ) : single ? (
               <section key={index} className="clip-panel">
                 <div className="speed-card">
