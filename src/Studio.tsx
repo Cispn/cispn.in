@@ -1195,14 +1195,7 @@ export default function Studio() {
                       value={speedDraft ?? current.speed}
                       change={(v) => {
                         setSpeedDraft(null);
-                        const speed = Math.max(0.1, Math.min(10, v));
-                        replace(index, {
-                          ...current,
-                          speed,
-                          ...(current.autoBlend === undefined && speed > 1
-                            ? { autoBlend: true }
-                            : {}),
-                        });
+                        replace(index, { ...current, speed: Math.max(0.1, Math.min(10, v)) });
                       }}
                     />
                     <button
@@ -1232,14 +1225,7 @@ export default function Studio() {
                     onCommit={(logVal) => {
                       const next = Math.round(2 ** logVal * 20) / 20;
                       setSpeedDraft(null);
-                      if (next !== current.speed)
-                        replace(index, {
-                          ...current,
-                          speed: next,
-                          ...(current.autoBlend === undefined && next > 1
-                            ? { autoBlend: true }
-                            : {}),
-                        });
+                      if (next !== current.speed) replace(index, { ...current, speed: next });
                     }}
                   />
                   <div className="rates-grid" role="group" aria-label="Speed presets">
@@ -1249,13 +1235,7 @@ export default function Studio() {
                         className={(speedDraft ?? current.speed) === v ? 'on' : ''}
                         onClick={() => {
                           setSpeedDraft(null);
-                          replace(index, {
-                            ...current,
-                            speed: v,
-                            ...(current.autoBlend === undefined && v > 1
-                              ? { autoBlend: true }
-                              : {}),
-                          });
+                          replace(index, { ...current, speed: v });
                         }}
                       >
                         {v}
@@ -1285,17 +1265,11 @@ export default function Studio() {
                 </div>
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={Boolean(current.autoBlend)}
-                  className={`blend-toggle${current.autoBlend ? ' on' : ''}`}
-                  onClick={() =>
-                    replace(index, { ...current, autoBlend: !current.autoBlend })
-                  }
+                  aria-pressed={Boolean(current.autoBlend)}
+                  className={`blend-btn${current.autoBlend ? ' on' : ''}`}
+                  onClick={() => replace(index, { ...current, autoBlend: !current.autoBlend })}
                 >
-                  <span>Auto blend</span>
-                  <span className="switch-track" aria-hidden="true">
-                    <span className="switch-thumb" />
-                  </span>
+                  {current.autoBlend ? 'Blended' : 'Blend'}
                 </button>
               </section>
             ) : selected.length > 0 ? (

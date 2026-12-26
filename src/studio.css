@@ -495,61 +495,35 @@
   color: #f0f0f5;
   border-radius: 22px 12px 24px 14px / 14px 22px 14px 22px;
 }
-.studio button.blend-toggle {
+.studio button.blend-btn {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-  padding: 0 12px 0 15px;
+  min-height: 38px;
+  padding: 0 16px;
   border-radius: 999px;
   background: #0f0f12;
-  color: #a4a7b4;
+  color: #a8abb8;
   font-size: 12.5px;
-  font-weight: 540;
+  font-weight: 560;
   transition:
     background 0.2s ease,
-    color 0.2s ease;
+    color 0.2s ease,
+    transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.2s ease;
 }
-.studio button.blend-toggle.on {
+.studio button.blend-btn:not(.on):enabled:hover {
   background: #17171c;
-  color: #f2f2f7;
+  color: #f0f0f5;
 }
-.studio button.blend-toggle:not(.on):enabled:hover {
-  background: #15151a;
-  color: #d8dae4;
+.studio button.blend-btn.on {
+  background: #25252d;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
 }
-.studio button.blend-toggle.on:enabled:hover {
-  background: #1c1c22;
+.studio button.blend-btn.on:enabled:hover {
+  background: #2c2c36;
 }
-.blend-toggle .switch-track {
-  position: relative;
-  width: 34px;
-  height: 20px;
-  border-radius: 999px;
-  background: #24242b;
-  flex: none;
-  transition: background 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.blend-toggle.on .switch-track {
-  background: linear-gradient(135deg, #c8cbd4 0%, #8f93a0 100%);
-}
-.blend-toggle .switch-thumb {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #7f828e;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
-  transition:
-    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
-    background 0.2s ease;
-}
-.blend-toggle.on .switch-thumb {
-  transform: translateX(14px);
-  background: #0e0e11;
+.studio button.blend-btn:enabled:active {
+  transform: scale(0.97);
 }
 .rates button:enabled:active,
 .kb-tabs button:enabled:active,
