@@ -98,6 +98,23 @@ export function posesEqual(a: Pose, b: Pose) {
   }
   return true;
 }
+export function blendPoses(a: Pose, b: Pose, alpha: number): Pose {
+  if (alpha <= 0) return a;
+  if (alpha >= 1) return b;
+  const p: Pose = { ...a, ...b };
+  for (const j in a) {
+    const x = a[j],
+      y = b[j];
+    if (y)
+      p[j] = [
+        x[0] + (y[0] - x[0]) * alpha,
+        x[1] + (y[1] - x[1]) * alpha,
+        x[2] + (y[2] - x[2]) * alpha,
+        ...degrees(new Euler().setFromQuaternion(quat(x).slerp(quat(y), alpha))),
+      ];
+  }
+  return p;
+}
 export function lua({ name, keys }: Clip) {
   const lines = keys.map(({ t, p }) => {
     const joints = Object.entries(p).map(([j, a]) => {

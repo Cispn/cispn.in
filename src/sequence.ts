@@ -1,4 +1,12 @@
-import { posesEqual, round, sample, type Clip, type Key, type Pose } from './motion.ts';
+import {
+  blendPoses,
+  posesEqual,
+  round,
+  sample,
+  type Clip,
+  type Key,
+  type Pose,
+} from './motion.ts';
 
 export type Segment = {
   source: Clip;
@@ -7,6 +15,7 @@ export type Segment = {
   high: number;
   speed: number;
   reverse: boolean;
+  autoBlend?: boolean;
   track?: number;
   at?: number;
 };
@@ -84,14 +93,84 @@ export function trimEdge(s: Segment, left: boolean, delta: number) {
   return next;
 }
 const CUT_EPS = 0.001;
+const BLEND_STEP = 1 / 60;
+const smoothstep = (u: number) => {
+  const t = Math.max(0, Math.min(1, u));
+  return t * t * (3 - 2 * t);
+};
+export function autoBlendDuration(s: Segment) {
+  if (!s.autoBlend) return 0;
+  const len = lengthOf(s);
+  if (len <= 0.002) return 0;
+  const base = 0.2 / Math.max(1, Math.pow(s.speed, 0.45));
+  return round(Math.min(len * 0.35, Math.max(0.06, Math.min(0.28, base))));
+}
 type Row = ReturnType<typeof layout>[number];
 function sortActive(active: Row[]) {
   return active.sort((a, b) => a.track - b.track || a.i - b.i);
 }
-function mergeRows(active: Row[], time: number): Pose {
+function sampleRow(r: Row, time: number): Pose {
+  return sample(r.part.source.keys, sourceTime(r.part, time - r.start));
+}
+function boundaryTargets(rows: Row[], r: Row): { startTarget: Pose | null; endTarget: Pose | null } {
+  const startEps = 0.002;
+  const prev = rows
+    .filter((o) => o.i !== r.i && o.end <= r.start + startEps && o.start < r.start)
+    .sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i)[0];
+  const next = rows
+    .filter((o) => o.i !== r.i && o.start >= r.end - startEps && o.end > r.end)
+    .sort((a, b) => a.start - b.start || b.track - a.track || b.i - a.i)[0];
+  const myStart = sampleRow(r, r.start);
+  const myEnd = sampleRow(r, r.end);
+  const first = [...rows].sort((a, b) => a.start - b.start || a.track - b.track || a.i - b.i)[0];
+  const last = [...rows].sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i)[0];
+  let startTarget: Pose | null = null;
+  if (prev) {
+    const prevEnd = sampleRow(prev, prev.end);
+    const touching = Math.abs(prev.end - r.start) <= startEps;
+    startTarget = touching && prev.part.autoBlend ? blendPoses(prevEnd, myStart, 0.5) : prevEnd;
+  } else if (last && (last.i === r.i || last.part.autoBlend)) {
+    const loopEnd = sampleRow(last, last.end);
+    startTarget = blendPoses(loopEnd, myStart, 0.5);
+  }
+  let endTarget: Pose | null = null;
+  if (next) {
+    const nextStart = sampleRow(next, next.start);
+    const touching = Math.abs(next.start - r.end) <= startEps;
+    if (touching) {
+      endTarget = next.part.autoBlend ? blendPoses(myEnd, nextStart, 0.5) : nextStart;
+    }
+  } else if (first) {
+    const loopStart = sampleRow(first, first.start);
+    endTarget =
+      first.i === r.i || first.part.autoBlend ? blendPoses(myEnd, loopStart, 0.5) : loopStart;
+  }
+  return { startTarget, endTarget };
+}
+function mergeRows(active: Row[], rows: Row[], time: number): Pose {
   const merged: Pose = {};
-  for (const r of active) {
-    Object.assign(merged, sample(r.part.source.keys, sourceTime(r.part, time - r.start)));
+  for (let idx = 0; idx < active.length; idx++) {
+    const r = active[idx];
+    let pose = sampleRow(r, time);
+    const d = autoBlendDuration(r.part);
+    if (d > 0) {
+      const inEdge = time - r.start;
+      const outEdge = r.end - time;
+      if (inEdge < d || outEdge < d) {
+        if (idx > 0) {
+          const w = inEdge < d ? smoothstep(inEdge / d) : smoothstep(outEdge / d);
+          pose = blendPoses(merged, pose, w);
+        } else {
+          const { startTarget, endTarget } = boundaryTargets(rows, r);
+          if (inEdge < d && startTarget) {
+            pose = blendPoses(startTarget, pose, smoothstep(inEdge / d));
+          } else if (outEdge < d && endTarget) {
+            pose = blendPoses(endTarget, pose, smoothstep(outEdge / d));
+          }
+        }
+      }
+    }
+    Object.assign(merged, pose);
   }
   return merged;
 }
@@ -108,9 +187,9 @@ export function sampleLayers(parts: Segment[], time: number) {
   const active = sortActive(rows.filter((r) => time >= r.start && time <= r.end));
   if (!active.length) {
     const fallback = gapFallback(rows, time);
-    return sample(fallback.part.source.keys, sourceTime(fallback.part, time - fallback.start));
+    return sampleRow(fallback, time);
   }
-  return mergeRows(active, time);
+  return mergeRows(active, rows, time);
 }
 export function renderSequence(
   parts: Segment[],
@@ -135,10 +214,7 @@ export function renderSequence(
     let segKeys: Key[];
     if (!active.length) {
       const fallback = gapFallback(rows, b0);
-      const holdPose = sample(
-        fallback.part.source.keys,
-        sourceTime(fallback.part, b0 - fallback.start),
-      );
+      const holdPose = sampleRow(fallback, b0);
       segKeys = [
         { t: b0, p: holdPose },
         { t: b1, p: holdPose },
@@ -154,10 +230,22 @@ export function renderSequence(
           );
           if (mapped > b0 && mapped < b1) stamps.add(mapped);
         }
+        const d = autoBlendDuration(s);
+        if (d > 0) {
+          // Sample dense easing steps inside the auto-blend windows for smooth in-game curves.
+          const inStart = Math.max(b0, r.start);
+          const inEnd = Math.min(b1, r.start + d);
+          for (let t = inStart + BLEND_STEP; t < inEnd; t += BLEND_STEP) stamps.add(round(t));
+          if (inEnd > b0 && inEnd < b1) stamps.add(round(inEnd));
+          const outStart = Math.max(b0, r.end - d);
+          const outEnd = Math.min(b1, r.end);
+          if (outStart > b0 && outStart < b1) stamps.add(round(outStart));
+          for (let t = outStart + BLEND_STEP; t < outEnd; t += BLEND_STEP) stamps.add(round(t));
+        }
       }
       segKeys = [...stamps]
         .sort((a, b) => a - b)
-        .map((t) => ({ t, p: mergeRows(active, t) }));
+        .map((t) => ({ t, p: mergeRows(active, rows, t) }));
     }
     const last = out.at(-1);
     if (!last) {
