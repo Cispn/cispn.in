@@ -600,12 +600,7 @@ export default function Studio() {
     setSaving(true);
     try {
       if (wantKeys && !parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) {
-        const audioMinStart =
-          wantMusic && audioParts.length ? Math.min(...audioParts.map((a) => a.at)) : Infinity;
-        const keysMinStart = Math.min(...rows.map((r) => r.start));
-        const result = renderSequence(parts, baseName, {
-          normalizeStart: keysMinStart <= audioMinStart,
-        });
+        const result = renderSequence(parts, baseName);
         downloadBlob(new Blob([lua(result)], { type: 'text/plain' }), `${baseName}.lua`);
       }
       if (wantMusic) {
@@ -1263,14 +1258,6 @@ export default function Studio() {
                     Reverse
                   </button>
                 </div>
-                <button
-                  type="button"
-                  aria-pressed={Boolean(current.autoBlend)}
-                  className={`blend-btn${current.autoBlend ? ' on' : ''}`}
-                  onClick={() => replace(index, { ...current, autoBlend: !current.autoBlend })}
-                >
-                  {current.autoBlend ? 'Blended' : 'Blend'}
-                </button>
               </section>
             ) : selected.length > 0 ? (
               <div className="multi">

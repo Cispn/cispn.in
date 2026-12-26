@@ -1,11 +1,4 @@
-import {
-  blendPoses,
-  round,
-  sample,
-  type Clip,
-  type Key,
-  type Pose,
-} from './motion.ts';
+import { round, sample, slice, type Clip, type Key, type Pose } from './motion.ts';
 
 export type Segment = {
   source: Clip;
@@ -14,7 +7,6 @@ export type Segment = {
   high: number;
   speed: number;
   reverse: boolean;
-  autoBlend?: boolean;
   track?: number;
   at?: number;
 };
@@ -54,52 +46,8 @@ export function layout(parts: Segment[]) {
 export function totalEnd(parts: Segment[]) {
   return layout(parts).reduce((m, r) => Math.max(m, r.end), 0);
 }
-const BLEND_STEP = 1 / 60;
-// Quintic smootherstep and its exact antiderivative on [0, 1].
-const smootherstep = (u: number) => {
-  const t = Math.max(0, Math.min(1, u));
-  return t * t * t * (t * (t * 6 - 15) + 10);
-};
-const smootherIntegral = (u: number) => {
-  const t = Math.max(0, Math.min(1, u));
-  return t * t * t * t * (t * (t - 3) + 2.5);
-};
-function rampFraction(s: Segment) {
-  const len = lengthOf(s);
-  return Math.min(0.35, Math.max(0.15, 0.5 / Math.max(0.5, len)));
-}
-function rampIntegral(u: number, f: number) {
-  if (u <= 0) return 0;
-  if (u >= 1) return 1 - f;
-  if (u <= f) return f * smootherIntegral(u / f);
-  if (u <= 1 - f) return 0.5 * f + (u - f);
-  return 0.5 * f + (1 - 2 * f) + f * (0.5 - smootherIntegral((1 - u) / f));
-}
-// C2-continuous speed ramp: starts and ends smoothly (1x for fast clips) while keeping exact clip duration.
-function speedRampProgress(s: Segment, u: number) {
-  if (u <= 0) return 0;
-  if (u >= 1) return 1;
-  const v = s.speed;
-  const f = rampFraction(s);
-  let v0: number;
-  if (v > 1) {
-    v0 = 1;
-  } else if (v === 1) {
-    v0 = 0.35;
-  } else {
-    const vMin = Math.max(0.05, v * 0.25);
-    v0 = Math.min(1, v + (v - vMin) * ((1 - f) / f));
-  }
-  const vPeak = v0 + (v - v0) / (1 - f);
-  return Math.max(0, Math.min(1, (v0 * u + (vPeak - v0) * rampIntegral(u, f)) / v));
-}
 export function sourceTime(s: Segment, t: number) {
-  const span = s.high - s.low;
-  const len = lengthOf(s);
-  const delta =
-    s.autoBlend && len > 0.002
-      ? span * speedRampProgress(s, Math.max(0, Math.min(1, t / len)))
-      : Math.max(0, Math.min(span, t * s.speed));
+  const delta = Math.max(0, Math.min(s.high - s.low, t * s.speed));
   return round(s.reverse ? s.high - delta : s.low + delta);
 }
 export function divide(s: Segment, t: number) {
@@ -135,92 +83,63 @@ export function trimEdge(s: Segment, left: boolean, delta: number) {
   }
   return next;
 }
-export function autoBlendDuration(s: Segment) {
-  if (!s.autoBlend) return 0;
-  const len = lengthOf(s);
-  if (len <= 0.002) return 0;
-  return round(len * rampFraction(s));
-}
-type Row = ReturnType<typeof layout>[number];
-function sortActive(active: Row[]) {
-  return active.sort((a, b) => a.track - b.track || a.i - b.i);
-}
-function sampleRow(r: Row, time: number): Pose {
-  return sample(r.part.source.keys, sourceTime(r.part, time - r.start));
-}
-function activeAt(rows: Row[], time: number): Row[] {
-  const halfOpen = rows.filter((r) => time >= r.start && time < r.end);
-  return sortActive(halfOpen.length ? halfOpen : rows.filter((r) => time >= r.start && time <= r.end));
-}
-function mergeRows(active: Row[], time: number): Pose {
-  const merged: Pose = {};
-  for (let idx = 0; idx < active.length; idx++) {
-    const r = active[idx];
-    let pose = sampleRow(r, time);
-    if (idx > 0 && r.part.autoBlend) {
-      const d = Math.min(lengthOf(r.part) * 0.4, 0.35);
-      const inEdge = time - r.start;
-      const outEdge = r.end - time;
-      if (d > 0.002 && (inEdge < d || outEdge < d)) {
-        const w = inEdge < d ? smootherstep(inEdge / d) : smootherstep(outEdge / d);
-        pose = blendPoses(merged, pose, w);
-      }
-    }
-    Object.assign(merged, pose);
-  }
-  return merged;
-}
-function gapFallback(rows: Row[], time: number): Row {
-  const ended = rows
-    .filter((r) => r.end <= time)
-    .sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i);
-  if (ended.length) return ended[0];
-  return [...rows].sort((a, b) => a.start - b.start || b.track - a.track || b.i - a.i)[0];
-}
 export function sampleLayers(parts: Segment[], time: number) {
   const rows = layout(parts);
   if (!rows.length) return {};
-  const active = activeAt(rows, time);
-  if (!active.length) return sampleRow(gapFallback(rows, time), time);
-  return mergeRows(active, time);
+  const active = rows
+    .filter((r) => time >= r.start && time <= r.end)
+    .sort((a, b) => a.track - b.track);
+  if (!active.length) {
+    const fallback = [...rows].sort((a, b) => Math.abs(time - a.end) - Math.abs(time - b.end))[0];
+    return sample(fallback.part.source.keys, sourceTime(fallback.part, time - fallback.start));
+  }
+  const merged: Pose = {};
+  for (const r of active) {
+    Object.assign(merged, sample(r.part.source.keys, sourceTime(r.part, time - r.start)));
+  }
+  return merged;
 }
-export function renderSequence(
-  parts: Segment[],
-  name: string,
-  opts?: { normalizeStart?: boolean },
-): Clip {
-  const rows = layout(parts);
-  if (!rows.length) return { name, keys: [] };
-  const normalize = opts?.normalizeStart !== false;
-  const minStart = normalize ? Math.min(...rows.map((r) => r.start)) : 0;
-  const stamps = new Set<number>();
-  for (const r of rows) {
-    const s = r.part;
-    stamps.add(r.start);
-    stamps.add(r.end);
-    if (s.autoBlend) {
-      // Sample smooth uniform 60fps steps so the speed ramp curve exports faithfully to Roblox.
-      for (let t = r.start + BLEND_STEP; t < r.end - 0.002; t += BLEND_STEP) {
-        stamps.add(round(t));
+export function renderSequence(parts: Segment[], name: string): Clip {
+  if (!isLayered(parts)) {
+    const keys: Key[] = [];
+    for (const { part: s, start, end } of layout(parts)) {
+      const section = slice(s.source.keys, s.low, s.high);
+      if (s.reverse) section.reverse();
+      // Keep the outgoing pose until the cut, even for players that interpolate across keys.
+      const last = keys.at(-1);
+      if (last && last.t === start) {
+        const incoming = sample(s.source.keys, sourceTime(s, 0));
+        if (
+          JSON.stringify(last.p) === JSON.stringify(incoming) ||
+          (keys.at(-2)?.t ?? -1) >= round(start - 0.000001)
+        )
+          keys.pop();
+        else last.t = round(start - 0.000001);
       }
-    } else {
-      for (const key of s.source.keys) {
-        if (key.t <= s.low || key.t >= s.high) continue;
-        stamps.add(round(r.start + (s.reverse ? s.high - key.t : key.t - s.low) / s.speed));
-      }
+      section.forEach(({ t, p }, i) => {
+        const time =
+          i === section.length - 1
+            ? end
+            : round(start + (s.reverse ? s.high - s.low - t : t) / s.speed);
+        if (keys.at(-1)?.t === time) keys.pop();
+        keys.push({ t: time, p });
+      });
     }
+    return { name, keys };
+  }
+  const stamps = new Set<number>();
+  for (const r of layout(parts)) {
+    const s = r.part;
+    const section = slice(s.source.keys, s.low, s.high);
+    if (s.reverse) section.reverse();
+    section.forEach(({ t }, i) => {
+      const time =
+        i === section.length - 1
+          ? r.end
+          : round(r.start + (s.reverse ? s.high - s.low - t : t) / s.speed);
+      stamps.add(time);
+    });
   }
   const sorted = [...stamps].sort((a, b) => a - b);
-  const keys: Key[] = [];
-  for (const rawT of sorted) {
-    const t = round(Math.max(0, rawT - minStart));
-    const active = activeAt(rows, rawT);
-    const p = active.length ? mergeRows(active, rawT) : sampleRow(gapFallback(rows, rawT), rawT);
-    if (keys.length && t <= keys[keys.length - 1].t) {
-      keys[keys.length - 1] = { t: keys[keys.length - 1].t, p };
-    } else {
-      keys.push({ t, p });
-    }
-  }
-  return { name, keys };
+  return { name, keys: sorted.map((t) => ({ t, p: sampleLayers(parts, t) })) };
 }
