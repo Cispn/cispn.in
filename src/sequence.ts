@@ -1,6 +1,5 @@
 import {
   blendPoses,
-  posesEqual,
   round,
   sample,
   type Clip,
@@ -92,28 +91,17 @@ export function trimEdge(s: Segment, left: boolean, delta: number) {
   }
   return next;
 }
-const CUT_EPS = 0.001;
 const BLEND_STEP = 1 / 60;
-const TOUCH_EPS = 0.002;
-// C2-continuous quintic smootherstep (zero velocity and acceleration at both ends).
-const smootherstep = (u: number) => {
+const smoothstep = (u: number) => {
   const t = Math.max(0, Math.min(1, u));
   return t * t * t * (t * (t * 6 - 15) + 10);
 };
-function rawHalfSpan(s: Segment) {
-  const len = lengthOf(s);
-  if (len <= 0.002) return 0;
-  const base = 0.28 / Math.max(1, Math.pow(s.speed, 0.25));
-  return round(Math.min(len * 0.35, Math.max(0.14, Math.min(0.32, base))));
-}
-function layerBlendSpan(s: Segment) {
-  const len = lengthOf(s);
-  if (len <= 0.002) return 0;
-  const base = 0.38 / Math.max(1, Math.pow(s.speed, 0.25));
-  return round(Math.min(len * 0.4, Math.max(0.18, Math.min(0.42, base))));
-}
 export function autoBlendDuration(s: Segment) {
-  return s.autoBlend ? rawHalfSpan(s) : 0;
+  if (!s.autoBlend) return 0;
+  const len = lengthOf(s);
+  if (len <= 0.002) return 0;
+  const base = 0.3 / Math.max(1, Math.pow(s.speed, 0.25));
+  return round(Math.min(len * 0.35, Math.max(0.14, Math.min(0.35, base))));
 }
 type Row = ReturnType<typeof layout>[number];
 function sortActive(active: Row[]) {
@@ -122,113 +110,56 @@ function sortActive(active: Row[]) {
 function sampleRow(r: Row, time: number): Pose {
   return sample(r.part.source.keys, sourceTime(r.part, time - r.start));
 }
-type BlendWin = {
-  dur: number;
-  total: number;
-  offset: number;
-  target: Pose;
-};
-function edgeBlends(rows: Row[], r: Row): { inWin: BlendWin | null; outWin: BlendWin | null } {
-  const touchingPrev = rows
-    .filter((o) => o.i !== r.i && Math.abs(o.end - r.start) <= TOUCH_EPS && o.start < r.start)
-    .sort((a, b) => b.track - a.track || b.i - a.i)[0];
-  const gapPrev = !touchingPrev
-    ? rows
-        .filter((o) => o.i !== r.i && o.end < r.start - TOUCH_EPS)
-        .sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i)[0]
-    : undefined;
-  const touchingNext = rows
-    .filter((o) => o.i !== r.i && Math.abs(o.start - r.end) <= TOUCH_EPS && o.end > r.end)
-    .sort((a, b) => b.track - a.track || b.i - a.i)[0];
+function neighborTargets(rows: Row[], r: Row): { startTarget: Pose | null; endTarget: Pose | null } {
+  const prev = rows
+    .filter((o) => o.i !== r.i && o.end <= r.start + 0.002 && o.start < r.start)
+    .sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i)[0];
+  const next = rows
+    .filter((o) => o.i !== r.i && o.start >= r.end - 0.002 && o.end > r.end)
+    .sort((a, b) => a.start - b.start || b.track - a.track || b.i - a.i)[0];
   const first = [...rows].sort((a, b) => a.start - b.start || a.track - b.track || a.i - b.i)[0];
   const last = [...rows].sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i)[0];
-
-  let inWin: BlendWin | null = null;
-  if (touchingPrev && (r.part.autoBlend || touchingPrev.part.autoBlend)) {
-    const dHalf = Math.min(rawHalfSpan(touchingPrev.part), rawHalfSpan(r.part));
-    if (dHalf > 0.002) {
-      inWin = {
-        dur: dHalf,
-        total: dHalf * 2,
-        offset: dHalf,
-        target: sampleRow(touchingPrev, touchingPrev.end),
-      };
-    }
-  } else if (!touchingPrev && !gapPrev && last) {
-    if (last.i === r.i ? r.part.autoBlend : r.part.autoBlend || last.part.autoBlend) {
-      const dHalf = Math.min(rawHalfSpan(last.part), rawHalfSpan(r.part));
-      if (dHalf > 0.002) {
-        inWin = {
-          dur: dHalf,
-          total: dHalf * 2,
-          offset: dHalf,
-          target: sampleRow(last, last.end),
-        };
-      }
-    }
-  } else if (gapPrev && r.part.autoBlend) {
-    const d = layerBlendSpan(r.part);
-    if (d > 0.002) {
-      inWin = {
-        dur: d,
-        total: d,
-        offset: 0,
-        target: sampleRow(gapPrev, gapPrev.end),
-      };
-    }
-  }
-
-  let outWin: BlendWin | null = null;
-  if (touchingNext && (r.part.autoBlend || touchingNext.part.autoBlend)) {
-    const dHalf = Math.min(rawHalfSpan(r.part), rawHalfSpan(touchingNext.part));
-    if (dHalf > 0.002) {
-      outWin = {
-        dur: dHalf,
-        total: dHalf * 2,
-        offset: 0,
-        target: sampleRow(touchingNext, touchingNext.start),
-      };
-    }
-  } else if (!touchingNext && first) {
-    if (first.i === r.i ? r.part.autoBlend : r.part.autoBlend || first.part.autoBlend) {
-      const dHalf = Math.min(rawHalfSpan(r.part), rawHalfSpan(first.part));
-      if (dHalf > 0.002) {
-        outWin = {
-          dur: dHalf,
-          total: dHalf * 2,
-          offset: 0,
-          target: sampleRow(first, first.start),
-        };
-      }
-    }
-  }
-
-  return { inWin, outWin };
+  const startTarget = prev
+    ? sampleRow(prev, prev.end)
+    : last && last.i === r.i
+      ? blendPoses(sampleRow(last, last.end), sampleRow(r, r.start), 0.5)
+      : last
+        ? sampleRow(last, last.end)
+        : null;
+  const endTarget = next
+    ? sampleRow(next, next.start)
+    : first && first.i === r.i
+      ? blendPoses(sampleRow(r, r.end), sampleRow(first, first.start), 0.5)
+      : first
+        ? sampleRow(first, first.start)
+        : null;
+  return { startTarget, endTarget };
+}
+function activeAt(rows: Row[], time: number): Row[] {
+  const halfOpen = rows.filter((r) => time >= r.start && time < r.end);
+  return sortActive(halfOpen.length ? halfOpen : rows.filter((r) => time >= r.start && time <= r.end));
 }
 function mergeRows(active: Row[], rows: Row[], time: number): Pose {
   const merged: Pose = {};
   for (let idx = 0; idx < active.length; idx++) {
     const r = active[idx];
     let pose = sampleRow(r, time);
-    if (idx > 0) {
-      if (r.part.autoBlend) {
-        const d = layerBlendSpan(r.part);
-        const inEdge = time - r.start;
-        const outEdge = r.end - time;
-        if (d > 0 && (inEdge < d || outEdge < d)) {
-          const w = inEdge < d ? smootherstep(inEdge / d) : smootherstep(outEdge / d);
-          pose = blendPoses(merged, pose, w);
-        }
-      }
-    } else {
-      const { inWin, outWin } = edgeBlends(rows, r);
+    const d = autoBlendDuration(r.part);
+    if (d > 0) {
       const inEdge = time - r.start;
       const outEdge = r.end - time;
-      if (inWin && inEdge < inWin.dur) {
-        pose = blendPoses(inWin.target, pose, smootherstep((inWin.offset + inEdge) / inWin.total));
-      } else if (outWin && outEdge < outWin.dur) {
-        const u = (outWin.dur - outEdge) / outWin.total;
-        pose = blendPoses(pose, outWin.target, smootherstep(u));
+      if (inEdge < d || outEdge < d) {
+        if (idx > 0) {
+          const w = inEdge < d ? smoothstep(inEdge / d) : smoothstep(outEdge / d);
+          pose = blendPoses(merged, pose, w);
+        } else {
+          const { startTarget, endTarget } = neighborTargets(rows, r);
+          if (inEdge < d && startTarget) {
+            pose = blendPoses(startTarget, pose, smoothstep(inEdge / d));
+          } else if (outEdge < d && endTarget) {
+            pose = blendPoses(pose, endTarget, 1 - smoothstep(outEdge / d));
+          }
+        }
       }
     }
     Object.assign(merged, pose);
@@ -245,11 +176,8 @@ function gapFallback(rows: Row[], time: number): Row {
 export function sampleLayers(parts: Segment[], time: number) {
   const rows = layout(parts);
   if (!rows.length) return {};
-  const active = sortActive(rows.filter((r) => time >= r.start && time <= r.end));
-  if (!active.length) {
-    const fallback = gapFallback(rows, time);
-    return sampleRow(fallback, time);
-  }
+  const active = activeAt(rows, time);
+  if (!active.length) return sampleRow(gapFallback(rows, time), time);
   return mergeRows(active, rows, time);
 }
 export function renderSequence(
@@ -261,93 +189,35 @@ export function renderSequence(
   if (!rows.length) return { name, keys: [] };
   const normalize = opts?.normalizeStart !== false;
   const minStart = normalize ? Math.min(...rows.map((r) => r.start)) : 0;
-  const boundaries = [...new Set(rows.flatMap((r) => [r.start, r.end]))].sort((a, b) => a - b);
-  if (boundaries.length < 2) {
-    const t = boundaries[0];
-    return { name, keys: [{ t: round(Math.max(0, t - minStart)), p: sampleLayers(parts, t) }] };
+  const stamps = new Set<number>();
+  for (const r of rows) {
+    const s = r.part;
+    stamps.add(r.start);
+    stamps.add(r.end);
+    for (const key of s.source.keys) {
+      if (key.t <= s.low || key.t >= s.high) continue;
+      stamps.add(round(r.start + (s.reverse ? s.high - key.t : key.t - s.low) / s.speed));
+    }
+    const d = autoBlendDuration(s);
+    if (d > 0) {
+      const inEnd = Math.min(r.end, r.start + d);
+      for (let t = r.start + BLEND_STEP; t < inEnd; t += BLEND_STEP) stamps.add(round(t));
+      stamps.add(round(inEnd));
+      const outStart = Math.max(r.start, r.end - d);
+      stamps.add(round(outStart));
+      for (let t = outStart + BLEND_STEP; t < r.end; t += BLEND_STEP) stamps.add(round(t));
+    }
   }
-  const addWindowStamps = (stamps: Set<number>, b0: number, b1: number, w0: number, w1: number) => {
-    const s = Math.max(b0, w0);
-    const e = Math.min(b1, w1);
-    if (e <= s) return;
-    if (s > b0 && s < b1) stamps.add(round(s));
-    if (e > b0 && e < b1) stamps.add(round(e));
-    for (let t = s + BLEND_STEP; t < e - 0.002; t += BLEND_STEP) stamps.add(round(t));
-  };
-  const out: Key[] = [];
-  for (let k = 0; k < boundaries.length - 1; k++) {
-    const b0 = boundaries[k];
-    const b1 = boundaries[k + 1];
-    if (b1 <= b0) continue;
-    const active = sortActive(rows.filter((r) => r.start <= b0 && r.end >= b1));
-    let segKeys: Key[];
-    if (!active.length) {
-      const fallback = gapFallback(rows, b0);
-      const holdPose = sampleRow(fallback, b0);
-      segKeys = [
-        { t: b0, p: holdPose },
-        { t: b1, p: holdPose },
-      ];
-    } else {
-      const stamps = new Set<number>([b0, b1]);
-      for (let idx = 0; idx < active.length; idx++) {
-        const r = active[idx];
-        const s = r.part;
-        for (const key of s.source.keys) {
-          if (key.t <= s.low || key.t >= s.high) continue;
-          const mapped = round(
-            r.start + (s.reverse ? s.high - key.t : key.t - s.low) / s.speed,
-          );
-          if (mapped > b0 && mapped < b1) stamps.add(mapped);
-        }
-        // Sample uniform 60fps steps inside every active blend window (including yielding neighbors).
-        if (idx > 0) {
-          if (s.autoBlend) {
-            const d = layerBlendSpan(s);
-            if (d > 0) {
-              addWindowStamps(stamps, b0, b1, r.start, r.start + d);
-              addWindowStamps(stamps, b0, b1, r.end - d, r.end);
-            }
-          }
-        } else {
-          const { inWin, outWin } = edgeBlends(rows, r);
-          if (inWin) addWindowStamps(stamps, b0, b1, r.start, r.start + inWin.dur);
-          if (outWin) addWindowStamps(stamps, b0, b1, r.end - outWin.dur, r.end);
-        }
-      }
-      segKeys = [...stamps]
-        .sort((a, b) => a - b)
-        .map((t) => ({ t, p: mergeRows(active, rows, t) }));
-    }
-    const last = out.at(-1);
-    if (!last) {
-      out.push(...segKeys);
-      continue;
-    }
-    const first = segKeys[0];
-    if (posesEqual(last.p, first.p)) {
-      out.push(...segKeys.slice(1));
-      continue;
-    }
-    // Keep the outgoing pose right up to the cut so interpolating players snap cleanly.
-    const prevT = out.length >= 2 ? out[out.length - 2].t : -1;
-    const holdT = round(b0 - CUT_EPS);
-    if (holdT > prevT) {
-      last.t = holdT;
-    } else {
-      const mid = round((prevT + b0) / 2);
-      if (mid > prevT && mid < b0) last.t = mid;
-      else out.pop();
-    }
-    out.push(...segKeys);
-  }
+  const sorted = [...stamps].sort((a, b) => a - b);
   const keys: Key[] = [];
-  for (const k of out) {
-    const t = round(Math.max(0, k.t - minStart));
+  for (const rawT of sorted) {
+    const t = round(Math.max(0, rawT - minStart));
+    const active = activeAt(rows, rawT);
+    const p = active.length ? mergeRows(active, rows, rawT) : sampleRow(gapFallback(rows, rawT), rawT);
     if (keys.length && t <= keys[keys.length - 1].t) {
-      keys[keys.length - 1] = { t: keys[keys.length - 1].t, p: k.p };
+      keys[keys.length - 1] = { t: keys[keys.length - 1].t, p };
     } else {
-      keys.push({ t, p: k.p });
+      keys.push({ t, p });
     }
   }
   return { name, keys };
