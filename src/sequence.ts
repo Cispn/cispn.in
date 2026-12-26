@@ -1,4 +1,4 @@
-import { round, sample, slice, type Clip, type Key, type Pose } from './motion.ts';
+import { posesEqual, round, sample, type Clip, type Key, type Pose } from './motion.ts';
 
 export type Segment = {
   source: Clip;
@@ -83,63 +83,112 @@ export function trimEdge(s: Segment, left: boolean, delta: number) {
   }
   return next;
 }
-export function sampleLayers(parts: Segment[], time: number) {
-  const rows = layout(parts);
-  if (!rows.length) return {};
-  const active = rows
-    .filter((r) => time >= r.start && time <= r.end)
-    .sort((a, b) => a.track - b.track);
-  if (!active.length) {
-    const fallback = [...rows].sort((a, b) => Math.abs(time - a.end) - Math.abs(time - b.end))[0];
-    return sample(fallback.part.source.keys, sourceTime(fallback.part, time - fallback.start));
-  }
+const CUT_EPS = 0.001;
+type Row = ReturnType<typeof layout>[number];
+function sortActive(active: Row[]) {
+  return active.sort((a, b) => a.track - b.track || a.i - b.i);
+}
+function mergeRows(active: Row[], time: number): Pose {
   const merged: Pose = {};
   for (const r of active) {
     Object.assign(merged, sample(r.part.source.keys, sourceTime(r.part, time - r.start)));
   }
   return merged;
 }
-export function renderSequence(parts: Segment[], name: string): Clip {
-  if (!isLayered(parts)) {
-    const keys: Key[] = [];
-    for (const { part: s, start, end } of layout(parts)) {
-      const section = slice(s.source.keys, s.low, s.high);
-      if (s.reverse) section.reverse();
-      // Keep the outgoing pose until the cut, even for players that interpolate across keys.
-      const last = keys.at(-1);
-      if (last && last.t === start) {
-        const incoming = sample(s.source.keys, sourceTime(s, 0));
-        if (
-          JSON.stringify(last.p) === JSON.stringify(incoming) ||
-          (keys.at(-2)?.t ?? -1) >= round(start - 0.000001)
-        )
-          keys.pop();
-        else last.t = round(start - 0.000001);
+function gapFallback(rows: Row[], time: number): Row {
+  const ended = rows
+    .filter((r) => r.end <= time)
+    .sort((a, b) => b.end - a.end || b.track - a.track || b.i - a.i);
+  if (ended.length) return ended[0];
+  return [...rows].sort((a, b) => a.start - b.start || b.track - a.track || b.i - a.i)[0];
+}
+export function sampleLayers(parts: Segment[], time: number) {
+  const rows = layout(parts);
+  if (!rows.length) return {};
+  const active = sortActive(rows.filter((r) => time >= r.start && time <= r.end));
+  if (!active.length) {
+    const fallback = gapFallback(rows, time);
+    return sample(fallback.part.source.keys, sourceTime(fallback.part, time - fallback.start));
+  }
+  return mergeRows(active, time);
+}
+export function renderSequence(
+  parts: Segment[],
+  name: string,
+  opts?: { normalizeStart?: boolean },
+): Clip {
+  const rows = layout(parts);
+  if (!rows.length) return { name, keys: [] };
+  const normalize = opts?.normalizeStart !== false;
+  const minStart = normalize ? Math.min(...rows.map((r) => r.start)) : 0;
+  const boundaries = [...new Set(rows.flatMap((r) => [r.start, r.end]))].sort((a, b) => a - b);
+  if (boundaries.length < 2) {
+    const t = boundaries[0];
+    return { name, keys: [{ t: round(Math.max(0, t - minStart)), p: sampleLayers(parts, t) }] };
+  }
+  const out: Key[] = [];
+  for (let k = 0; k < boundaries.length - 1; k++) {
+    const b0 = boundaries[k];
+    const b1 = boundaries[k + 1];
+    if (b1 <= b0) continue;
+    const active = sortActive(rows.filter((r) => r.start <= b0 && r.end >= b1));
+    let segKeys: Key[];
+    if (!active.length) {
+      const fallback = gapFallback(rows, b0);
+      const holdPose = sample(
+        fallback.part.source.keys,
+        sourceTime(fallback.part, b0 - fallback.start),
+      );
+      segKeys = [
+        { t: b0, p: holdPose },
+        { t: b1, p: holdPose },
+      ];
+    } else {
+      const stamps = new Set<number>([b0, b1]);
+      for (const r of active) {
+        const s = r.part;
+        for (const key of s.source.keys) {
+          if (key.t <= s.low || key.t >= s.high) continue;
+          const mapped = round(
+            r.start + (s.reverse ? s.high - key.t : key.t - s.low) / s.speed,
+          );
+          if (mapped > b0 && mapped < b1) stamps.add(mapped);
+        }
       }
-      section.forEach(({ t, p }, i) => {
-        const time =
-          i === section.length - 1
-            ? end
-            : round(start + (s.reverse ? s.high - s.low - t : t) / s.speed);
-        if (keys.at(-1)?.t === time) keys.pop();
-        keys.push({ t: time, p });
-      });
+      segKeys = [...stamps]
+        .sort((a, b) => a - b)
+        .map((t) => ({ t, p: mergeRows(active, t) }));
     }
-    return { name, keys };
+    const last = out.at(-1);
+    if (!last) {
+      out.push(...segKeys);
+      continue;
+    }
+    const first = segKeys[0];
+    if (posesEqual(last.p, first.p)) {
+      out.push(...segKeys.slice(1));
+      continue;
+    }
+    // Keep the outgoing pose right up to the cut so interpolating players snap cleanly.
+    const prevT = out.length >= 2 ? out[out.length - 2].t : -1;
+    const holdT = round(b0 - CUT_EPS);
+    if (holdT > prevT) {
+      last.t = holdT;
+    } else {
+      const mid = round((prevT + b0) / 2);
+      if (mid > prevT && mid < b0) last.t = mid;
+      else out.pop();
+    }
+    out.push(...segKeys);
   }
-  const stamps = new Set<number>();
-  for (const r of layout(parts)) {
-    const s = r.part;
-    const section = slice(s.source.keys, s.low, s.high);
-    if (s.reverse) section.reverse();
-    section.forEach(({ t }, i) => {
-      const time =
-        i === section.length - 1
-          ? r.end
-          : round(r.start + (s.reverse ? s.high - s.low - t : t) / s.speed);
-      stamps.add(time);
-    });
+  const keys: Key[] = [];
+  for (const k of out) {
+    const t = round(Math.max(0, k.t - minStart));
+    if (keys.length && t <= keys[keys.length - 1].t) {
+      keys[keys.length - 1] = { t: keys[keys.length - 1].t, p: k.p };
+    } else {
+      keys.push({ t, p: k.p });
+    }
   }
-  const sorted = [...stamps].sort((a, b) => a - b);
-  return { name, keys: sorted.map((t) => ({ t, p: sampleLayers(parts, t) })) };
+  return { name, keys };
 }

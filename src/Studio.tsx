@@ -600,7 +600,12 @@ export default function Studio() {
     setSaving(true);
     try {
       if (wantKeys && !parts.some((p) => rigOf(p.source) !== rigOf(parts[0].source))) {
-        const result = renderSequence(parts, baseName);
+        const audioMinStart =
+          wantMusic && audioParts.length ? Math.min(...audioParts.map((a) => a.at)) : Infinity;
+        const keysMinStart = Math.min(...rows.map((r) => r.start));
+        const result = renderSequence(parts, baseName, {
+          normalizeStart: keysMinStart <= audioMinStart,
+        });
         downloadBlob(new Blob([lua(result)], { type: 'text/plain' }), `${baseName}.lua`);
       }
       if (wantMusic) {
